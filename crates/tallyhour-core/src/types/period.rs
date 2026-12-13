@@ -1,0 +1,104 @@
+use std::fmt;
+use std::str::FromStr;
+
+use chrono::{Datelike, NaiveDate};
+use serde::{Deserialize, Serialize};
+
+use super::error::CoreError;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+pub struct YearMonth {
+    pub year: i32,
+    pub month: u32,
+}
+
+impl YearMonth {
+    pub fn of(date: NaiveDate) -> YearMonth {
+        YearMonth {
+            year: date.year(),
+            month: date.month(),
+        }
+    }
+
+    pub fn first_day(&self) -> NaiveDate {
+        NaiveDate::from_ymd_opt(self.year, self.month, 1).expect("valid year-month")
+    }
+
+    pub fn last_day(&self) -> NaiveDate {
+        self.next()
+            .first_day()
+            .pred_opt()
+            .expect("date before next month")
+    }
+
+    pub fn next(&self) -> YearMonth {
+        if self.month == 12 {
+            YearMonth {
+                year: self.year + 1,
+                month: 1,
+            }
+        } else {
+            YearMonth {
+                year: self.year,
+                month: self.month + 1,
+            }
+        }
+    }
+}
+
+impl fmt::Display for YearMonth {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:04}-{:02}", self.year, self.month)
+    }
+}
+
+impl FromStr for YearMonth {
+    type Err = CoreError;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let invalid = || CoreError::InvalidYearMonth(s.to_string());
+        let (year, month) = s.split_once('-').ok_or_else(invalid)?;
+        let year: i32 = year.parse().map_err(|_| invalid())?;
+        let month: u32 = month.parse().map_err(|_| invalid())?;
+        if NaiveDate::from_ymd_opt(year, month, 1).is_none() {
+            return Err(invalid());
+        }
+        Ok(YearMonth { year, month })
+    }
+}
+
+/// A date range, both ends inclusive.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Period {
+    pub start: NaiveDate,
+    pub end: NaiveDate,
+}
+
+impl Period {
+    pub fn new(start: NaiveDate, end: NaiveDate) -> Result<Period, CoreError> {
+        if end < start {
+            return Err(CoreError::InvalidPeriod);
+        }
+        Ok(Period { start, end })
+    }
+
+    pub fn days(&self) -> i64 {
+        (self.end - self.start).num_days() + 1
+    }
+
+    pub fn contains(&self, date: NaiveDate) -> bool {
+        self.start <= date && date <= self.end
+    }
+
+    /// Every calendar month the period touches, in order.
+    pub fn months(&self) -> Vec<YearMonth> {
+        let last = YearMonth::of(self.end);
+        let mut months = Vec::new();
+        let mut current = YearMonth::of(self.start);
+        while current <= last {
+            months.push(current);
+            current = current.next();
+        }
+        months
+    }
+}
