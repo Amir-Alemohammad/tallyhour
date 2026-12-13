@@ -32,6 +32,7 @@ impl IdleFixture {
     pub fn period(since_ms: i64, back_ms: i64) -> IdlePeriod {
         IdlePeriod {
             entry_id: Self::ENTRY_ID,
+            entry_start_ms: Self::entry().start_utc_ms,
             since_ms,
             back_ms,
         }

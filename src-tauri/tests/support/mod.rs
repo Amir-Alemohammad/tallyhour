@@ -135,7 +135,7 @@ pub fn span(date: &str, from: &str, to: &str) -> tallyhour_lib::types::SpanInput
 /// The app's real command layer on Tauri's mock runtime, with one webview to call from.
 pub struct Ipc {
     webview: tauri::WebviewWindow<tauri::test::MockRuntime>,
-    _app: tauri::App<tauri::test::MockRuntime>,
+    app: tauri::App<tauri::test::MockRuntime>,
 }
 
 impl Ipc {
@@ -151,7 +151,16 @@ impl Ipc {
         let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
             .build()
             .unwrap();
-        Ipc { webview, _app: app }
+        Ipc { webview, app }
+    }
+
+    /// The idle inbox the app manages, as the tracking loop would fill it.
+    pub fn inbox(&self) -> std::sync::Arc<tallyhour_lib::services::IdleInbox> {
+        use tauri::Manager;
+        self.app
+            .state::<std::sync::Arc<tallyhour_lib::services::IdleInbox>>()
+            .inner()
+            .clone()
     }
 
     /// Invokes `cmd` with `body` as its arguments; panics on an error response.

@@ -41,11 +41,19 @@ impl<'a> IdleService<'a> {
     /// The period, cut to its entry's start, with the running entry it is still about.
     fn current(&self, period: Option<IdlePeriod>) -> Result<(IdlePeriod, TimeEntry), AppError> {
         match (period, EntryRepo::new(self.db).running()?) {
-            (Some(period), Some(running)) if running.id.0 == period.entry_id => {
+            (Some(period), Some(running)) if Self::is_about(&period, &running) => {
                 Ok((period.within(running.start_utc_ms), running))
             }
             _ => Err(AppError::InvalidInput(IDLE_PROMPT_STALE.to_string())),
         }
+    }
+
+    /// The same entry by id and start (ids are reused after a discard), and the user came
+    /// back after it started.
+    fn is_about(period: &IdlePeriod, running: &TimeEntry) -> bool {
+        running.id.0 == period.entry_id
+            && running.start_utc_ms == period.entry_start_ms
+            && period.back_ms > running.start_utc_ms
     }
 
     /// Moves the start forward by the time away, never past now and never back (removing

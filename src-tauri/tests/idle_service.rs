@@ -8,8 +8,6 @@ use tallyhour_lib::services::IdleInbox;
 use tallyhour_lib::types::{IdleChoice, IdlePeriod};
 use tallyhour_lib::views::IdlePromptMapper;
 
-const STALE: &str = "The timer changed since you were away, so nothing was removed";
-
 #[test]
 fn keep_changes_nothing() {
     let desk = IdleDesk::new();
@@ -52,6 +50,10 @@ fn trim_moves_the_start_forward_by_the_time_away() {
             running.project_name.as_str()
         ),
         (IdleDesk::at(9, 20), "Sprint", "Platform API")
+    );
+    assert_eq!(
+        (running.tag_names, running.billable),
+        (vec!["backend".to_string()], false)
     );
 }
 
@@ -108,22 +110,42 @@ fn trim_never_moves_the_start_back_when_the_clock_was_set_back() {
 }
 
 #[test]
-fn trim_of_a_period_that_ended_before_the_start_removes_nothing() {
+fn a_period_that_ended_before_the_start_is_refused() {
     let desk = IdleDesk::new();
-    // Cut to the 09:00 start, 08:30 to 08:50 has a negative length.
-    let kept = desk
-        .service()
-        .resolve(
-            Some(IdleDesk::period((8, 30), (8, 50))),
-            IdleChoice::Trim,
-            IdleDesk::at(9, 5),
-        )
-        .unwrap()
-        .unwrap();
+    for choice in [IdleChoice::Keep, IdleChoice::Trim, IdleChoice::Stop] {
+        let error = desk
+            .service()
+            .resolve(
+                Some(IdleDesk::period((8, 30), (8, 50))),
+                choice,
+                IdleDesk::at(9, 5),
+            )
+            .unwrap_err();
+        assert_eq!(error.to_string(), IdleDesk::STALE);
+    }
+    let running = desk.running().unwrap();
     assert_eq!(
-        (kept.start_utc_ms, kept.end_utc_ms),
+        (running.start_utc_ms, running.end_utc_ms),
         (IdleDesk::at(9, 0), None)
     );
+    assert_eq!(desk.entry_count(), 1);
+}
+
+#[test]
+fn a_reused_id_with_another_start_is_refused_and_writes_nothing() {
+    let desk = IdleDesk::new();
+    let stale = IdleDesk::period((10, 0), (10, 20));
+    let other = desk.restart(IdleDesk::at(10, 30));
+    assert_eq!(other.id, stale.entry_id);
+    for choice in [IdleChoice::Keep, IdleChoice::Trim, IdleChoice::Stop] {
+        let error = desk
+            .service()
+            .resolve(Some(stale), choice, IdleDesk::at(10, 31))
+            .unwrap_err();
+        assert_eq!(error.to_string(), IdleDesk::STALE);
+    }
+    assert_eq!(desk.running(), Some(other));
+    assert_eq!(desk.entry_count(), 1);
 }
 
 #[test]
@@ -206,7 +228,7 @@ fn a_stale_period_is_refused_and_writes_nothing() {
                 .service()
                 .resolve(period, choice, IdleDesk::at(10, 21))
                 .unwrap_err();
-            assert_eq!(error.to_string(), STALE);
+            assert_eq!(error.to_string(), IdleDesk::STALE);
         }
     }
     let running = desk.running().unwrap();
@@ -223,7 +245,7 @@ fn a_stale_period_is_refused_and_writes_nothing() {
             IdleDesk::at(10, 22),
         )
         .unwrap_err();
-    assert_eq!(error.to_string(), STALE);
+    assert_eq!(error.to_string(), IdleDesk::STALE);
     assert_eq!(desk.entry_count(), 1);
     assert!(desk.running().is_none());
 }

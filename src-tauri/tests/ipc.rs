@@ -1,16 +1,19 @@
 mod support;
 
 use serde_json::json;
+use support::idle_desk::IdleDesk;
 use support::{tempdir, Ipc};
 use tallyhour_core::period::PeriodPresets;
 use tallyhour_core::types::{PresetKind, SettingsField};
+use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_export::types::ExportOptionKey;
 use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::types::{
-    CalendarWeekView, EntryView, ExportPreview, IdlePromptView, MonthOverrideView, Now, PeriodView,
-    PresetView, ProjectView, ProjectsPage, RecentEntries, ReportView, SalaryPreview, SettingsForm,
-    SettingsSaveResult, TagRowView, TagView,
+    CalendarWeekView, EntryView, ExportPreview, IdlePeriod, IdlePromptView, MonthOverrideView, Now,
+    PeriodView, PresetView, ProjectView, ProjectsPage, RecentEntries, ReportView, SalaryPreview,
+    SettingsForm, SettingsSaveResult, TagRowView, TagView,
 };
+use tallyhour_lib::views::IdlePromptMapper;
 
 // The real command layer through Tauri's mock runtime, on a database file.
 #[test]
@@ -186,9 +189,37 @@ fn idle_commands_without_a_prompt() {
     let refused = ipc.call_error("resolve_idle", json!({ "choice": "keep" }));
     assert_eq!(
         (refused.code.as_str(), refused.message.as_str()),
-        (
-            "invalid_input",
-            "The timer changed since you were away, so nothing was removed"
-        )
+        ("invalid_input", IdleDesk::STALE)
+    );
+}
+
+#[test]
+fn idle_commands_answer_a_waiting_prompt_once() {
+    let dir = tempdir();
+    let paths = AppPaths::resolve(dir.path(), None);
+    let ipc = Ipc::open(&paths);
+    let fields =
+        json!({ "description": "Spec", "project_id": null, "tag_ids": [], "billable": true });
+    let started: EntryView = ipc.call("start_timer", json!({ "fields": fields }));
+    let period = IdlePeriod {
+        entry_id: started.id,
+        entry_start_ms: started.start_utc_ms,
+        since_ms: started.start_utc_ms,
+        back_ms: started.start_utc_ms + 1,
+    };
+    let prompt = IdlePromptMapper::view(&period, &started, &FixedOffsetZone::new(0));
+    assert!(ipc.inbox().put(period, prompt.clone()));
+    for _ in 0..2 {
+        let pending: Option<IdlePromptView> = ipc.call("pending_idle", json!({}));
+        assert_eq!(pending, Some(prompt.clone()));
+    }
+    let kept: Option<EntryView> = ipc.call("resolve_idle", json!({ "choice": "keep" }));
+    assert_eq!(kept, Some(started));
+    let pending: Option<IdlePromptView> = ipc.call("pending_idle", json!({}));
+    assert!(pending.is_none());
+    let refused = ipc.call_error("resolve_idle", json!({ "choice": "keep" }));
+    assert_eq!(
+        (refused.code.as_str(), refused.message.as_str()),
+        ("invalid_input", IdleDesk::STALE)
     );
 }

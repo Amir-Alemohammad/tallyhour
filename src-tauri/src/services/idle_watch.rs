@@ -95,6 +95,7 @@ impl IdleWatch {
         let (entry_id, since_ms) = self.away.take()?;
         let period = IdlePeriod {
             entry_id,
+            entry_start_ms: entry.start_utc_ms,
             since_ms,
             back_ms: now_ms - idle.unwrap_or(0),
         }

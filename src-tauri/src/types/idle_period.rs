@@ -2,6 +2,9 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IdlePeriod {
     pub entry_id: i64,
+    /// The start of that entry when the period was seen: with the id, it tells the entry
+    /// apart from a later one that reused the id.
+    pub entry_start_ms: i64,
     pub since_ms: i64,
     pub back_ms: i64,
 }

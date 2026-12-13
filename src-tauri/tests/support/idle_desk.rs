@@ -4,25 +4,32 @@ use tallyhour_lib::types::{EntryFields, EntryView, IdlePeriod};
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
 use tallyhour_store::repos::projects::ProjectRepo;
+use tallyhour_store::repos::tags::TagRepo;
 
 use super::{fields, migrated, utc};
 
-/// A database with entry 1 "Sprint" on "Platform API" running since 09:00 on
-/// Wednesday December 9, 2026, read in UTC.
+/// A database with entry 1 "Sprint" on "Platform API", tagged "backend" and not billable,
+/// running since 09:00 on Wednesday December 9, 2026, read in UTC.
 pub struct IdleDesk {
     pub db: Database,
     pub zone: FixedOffsetZone,
 }
 
 impl IdleDesk {
+    /// The refusal of an answer about an entry that no longer runs.
+    pub const STALE: &str = "The timer changed since you were away, so nothing was removed";
+
     pub fn new() -> IdleDesk {
         let db = migrated();
         let zone = FixedOffsetZone::new(0);
         let project = ProjectRepo::new(&db)
             .create("Platform API", "#4C8DFF", true, None)
             .unwrap();
+        let tag = TagRepo::new(&db).create("backend").unwrap();
         let sprint = EntryFields {
             project_id: Some(project.id.0),
+            tag_ids: vec![tag.id.0],
+            billable: false,
             ..fields("Sprint")
         };
         TimerService::new(&db, &zone)
@@ -46,6 +53,7 @@ impl IdleDesk {
     pub fn span(since_ms: i64, back_ms: i64) -> IdlePeriod {
         IdlePeriod {
             entry_id: 1,
+            entry_start_ms: Self::at(9, 0),
             since_ms,
             back_ms,
         }
@@ -57,6 +65,14 @@ impl IdleDesk {
 
     pub fn running(&self) -> Option<EntryView> {
         TimerService::new(&self.db, &self.zone).running().unwrap()
+    }
+
+    /// Discards the running entry and starts "Other" at `start_ms`; the store hands id 1
+    /// out again.
+    pub fn restart(&self, start_ms: i64) -> EntryView {
+        let timer = TimerService::new(&self.db, &self.zone);
+        timer.discard().unwrap();
+        timer.start(&fields("Other"), start_ms).unwrap()
     }
 
     pub fn stop(&self, now_ms: i64) {

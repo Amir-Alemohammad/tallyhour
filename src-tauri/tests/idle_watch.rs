@@ -1,7 +1,7 @@
 mod support;
 
 use support::idle_fixture::IdleFixture;
-use tallyhour_core::constants::MILLIS_PER_HOUR;
+use tallyhour_core::constants::{MILLIS_PER_HOUR, MILLIS_PER_MINUTE};
 use tallyhour_lib::services::IdleWatch;
 
 #[test]
@@ -196,7 +196,7 @@ fn a_zero_minute_threshold_is_off() {
 fn a_sleep_gap_of_exactly_the_threshold_counts() {
     let entry = IdleFixture::entry();
     let t = IdleFixture::t();
-    let threshold = 600_000;
+    let threshold = i64::from(IdleFixture::THRESHOLD) * MILLIS_PER_MINUTE;
     let mut watch = IdleWatch::default();
     watch.observe(t, None, Some(&entry), IdleFixture::MIN);
     assert_eq!(
