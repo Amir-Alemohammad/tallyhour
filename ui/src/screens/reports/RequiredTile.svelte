@@ -43,6 +43,12 @@
     if (await overrides.remove(month)) editing = false;
   }
 
+  function saveOnEnter(event: KeyboardEvent, month: string) {
+    if (event.key !== "Enter" || !(event.target instanceof HTMLInputElement)) return;
+    draft = event.target.value;
+    void save(month);
+  }
+
   function cancel(month: string) {
     editing = false;
     overrides.clearError(month);
@@ -65,7 +71,7 @@
   </div>
   {#if editing && note.month !== null && note.month_label !== null}
     {@const month = note.month}
-    <div class="editor">
+    <div class="editor" role="presentation" onkeydown={(event) => saveOnEnter(event, month)}>
       <TextField
         id="required-hours"
         label={ReportsCopy.requiredField(note.month_label)}

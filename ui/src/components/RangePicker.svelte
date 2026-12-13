@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { PRESET_LABELS, RANGE_TEXT, REPORTS_TEXT } from "../constants/reports";
+  import { RANGE_TEXT, REPORTS_TEXT } from "../constants/reports";
   import { CalendarMonth } from "../services/CalendarMonth";
   import { DateText } from "../services/DateText";
   import { RangeDraft } from "../services/RangeDraft";
@@ -88,7 +88,7 @@
             aria-pressed={current.preset === "custom"}
             onclick={() => (draft = current.chooseCustom())}
           >
-            {PRESET_LABELS.custom}
+            {RANGE_TEXT.customRange}
           </button>
         </div>
         <div class="body">

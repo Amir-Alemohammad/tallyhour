@@ -1,13 +1,7 @@
 import type { GroupBy } from "../types/generated/GroupBy";
 import type { PresetKind } from "../types/generated/PresetKind";
 import type { ReportFilterInput } from "../types/generated/ReportFilterInput";
-import type {
-  BillableOption,
-  GroupByOption,
-  PresetChoice,
-  ReportTab,
-  ReportTabOption,
-} from "../types/reports";
+import type { BillableOption, GroupByOption, ReportTab, ReportTabOption } from "../types/reports";
 
 export const DETAIL_PAGE_SIZE = 50;
 export const DEFAULT_PRESET: PresetKind = "lastMonth";
@@ -15,6 +9,8 @@ export const EMPTY_FILTER: ReportFilterInput = { project_id: null, tag_id: null,
 export const DEFAULT_GROUP_BY: GroupBy = "project";
 export const DEFAULT_TAB: ReportTab = "summary";
 export const SPLIT_TOP = 6;
+/** The API reports progress in whole percent; ProgressBar takes a fraction. */
+export const PERCENT_SCALE = 100;
 
 export const REPORTS_TEXT = {
   title: "Reports",
@@ -23,7 +19,6 @@ export const REPORTS_TEXT = {
   nextPeriod: "Next period",
   export: "Export",
   pickPeriod: "Pick a period",
-  invalidPeriod: "Pick a valid period",
   filterProject: "Filter by project",
   filterTag: "Filter by tag",
   filterBillable: "Filter by billable",
@@ -66,20 +61,8 @@ export const GROUP_BY_OPTIONS: GroupByOption[] = [
   { value: "description", label: "Description" },
 ];
 
-export const PRESET_LABELS: Record<PresetChoice, string> = {
-  today: "Today",
-  yesterday: "Yesterday",
-  thisWeek: "This week",
-  lastWeek: "Last week",
-  thisMonth: "This month",
-  lastMonth: "Last month",
-  last30Days: "Last 30 days",
-  thisYear: "This year",
-  lastYear: "Last year",
-  custom: "Custom range",
-};
-
 export const RANGE_TEXT = {
+  customRange: "Custom range",
   openEnd: "—",
   pickEnd: "Now click the end date",
   oneDay: "1 day selected",

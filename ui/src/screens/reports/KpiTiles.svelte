@@ -1,7 +1,7 @@
 <script lang="ts">
   import Kpi from "../../components/Kpi.svelte";
   import ProgressBar from "../../components/ProgressBar.svelte";
-  import { REPORTS_TEXT } from "../../constants/reports";
+  import { PERCENT_SCALE, REPORTS_TEXT } from "../../constants/reports";
   import { KpiParts } from "../../services/KpiParts";
   import type { MonthOverrideStore } from "../../stores/MonthOverrideStore";
   import type { ReportKpis } from "../../types/generated/ReportKpis";
@@ -13,7 +13,7 @@
 <div class="tiles">
   <div class="card">
     <Kpi label={REPORTS_TEXT.kpiWorked} parts={KpiParts.duration(kpis.worked)}>
-      <ProgressBar value={kpis.progress_percent / 100} tone={kpis.met ? "ok" : "warn"} />
+      <ProgressBar value={kpis.progress_percent / PERCENT_SCALE} tone={kpis.met ? "ok" : "warn"} />
       <div class="note">{kpis.worked_note}</div>
     </Kpi>
   </div>

@@ -51,6 +51,19 @@ describe("KpiTiles", () => {
     expect(queryByRole("button", { name: "Use default" })).toBeNull();
   });
 
+  it("Enter in the hours field saves like Save", async () => {
+    const { getByRole, getByLabelText, queryByLabelText } = render(KpiTiles, {
+      kpis: kpis(),
+      overrides,
+    });
+    await user.click(getByRole("button", { name: EDIT }));
+    const field = getByLabelText(FIELD);
+    await user.clear(field);
+    await user.type(field, "120{Enter}");
+    expect(api.set).toHaveBeenCalledWith("2026-11", "120");
+    expect(queryByLabelText(FIELD)).toBeNull();
+  });
+
   it("a refused value keeps the editor open with the message", async () => {
     api.set.mockRejectedValueOnce({
       code: "invalid_input",

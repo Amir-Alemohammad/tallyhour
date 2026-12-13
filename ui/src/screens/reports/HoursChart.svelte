@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { REPORTS_COPY } from "../../constants/reports";
+  import { ReportsCopy } from "../../services/ReportsCopy";
   import type { ChartView } from "../../types/generated/ChartView";
 
   let { chart }: { chart: ChartView } = $props();
 
-  const targetNote = $derived(REPORTS_COPY.targetNote(chart.target));
+  const targetNote = $derived(ReportsCopy.targetNote(chart.target));
 </script>
 
 <div class="card chart">
@@ -14,7 +14,7 @@
   </div>
   <div class="plot" role="img" aria-label="{chart.title}, {targetNote}">
     <div class="target" style:bottom="{chart.target_percent}%"></div>
-    {#each chart.bars as bar (bar.label)}
+    {#each chart.bars as bar, index (index)}
       <div class="bar-col {bar.tone}" title={bar.tip} style:height="{bar.height_percent}%"></div>
     {/each}
   </div>

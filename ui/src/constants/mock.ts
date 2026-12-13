@@ -176,8 +176,8 @@ export const MOCK_CURRENCY_FORMATS: Record<Currency, MockCurrencyFormat> = {
   EUR: { prefix: "€", suffix: "", decimals: 2 },
   IRT: { prefix: "", suffix: " IRT", decimals: 0 },
 };
-/** Overtime multiplier in hundredths, and its label. */
 export const MOCK_OVERTIME_SCALE = 100;
+/** Overtime multiplier in hundredths, and its label. */
 export const MOCK_OVERTIME: Record<Overtime, { hundredths: number; label: string }> = {
   "1": { hundredths: 100, label: "1×" },
   "1.25": { hundredths: 125, label: "1.25×" },
