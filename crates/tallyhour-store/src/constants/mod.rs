@@ -14,3 +14,9 @@ pub const ENTRY_COLUMNS: &str = "id, description, project_id, billable, start_ut
 
 /// Key of the single JSON settings row.
 pub const SETTINGS_KEY_APP: &str = "app";
+
+/// Refusal when an import has fewer colors than new projects.
+pub const IMPORT_COLOR_MISSING: &str = "a color is needed for each new project";
+
+/// Projects an import creates are billable by default.
+pub const IMPORT_DEFAULT_BILLABLE: bool = true;

@@ -1,9 +1,10 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use rusqlite::{Connection, OptionalExtension, Row};
 use tallyhour_core::constants::{MILLIS_PER_MINUTE, MILLIS_PER_MINUTE_HALF};
 use tallyhour_core::types::entry::{EntryDraft, TimeEntry};
 use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
+use tallyhour_core::types::import_plan::ImportKey;
 
 use crate::clock::Clock;
 use crate::constants::ENTRY_COLUMNS;
@@ -93,6 +94,39 @@ impl<'a> EntryRepo<'a> {
             entry.tag_ids = tags.remove(&entry.id.0).unwrap_or_default();
         }
         Ok(entries)
+    }
+
+    /// What makes each finished entry starting in `[from_utc_ms, to_utc_ms)` the
+    /// same as an imported row; a running entry is left out.
+    pub fn keys_between(
+        &self,
+        from_utc_ms: i64,
+        to_utc_ms: i64,
+    ) -> Result<HashSet<ImportKey>, StoreError> {
+        let conn = self.db.conn();
+        let mut stmt = conn.prepare(
+            "SELECT start_utc, end_utc, description FROM entries
+             WHERE end_utc IS NOT NULL AND start_utc >= ?1 AND start_utc < ?2",
+        )?;
+        let keys = stmt
+            .query_map([from_utc_ms, to_utc_ms], |row| {
+                Ok(ImportKey {
+                    start_utc_ms: row.get(0)?,
+                    end_utc_ms: row.get(1)?,
+                    description: row.get(2)?,
+                })
+            })?
+            .collect::<Result<HashSet<_>, _>>()?;
+        Ok(keys)
+    }
+
+    /// Every entry, the running one included.
+    pub fn count(&self) -> Result<i64, StoreError> {
+        let count = self
+            .db
+            .conn()
+            .query_row("SELECT COUNT(*) FROM entries", [], |row| row.get(0))?;
+        Ok(count)
     }
 
     /// `MIN(start_utc)` over finished entries; a running entry is ignored so a
@@ -188,7 +222,8 @@ impl<'a> EntryRepo<'a> {
         StoreError::InvalidEntry("entry has no end time; use the timer to run one".to_string())
     }
 
-    fn insert(
+    /// Inserts one entry and its tags on `conn`, which may be a caller's transaction.
+    pub(crate) fn insert(
         conn: &Connection,
         draft: &EntryDraft,
         end: Option<i64>,
