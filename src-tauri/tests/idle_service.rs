@@ -89,6 +89,44 @@ fn trim_never_moves_the_start_past_now() {
 }
 
 #[test]
+fn trim_never_moves_the_start_back_when_the_clock_was_set_back() {
+    let desk = IdleDesk::new();
+    let kept = desk
+        .service()
+        .resolve(
+            Some(IdleDesk::period((10, 0), (10, 20))),
+            IdleChoice::Trim,
+            IdleDesk::at(8, 30),
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        (kept.start_utc_ms, kept.end_utc_ms),
+        (IdleDesk::at(9, 0), None)
+    );
+    assert_eq!(desk.running().unwrap().start_utc_ms, IdleDesk::at(9, 0));
+}
+
+#[test]
+fn trim_of_a_period_that_ended_before_the_start_removes_nothing() {
+    let desk = IdleDesk::new();
+    // Cut to the 09:00 start, 08:30 to 08:50 has a negative length.
+    let kept = desk
+        .service()
+        .resolve(
+            Some(IdleDesk::period((8, 30), (8, 50))),
+            IdleChoice::Trim,
+            IdleDesk::at(9, 5),
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        (kept.start_utc_ms, kept.end_utc_ms),
+        (IdleDesk::at(9, 0), None)
+    );
+}
+
+#[test]
 fn stop_ends_the_entry_when_the_idle_time_began() {
     let desk = IdleDesk::new();
     let stopped = desk

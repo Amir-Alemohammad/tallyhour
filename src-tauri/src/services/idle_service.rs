@@ -48,14 +48,17 @@ impl<'a> IdleService<'a> {
         }
     }
 
-    /// Moves the start forward by the time away, never past now; the entry stays open.
+    /// Moves the start forward by the time away, never past now and never back (removing
+    /// idle time must not add paid time); the entry stays open.
     fn trim(
         &self,
         running: &TimeEntry,
         period: &IdlePeriod,
         now_ms: i64,
     ) -> Result<EntryView, AppError> {
-        let start = (running.start_utc_ms + period.length_ms().max(0)).min(now_ms);
+        let start = (running.start_utc_ms + period.length_ms().max(0))
+            .min(now_ms)
+            .max(running.start_utc_ms);
         let draft = EntryFields::of_entry(running).draft(start, None);
         let trimmed = EntryRepo::new(self.db).update(running.id, &draft)?;
         ViewFactory::view_of(self.db, self.zone, &trimmed)
