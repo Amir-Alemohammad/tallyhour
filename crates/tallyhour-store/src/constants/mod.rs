@@ -8,3 +8,6 @@ pub const BUSY_TIMEOUT_MS: i64 = 5000;
 
 /// Embedded migrations as `(version, sql)`, in ascending version order.
 pub const MIGRATIONS: [(i64, &str); 1] = [(1, include_str!("../../migrations/0001_init.sql"))];
+
+/// Column list matching `EntryRepo`'s row mapping.
+pub const ENTRY_COLUMNS: &str = "id, description, project_id, billable, start_utc, end_utc";

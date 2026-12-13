@@ -1,0 +1,136 @@
+mod support;
+
+use support::{draft, finished, migrated, tempdir};
+use tallyhour_store::database::Database;
+use tallyhour_store::error::StoreError;
+use tallyhour_store::repos::entries::EntryRepo;
+use tallyhour_store::repos::tags::TagRepo;
+
+#[test]
+fn starting_a_timer_stops_the_previous_one() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    repo.start_timer(&draft("Spec"), 1_000_000).unwrap();
+    repo.start_timer(&draft("Review"), 4_600_000).unwrap();
+    let running = repo.running().unwrap().unwrap();
+    assert_eq!(running.description, "Review");
+    let all = repo.list_between(0, 10_000_000).unwrap();
+    assert_eq!(all.iter().filter(|e| e.end_utc_ms.is_none()).count(), 1);
+    assert_eq!(
+        all.iter()
+            .find(|e| e.description == "Spec")
+            .unwrap()
+            .end_utc_ms,
+        Some(4_600_000)
+    );
+}
+
+#[test]
+fn running_timer_survives_reopening_the_file() {
+    let dir = tempdir();
+    let path = dir.join("tallyhour.db");
+    {
+        let mut db = Database::open(&path).unwrap();
+        db.migrate().unwrap();
+        EntryRepo::new(&db)
+            .start_timer(&draft("Spec"), 1_000)
+            .unwrap();
+    }
+    let mut db = Database::open(&path).unwrap();
+    db.migrate().unwrap();
+    assert_eq!(
+        EntryRepo::new(&db).running().unwrap().unwrap().description,
+        "Spec"
+    );
+}
+
+#[test]
+fn stop_and_discard() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    repo.start_timer(&draft("Spec"), 0).unwrap();
+    let stopped = repo.stop_timer(5_400_000).unwrap().unwrap();
+    assert_eq!(stopped.minutes(), Some(90));
+    assert!(repo.running().unwrap().is_none());
+    repo.start_timer(&draft("Oops"), 6_000_000).unwrap();
+    assert!(repo.discard_running().unwrap());
+    assert_eq!(repo.list_between(0, 10_000_000).unwrap().len(), 1);
+}
+
+#[test]
+fn update_replaces_tags_and_rejects_end_before_start() {
+    let db = migrated();
+    let tag = TagRepo::new(&db).create("backend").unwrap();
+    let repo = EntryRepo::new(&db);
+    let e = repo.create(&finished("Spec", 0, 3_600_000)).unwrap();
+    let mut d = finished("Spec", 0, 3_600_000);
+    d.tag_ids = vec![tag.id];
+    assert_eq!(repo.update(e.id, &d).unwrap().tag_ids, vec![tag.id]);
+    assert!(repo.create(&finished("Bad", 3_600_000, 0)).is_err());
+}
+
+#[test]
+fn create_rejects_open_drafts_and_invalid_ranges() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    assert!(matches!(
+        repo.create(&draft("Open")),
+        Err(StoreError::InvalidEntry(_))
+    ));
+    assert!(matches!(
+        repo.create(&finished("Bad", 10, 5)),
+        Err(StoreError::InvalidEntry(_))
+    ));
+}
+
+#[test]
+fn update_keeps_only_the_running_entry_open() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    let done = repo.create(&finished("Done", 0, 1_000)).unwrap();
+    assert!(matches!(
+        repo.update(done.id, &draft("Done")),
+        Err(StoreError::InvalidEntry(_))
+    ));
+    let running = repo.start_timer(&draft("Run"), 5_000).unwrap();
+    let mut d = draft("Renamed");
+    d.start_utc_ms = 5_000;
+    let updated = repo.update(running.id, &d).unwrap();
+    assert_eq!(updated.description, "Renamed");
+    assert_eq!(updated.end_utc_ms, None);
+    assert!(matches!(
+        repo.update(running.id, &finished("Bad", 5_000, 4_000)),
+        Err(StoreError::InvalidEntry(_))
+    ));
+}
+
+#[test]
+fn stopping_clamps_end_to_start_and_get_delete_work() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    repo.start_timer(&draft("Future"), 9_000).unwrap();
+    let stopped = repo.stop_timer(1_000).unwrap().unwrap();
+    assert_eq!(stopped.end_utc_ms, Some(9_000));
+    assert!(repo.stop_timer(10_000).unwrap().is_none());
+    repo.start_timer(&draft("Next"), 2_000).unwrap();
+    assert_eq!(repo.get(stopped.id).unwrap(), stopped);
+    repo.delete(stopped.id).unwrap();
+    assert!(matches!(repo.get(stopped.id), Err(StoreError::NotFound)));
+    assert!(matches!(repo.delete(stopped.id), Err(StoreError::NotFound)));
+}
+
+#[test]
+fn list_between_is_half_open_newest_first() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    repo.create(&finished("a", 0, 10)).unwrap();
+    repo.create(&finished("b", 100, 110)).unwrap();
+    repo.create(&finished("c", 200, 210)).unwrap();
+    let names: Vec<_> = repo
+        .list_between(0, 200)
+        .unwrap()
+        .into_iter()
+        .map(|e| e.description)
+        .collect();
+    assert_eq!(names, ["b", "a"]);
+}

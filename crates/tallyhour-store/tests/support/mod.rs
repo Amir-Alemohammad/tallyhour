@@ -1,6 +1,10 @@
 #![allow(dead_code)]
 
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use rusqlite::params_from_iter;
+use tallyhour_core::types::entry::EntryDraft;
 use tallyhour_core::types::ids::{ProjectId, TagId};
 use tallyhour_store::database::Database;
 
@@ -35,4 +39,36 @@ pub fn count(db: &Database, sql: &str, id: i64) -> i64 {
     db.conn()
         .query_row(sql, params_from_iter([id]), |row| row.get(0))
         .unwrap()
+}
+
+/// An open draft (no end) with no project or tags.
+pub fn draft(description: &str) -> EntryDraft {
+    EntryDraft {
+        description: description.to_string(),
+        project_id: None,
+        billable: true,
+        tag_ids: vec![],
+        start_utc_ms: 0,
+        end_utc_ms: None,
+    }
+}
+
+pub fn finished(description: &str, start_utc_ms: i64, end_utc_ms: i64) -> EntryDraft {
+    EntryDraft {
+        start_utc_ms,
+        end_utc_ms: Some(end_utc_ms),
+        ..draft(description)
+    }
+}
+
+/// A fresh, unique folder under the system temp dir.
+pub fn tempdir() -> PathBuf {
+    static COUNTER: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "tallyhour-test-{}-{}",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::SeqCst)
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
 }
