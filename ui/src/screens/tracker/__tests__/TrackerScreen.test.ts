@@ -107,4 +107,25 @@ describe("TrackerScreen", () => {
       to: "10:00",
     });
   });
+
+  it("editing a recent entry saves through the dialog and closes it", async () => {
+    trackerApi.listRecent.mockResolvedValue({
+      day_count: 14,
+      has_more: false,
+      days: [
+        {
+          date: "2026-12-11",
+          label: "Today · Fri, Dec 11",
+          total_minutes: 150,
+          total_label: "2:30",
+          entries: [view({ id: 9, description: "Spec", duration_label: "2:30" })],
+        },
+      ],
+    });
+    const { findByRole, getByRole, queryByRole } = renderScreen();
+    await user.click(await findByRole("button", { name: "Edit entry" }));
+    await user.click(getByRole("button", { name: "Save" }));
+    expect(trackerApi.updateEntry).toHaveBeenCalledWith(9, expect.anything(), null);
+    await vi.waitFor(() => expect(queryByRole("dialog", { name: "Edit time entry" })).toBeNull());
+  });
 });
