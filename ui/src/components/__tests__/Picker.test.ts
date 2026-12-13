@@ -121,4 +121,15 @@ describe("Picker", () => {
     });
     expect(getByRole("button")).toHaveClass("active");
   });
+
+  it("draws an optional icon before the label", () => {
+    const { container } = render(Picker, {
+      items: ITEMS,
+      value: "1",
+      onpick: vi.fn(),
+      ariaLabel: "Project",
+      icon: "folder",
+    });
+    expect(container.querySelector(".btn .ico svg")).not.toBeNull();
+  });
 });

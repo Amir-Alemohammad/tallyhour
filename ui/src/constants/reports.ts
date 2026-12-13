@@ -83,3 +83,12 @@ export const RANGE_TEXT = {
   cancel: "Cancel",
   apply: "Apply",
 } as const;
+
+export const REPORTS_COPY = {
+  groupTitle: (label: string) => `By ${label.toLowerCase()}`,
+  valueNote: (rate: string) =>
+    `Value = hours × effective hourly rate (${rate}/h). Salary also counts overtime at the overtime rate, from Settings › Pay.`,
+  targetNote: (target: string) => `dashed line = target ${target}`,
+  editRequired: (monthLabel: string) => `Edit required hours for ${monthLabel}`,
+  requiredField: (monthLabel: string) => `Required hours for ${monthLabel}`,
+} as const;

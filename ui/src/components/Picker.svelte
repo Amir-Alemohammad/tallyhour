@@ -1,4 +1,5 @@
 <script lang="ts" generics="V">
+  import type { IconName } from "../constants/icons";
   import { PickerFilter } from "../services/PickerFilter";
   import type { PickerItem } from "../types/picker";
   import Icon from "./Icon.svelte";
@@ -9,6 +10,7 @@
     value,
     onpick,
     ariaLabel,
+    icon,
     prefix = "",
     neutral,
     searchable = items.length > 6,
@@ -18,6 +20,7 @@
     value: V;
     onpick: (value: V) => void;
     ariaLabel: string;
+    icon?: IconName;
     prefix?: string;
     neutral?: V;
     searchable?: boolean;
@@ -58,6 +61,7 @@
     aria-label="{ariaLabel}: {prefix ? `${prefix} ` : ''}{current?.short ?? current?.label ?? ''}"
     onclick={toggle}
   >
+    {#if icon}<span class="ico"><Icon name={icon} size={16} /></span>{/if}
     {#if current?.color}<span class="dot" style:background={current.color}></span>{/if}
     {#if prefix}<span class="pre">{prefix}</span>{/if}
     <span class="cur" class:muted={current?.muted}>{current?.short ?? current?.label}</span>
@@ -111,6 +115,10 @@
   .btn.active {
     border-color: var(--accent);
     background: var(--soft);
+  }
+  .ico {
+    display: inline-flex;
+    color: var(--muted);
   }
   .cur {
     font-weight: 600;
