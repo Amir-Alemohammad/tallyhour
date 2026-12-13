@@ -133,7 +133,7 @@ pub const TRACKING_THREAD: &str = "tallyhour-tracking";
 pub const TRACKING_THREAD_FAILED: &str = "could not start the tracking thread";
 /// Logged before the error when a tick cannot read the snapshot.
 pub const TRACKING_SNAPSHOT_FAILED: &str = "tracking: snapshot failed: ";
-/// Consecutive failed idle reads that reuse the last good reading; after that, no source.
+/// Consecutive unanswered idle reads (failed or no source) that reuse the last good reading; after that, no source.
 pub const IDLE_FAILED_READS_REUSED: u32 = 5;
 
 // Platform adapters
@@ -142,6 +142,7 @@ pub const MUTTER_IDLE_PATH: &str = "/org/gnome/Mutter/IdleMonitor/Core";
 pub const MUTTER_IDLE_INTERFACE: &str = "org.gnome.Mutter.IdleMonitor";
 /// How long a call to the session bus may take before it counts as a failed read.
 pub const MUTTER_CALL_TIMEOUT_MS: u64 = 2000;
+/// Name of the short-lived thread that opens the session bus connection.
 pub const MUTTER_CONNECT_THREAD: &str = "tallyhour-idle-connect";
 pub const MUTTER_IDLE_METHOD: &str = "GetIdletime";
 /// D-Bus errors that mean this desktop has no idle monitor (as opposed to a passing failure).
