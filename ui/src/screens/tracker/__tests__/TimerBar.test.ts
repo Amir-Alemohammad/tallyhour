@@ -12,15 +12,17 @@ import TimerBar from "../TimerBar.svelte";
 
 const trackerApi = new FakeTrackerApi();
 
+/** Renders the bar on a loaded tracker store, which it returns with the view for reloads. */
 async function renderBar() {
   const toasts = new ToastStore();
   const tracker = new TrackerStore(trackerApi, toasts);
   await tracker.load();
-  return render(TimerBar, {
+  const view = render(TimerBar, {
     tracker,
     catalog: new CatalogStore(new FakeCatalogApi(), toasts),
     ticker: new Ticker(),
   });
+  return { ...view, tracker };
 }
 
 describe("TimerBar", () => {
@@ -63,14 +65,7 @@ describe("TimerBar", () => {
         end_utc_ms: null,
       }),
     );
-    const toasts = new ToastStore();
-    const tracker = new TrackerStore(trackerApi, toasts);
-    await tracker.load();
-    const { getByLabelText } = render(TimerBar, {
-      tracker,
-      catalog: new CatalogStore(new FakeCatalogApi(), toasts),
-      ticker: new Ticker(),
-    });
+    const { getByLabelText, tracker } = await renderBar();
     const input = getByLabelText("What are you working on?");
     await user.click(input);
     await user.type(input, " plus");
@@ -98,14 +93,7 @@ describe("TimerBar", () => {
         end_utc_ms: null,
       }),
     );
-    const toasts = new ToastStore();
-    const tracker = new TrackerStore(trackerApi, toasts);
-    await tracker.load();
-    const { getByLabelText } = render(TimerBar, {
-      tracker,
-      catalog: new CatalogStore(new FakeCatalogApi(), toasts),
-      ticker: new Ticker(),
-    });
+    const { getByLabelText, tracker } = await renderBar();
     trackerApi.getRunning.mockResolvedValue(
       FakeTrackerApi.view({
         description: "from tray",
