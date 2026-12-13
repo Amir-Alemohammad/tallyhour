@@ -9,14 +9,15 @@ use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
 use tallyhour_core::types::project::Project;
 use tallyhour_core::types::report::GroupBy;
 use tallyhour_core::types::tag::Tag;
-use tallyhour_core::types::Settings;
-use tallyhour_core::zone::FixedOffsetZone;
+use tallyhour_core::types::{Period, Settings};
+use tallyhour_core::zone::{FixedOffsetZone, LocalZone};
 use tallyhour_export::types::{ExportFormat, ExportOptions, ReportKind};
 use tallyhour_lib::services::{ExportService, ReportService};
+use tallyhour_lib::types::CalendarWeekView;
 use tallyhour_lib::types::{
     BillableChoice, BlockSpan, ColumnSlot, ExportRequest, ReportFilterInput, ReportQuery,
 };
-use tallyhour_lib::views::CalendarWindow;
+use tallyhour_lib::views::{CalendarWeekMapper, CalendarWindow, CatalogLookup, EntryViewMapper};
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
 use tallyhour_store::repos::projects::ProjectRepo;
@@ -473,5 +474,73 @@ impl CalendarSupport {
 
     pub fn cs(column: u32, columns: u32) -> ColumnSlot {
         ColumnSlot { column, columns }
+    }
+    /// The test clock: Wednesday December 9, 2026 at 10:12 local (UTC+3:30).
+    pub fn now() -> i64 {
+        utc(2026, 12, 9, 6, 42)
+    }
+
+    /// The week of Monday December 7, 2026 in UTC+3:30, today being Wednesday.
+    pub fn week(entries: &[TimeEntry]) -> CalendarWeekView {
+        Self::week_in(&FixedOffsetZone::new(210), d(2026, 12, 7), entries)
+    }
+
+    /// The week starting `monday` in `zone`, mapped at the test clock.
+    pub fn week_in(
+        zone: &dyn LocalZone,
+        monday: NaiveDate,
+        entries: &[TimeEntry],
+    ) -> CalendarWeekView {
+        let lookup = CatalogLookup::new(projects(), tags());
+        let mapper = EntryViewMapper::new(&lookup, zone);
+        let period = Period::new(monday, monday + chrono::Days::new(6)).unwrap();
+        CalendarWeekMapper::new(&mapper, zone, d(2026, 12, 9), Self::now()).map(0, &period, entries)
+    }
+}
+
+/// A zone whose offset changes once, at `switch_utc_ms`.
+pub struct DstZone {
+    switch_utc_ms: i64,
+    before_minutes: i32,
+    after_minutes: i32,
+}
+
+impl DstZone {
+    pub fn new(switch_utc_ms: i64, before_minutes: i32, after_minutes: i32) -> DstZone {
+        DstZone {
+            switch_utc_ms,
+            before_minutes,
+            after_minutes,
+        }
+    }
+
+    fn shifted(utc_ms: i64, minutes: i32) -> NaiveDateTime {
+        chrono::DateTime::from_timestamp_millis(utc_ms + i64::from(minutes) * 60_000)
+            .unwrap()
+            .naive_utc()
+    }
+
+    fn instant(local: NaiveDateTime, minutes: i32) -> i64 {
+        local.and_utc().timestamp_millis() - i64::from(minutes) * 60_000
+    }
+}
+
+impl LocalZone for DstZone {
+    fn local(&self, utc_ms: i64) -> NaiveDateTime {
+        let minutes = if utc_ms < self.switch_utc_ms {
+            self.before_minutes
+        } else {
+            self.after_minutes
+        };
+        Self::shifted(utc_ms, minutes)
+    }
+
+    fn utc_ms(&self, local: NaiveDateTime) -> Option<i64> {
+        let before = Self::instant(local, self.before_minutes);
+        if before < self.switch_utc_ms {
+            return Some(before);
+        }
+        let after = Self::instant(local, self.after_minutes);
+        (after >= self.switch_utc_ms).then_some(after)
     }
 }

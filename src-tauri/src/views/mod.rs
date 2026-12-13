@@ -1,6 +1,8 @@
 //! Builds the view models the UI renders from stored entries.
 
 mod applied_filters_mapper;
+mod calendar_block_mapper;
+mod calendar_week_mapper;
 mod calendar_window;
 mod catalog_lookup;
 mod chart_mapper;
@@ -24,6 +26,8 @@ mod settings_form_mapper;
 mod weekly_mapper;
 
 pub use applied_filters_mapper::AppliedFiltersMapper;
+pub use calendar_block_mapper::CalendarBlockMapper;
+pub use calendar_week_mapper::CalendarWeekMapper;
 pub use calendar_window::CalendarWindow;
 pub use catalog_lookup::CatalogLookup;
 pub use chart_mapper::ChartMapper;

@@ -126,6 +126,10 @@ fn separate_clusters_keep_their_own_width() {
         ColumnLayout::assign(&[(0, 60), (30, 90), (200, 260)]),
         vec![C::cs(0, 2), C::cs(1, 2), C::cs(0, 1)]
     );
+    assert_eq!(
+        ColumnLayout::assign(&[(0, 300), (400, 460), (430, 490)]),
+        vec![C::cs(0, 1), C::cs(0, 2), C::cs(1, 2)]
+    );
 }
 
 #[test]
