@@ -1,9 +1,11 @@
 mod support;
 
-use support::{export_request, monthly, named, only_project, query, tempdir, utc, ReportStore};
+use support::{
+    export_request, filter_input, monthly, named, only_project, query, tempdir, utc, ReportStore,
+};
 use tallyhour_export::types::{ExportFormat, ExportOptionKey, ExportOptions, ReportKind};
 use tallyhour_lib::errors::AppError;
-use tallyhour_lib::types::ExportRequest;
+use tallyhour_lib::types::{BillableChoice, ExportRequest};
 
 #[test]
 fn the_pdf_preview_matches_the_reports_view() {
@@ -172,6 +174,58 @@ fn bad_periods_and_unknown_filters_are_refused() {
     };
     assert_eq!(
         store.exports().preview(&unknown).unwrap_err(),
+        AppError::NotFound
+    );
+}
+
+#[test]
+fn a_filtered_export_keeps_the_unfiltered_required_hours() {
+    let store = ReportStore::new(&named(monthly()));
+    let api = store.project("Platform API");
+    store.entry("a", Some(api), &[], utc(2026, 11, 2, 8, 0), 120);
+    store.entry("b", None, &[], utc(2026, 11, 3, 8, 0), 60);
+    let request = ExportRequest {
+        filter: only_project(api),
+        ..export_request(
+            "2026-11-01",
+            "2026-11-30",
+            ExportFormat::Pdf,
+            ReportKind::Salary,
+        )
+    };
+    let page = store.exports().preview(&request).unwrap().page.unwrap();
+    let required = &store
+        .service()
+        .report(&query("2026-11-01", "2026-11-30"))
+        .unwrap()
+        .kpis
+        .required;
+    let row = &page.tables[0].rows[0].cells;
+    assert_eq!(row[0], "Required hours");
+    assert_eq!(
+        row[1],
+        format!(
+            "{}:{}",
+            required.hours,
+            required.minutes.as_deref().unwrap_or("00")
+        )
+    );
+}
+
+#[test]
+fn an_unknown_tag_is_not_found() {
+    let store = ReportStore::new(&monthly());
+    let request = ExportRequest {
+        filter: filter_input(None, Some(999), BillableChoice::Any),
+        ..export_request(
+            "2026-11-01",
+            "2026-11-30",
+            ExportFormat::Pdf,
+            ReportKind::Salary,
+        )
+    };
+    assert_eq!(
+        store.exports().preview(&request).unwrap_err(),
         AppError::NotFound
     );
 }

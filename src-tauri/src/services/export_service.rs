@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use tallyhour_core::types::Period;
 use tallyhour_core::zone::LocalZone;
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::file_name::ExportFileName;
@@ -26,12 +27,17 @@ impl<'a> ExportService<'a> {
 
     pub fn file_name(request: &ExportRequest) -> Result<String, AppError> {
         let period = ReportQueryParser::period(&request.period)?;
-        Ok(ExportFileName::of(request.kind, &period, request.format))
+        Ok(Self::name_of(request, &period))
+    }
+
+    fn name_of(request: &ExportRequest, period: &Period) -> String {
+        ExportFileName::of(request.kind, period, request.format)
     }
 
     pub fn preview(&self, request: &ExportRequest) -> Result<ExportPreview, AppError> {
-        let file_name = Self::file_name(request)?;
-        self.with_input(request, |input| {
+        let period = ReportQueryParser::period(&request.period)?;
+        let file_name = Self::name_of(request, &period);
+        self.with_input(request, period, |input| {
             let is_pdf = request.format == ExportFormat::Pdf;
             Ok(ExportPreview {
                 file_name,
@@ -43,8 +49,10 @@ impl<'a> ExportService<'a> {
     }
 
     pub fn write_to(&self, request: &ExportRequest, path: &Path) -> Result<ExportSaved, AppError> {
-        let bytes =
-            self.with_input(request, |input| Ok(Exporter::write(request.format, input)?))?;
+        let period = ReportQueryParser::period(&request.period)?;
+        let bytes = self.with_input(request, period, |input| {
+            Ok(Exporter::write(request.format, input)?)
+        })?;
         std::fs::write(path, bytes).map_err(|error| AppError::Io(error.to_string()))?;
         Ok(ExportSaved {
             file_name: path
@@ -59,9 +67,9 @@ impl<'a> ExportService<'a> {
     fn with_input<T>(
         &self,
         request: &ExportRequest,
+        period: Period,
         f: impl FnOnce(&StatementInput) -> Result<T, AppError>,
     ) -> Result<T, AppError> {
-        let period = ReportQueryParser::period(&request.period)?;
         let filter = ReportQueryParser::filter(&request.filter);
         let source = ReportSource::load(self.db, self.zone, &period)?;
         let filters = AppliedFiltersMapper::of(&filter, &source.projects, &source.tags)?;
