@@ -50,6 +50,8 @@ jobs:
             args: --target x86_64-apple-darwin --bundles dmg
     steps:
       - uses: actions/checkout@v4 # verify at execution: pin to an exact release or SHA
+        with:
+          persist-credentials: false
       - uses: ./.github/actions/setup-build
       - name: Add the Rust target
         if: matrix.target != ''

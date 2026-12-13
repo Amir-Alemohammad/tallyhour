@@ -9,7 +9,7 @@ All notable changes to Tallyhour are listed here. The format follows [Keep a Cha
 - Time tracking: start and stop a timer, add manual entries, continue an earlier entry, and edit any entry.
 - A calendar week view of your tracked time.
 - Projects and tags to organize entries.
-- Pay settings, with overrides for individual months.
+- Pay settings, and required hours that can differ for any month.
 - Summary, Detailed and Weekly reports.
 - Exports to PDF, Excel, CSV and JSON.
 - A timer in the top bar and menu bar, an idle prompt, and reminders.
