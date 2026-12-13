@@ -4,6 +4,12 @@ use serde::{Deserialize, Serialize};
 
 use super::entry::TimeEntry;
 use super::ids::{EntryId, ProjectId, TagId};
+use super::pay::PayBreakdown;
+use super::project::Project;
+use super::tag::Tag;
+use super::{Period, Settings};
+use crate::required::RequiredHours;
+use crate::zone::LocalZone;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ProjectFilter {
@@ -145,4 +151,33 @@ pub struct ChartSeries {
     pub buckets: Vec<ChartBucket>,
     pub target_line_minutes: Decimal,
     pub max_minutes: Decimal,
+}
+
+/// Everything a report is built from. Borrows the caller's data.
+pub struct ReportInput<'a> {
+    pub entries: &'a [TimeEntry],
+    pub projects: &'a [Project],
+    pub tags: &'a [Tag],
+    pub settings: &'a Settings,
+    pub required: &'a RequiredHours,
+    pub period: Period,
+    pub filter: ReportFilter,
+    pub group_by: GroupBy,
+    pub zone: &'a dyn LocalZone,
+}
+
+/// The assembled report the Reports screen and exports consume.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Report {
+    pub period: Period,
+    pub filter: ReportFilter,
+    pub group_by: GroupBy,
+    pub rows: Vec<ReportRow>,
+    pub worked_minutes: i64,
+    pub pay: PayBreakdown,
+    pub groups: Vec<Group>,
+    /// Each group's pay value, parallel to `groups`.
+    pub group_values: Vec<Decimal>,
+    pub weekly: WeeklyMatrix,
+    pub chart: ChartSeries,
 }

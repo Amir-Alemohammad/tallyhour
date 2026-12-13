@@ -30,9 +30,7 @@ impl PayCalculator {
         worked_minutes: i64,
     ) -> Result<PayBreakdown, CoreError> {
         let worked = Ratio::from_int(worked_minutes);
-        let required_minutes = required.period_minutes_ratio(period);
-        let salary = Self::period_salary(settings, period)?;
-        let minute_rate = Self::minute_rate(settings, required, salary, required_minutes)?;
+        let (required_minutes, salary, minute_rate) = Self::basis(settings, required, period)?;
         let difference = worked.checked_sub(required_minutes)?;
         let overtime_minutes = difference.max(Ratio::from_int(0))?;
         let regular =
@@ -57,6 +55,41 @@ impl PayCalculator {
             overtime_pay: Self::money(overtime, currency)?,
             total: Self::money(regular.checked_add(overtime)?, currency)?,
         })
+    }
+
+    /// The worth of `minutes` at the period's exact rate, rounded once to the currency.
+    /// Settings amounts are validated to at most 4 decimal places, so the
+    /// arithmetic cannot overflow in practice; panics only beyond `i128`.
+    pub fn value_of(
+        settings: &Settings,
+        required: &RequiredHours,
+        period: &Period,
+        minutes: i64,
+    ) -> Decimal {
+        Self::try_value_of(settings, required, period, minutes).expect("pay arithmetic overflowed")
+    }
+
+    fn try_value_of(
+        settings: &Settings,
+        required: &RequiredHours,
+        period: &Period,
+        minutes: i64,
+    ) -> Result<Decimal, CoreError> {
+        let (_, _, minute_rate) = Self::basis(settings, required, period)?;
+        let value = minute_rate.checked_mul(Ratio::from_int(minutes))?;
+        Self::money(value, settings.currency)
+    }
+
+    /// The period's required minutes, salary and per-minute rate: the basis of all pay figures.
+    fn basis(
+        settings: &Settings,
+        required: &RequiredHours,
+        period: &Period,
+    ) -> Result<(Ratio, Ratio, Ratio), CoreError> {
+        let required_minutes = required.period_minutes_ratio(period);
+        let salary = Self::period_salary(settings, period)?;
+        let minute_rate = Self::minute_rate(settings, required, salary, required_minutes)?;
+        Ok((required_minutes, salary, minute_rate))
     }
 
     /// Monthly mode: each month's amount scaled by the weekdays inside the period.

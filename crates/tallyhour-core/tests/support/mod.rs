@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 
-use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
+use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime};
 use tallyhour_core::constants::MILLIS_PER_MINUTE;
 use tallyhour_core::types::entry::TimeEntry;
 use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
@@ -148,4 +148,33 @@ fn report_row(
 /// November 2026, first to last day.
 pub fn nov() -> tallyhour_core::types::Period {
     tallyhour_core::types::Period::new(d(2026, 11, 1), d(2026, 11, 30)).unwrap()
+}
+
+/// Two entries per November 2026 weekday: Platform API at 09:00 UTC, then
+/// Meetings right after it. 300 + 130 minutes a day, 300 + 145 on the last
+/// weekday, so the month totals exactly 9045 minutes.
+pub fn november_entries() -> Vec<TimeEntry> {
+    let weekdays: Vec<NaiveDate> = nov()
+        .start
+        .iter_days()
+        .take_while(|day| *day <= nov().end)
+        .filter(|day| day.weekday().num_days_from_monday() < 5)
+        .collect();
+    let last = weekdays.len() - 1;
+    let mut entries = Vec::new();
+    for (i, day) in weekdays.iter().enumerate() {
+        let start = utc(day.year(), day.month(), day.day(), 9, 0);
+        let meetings = if i == last { 145 } else { 130 };
+        let id = i as i64 * 2 + 1;
+        entries.push(entry(id, Some(1), &[1], true, start, 300));
+        entries.push(entry(
+            id + 1,
+            Some(2),
+            &[2],
+            true,
+            start + 300 * MILLIS_PER_MINUTE,
+            meetings,
+        ));
+    }
+    entries
 }
