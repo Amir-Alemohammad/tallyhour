@@ -18,6 +18,13 @@ class ProjectsCopy {
   readonly noTags = "No tags yet.";
   readonly noEstimate = "No estimate";
   readonly archivedTag = "archived";
+  readonly yes = "Yes";
+  readonly no = "No";
+  readonly edit = "Edit";
+  readonly archive = "Archive";
+  readonly restore = "Restore";
+  readonly newProjectTitle = "New project";
+  readonly editProjectTitle = "Edit project";
 }
 
 export const PROJECTS_COPY = new ProjectsCopy();

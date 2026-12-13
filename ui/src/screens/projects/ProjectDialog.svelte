@@ -3,6 +3,7 @@
   import Button from "../../components/Button.svelte";
   import Checkbox from "../../components/Checkbox.svelte";
   import Dialog from "../../components/Dialog.svelte";
+  import { PROJECTS_COPY } from "../../constants/projects";
   import TextField from "../../components/TextField.svelte";
   import type { ProjectDraftState } from "../../types/projects";
   import ColorSwatches from "./ColorSwatches.svelte";
@@ -26,13 +27,21 @@
 
   async function save() {
     saving = true;
-    message = await onsave({ ...form });
-    saving = false;
+    try {
+      message = await onsave({ ...form });
+    } finally {
+      saving = false;
+    }
     if (message === null) onclose();
   }
 </script>
 
-<Dialog open title={form.id === null ? "New project" : "Edit project"} maxWidth="500px" {onclose}>
+<Dialog
+  open
+  title={form.id === null ? PROJECTS_COPY.newProjectTitle : PROJECTS_COPY.editProjectTitle}
+  maxWidth="500px"
+  {onclose}
+>
   <TextField
     id="project-name"
     label="Name"

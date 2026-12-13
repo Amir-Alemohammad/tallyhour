@@ -40,6 +40,15 @@ describe("TagsPanel", () => {
     expect(getByLabelText("New tag name")).toHaveValue("x");
   });
 
+  it("ignores Enter while an add is in flight", async () => {
+    let finish: (tag: { id: number; name: string }) => void = () => undefined;
+    catalogApi.createTag.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const { getByLabelText } = render(TagsPanel, { tags: store });
+    await user.type(getByLabelText("New tag name"), "ops{Enter}{Enter}");
+    expect(catalogApi.createTag).toHaveBeenCalledTimes(1);
+    finish({ id: 9, name: "ops" });
+  });
+
   it("shows the empty copy", async () => {
     tagsApi.listRows.mockResolvedValue([]);
     await store.load();

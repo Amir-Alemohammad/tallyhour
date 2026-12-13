@@ -9,9 +9,16 @@
 
   const rows = $derived(tags.rows);
   let name = $state("");
+  let adding = false;
 
   async function add() {
-    if (await tags.add(name)) name = "";
+    if (adding) return;
+    adding = true;
+    try {
+      if (await tags.add(name)) name = "";
+    } finally {
+      adding = false;
+    }
   }
 </script>
 

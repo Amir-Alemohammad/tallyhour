@@ -48,12 +48,12 @@
                 <span class="muted">{PROJECTS_COPY.noEstimate}</span>
               {/if}
             </td>
-            <td>{row.billable_default ? "Yes" : "No"}</td>
+            <td>{row.billable_default ? PROJECTS_COPY.yes : PROJECTS_COPY.no}</td>
             <td class="right actions">
               <span class="buttons">
-                <Button class="small" onclick={() => onedit(row)}>Edit</Button>
+                <Button class="small" onclick={() => onedit(row)}>{PROJECTS_COPY.edit}</Button>
                 <Button class="small" onclick={() => onarchive(row)}>
-                  {row.archived ? "Restore" : "Archive"}
+                  {row.archived ? PROJECTS_COPY.restore : PROJECTS_COPY.archive}
                 </Button>
                 <IconButton label="Delete project" icon="trash" onclick={() => ondelete(row)} />
               </span>
