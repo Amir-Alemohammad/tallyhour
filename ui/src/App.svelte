@@ -1,10 +1,16 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { derived } from "svelte/store";
+  import { derived, get } from "svelte/store";
+  import IdleDialog from "./screens/idle/IdleDialog.svelte";
   import Toast from "./components/Toast.svelte";
   import { DARK_QUERY } from "./constants/theme";
   import AppShell from "./layout/AppShell.svelte";
   import { ExportService } from "./services/ExportService";
+  import { AppControlService } from "./services/AppControlService";
+  import { BackendEvents } from "./services/BackendEvents";
+  import { IdleSample } from "./services/IdleSample";
+  import { IdleService } from "./services/IdleService";
+  import { QuitShortcut } from "./services/QuitShortcut";
   import { CalendarWeekService } from "./services/CalendarWeekService";
   import { CatalogService } from "./services/CatalogService";
   import { MonthOverrideService } from "./services/MonthOverrideService";
@@ -21,6 +27,9 @@
   import TrackerScreen from "./screens/tracker/TrackerScreen.svelte";
   import { CalendarStore } from "./stores/CalendarStore";
   import { CatalogStore } from "./stores/CatalogStore";
+  import { DayWatch } from "./stores/DayWatch";
+  import { EventWiring } from "./stores/EventWiring";
+  import { IdleStore } from "./stores/IdleStore";
   import { ExportStore } from "./stores/ExportStore";
   import { CatalogSync } from "./stores/CatalogSync";
   import { MonthOverrideStore } from "./stores/MonthOverrideStore";
@@ -33,6 +42,7 @@
   import { ThemeStore } from "./stores/ThemeStore";
   import { Ticker } from "./stores/Ticker";
   import { ToastStore } from "./stores/ToastStore";
+  import { TimerSync } from "./stores/TimerSync";
   import { TrackerStore } from "./stores/TrackerStore";
   import { ViewReloader } from "./stores/ViewReloader";
 
@@ -51,6 +61,11 @@
   const calendarStore = new CalendarStore(new CalendarWeekService(), toasts);
   const views = new ViewReloader([reportsStore, calendarStore]);
   const trackerStore = new TrackerStore(new TrackerService(), toasts, () => views.reload());
+  const timerSync = new TimerSync(trackerStore, views);
+  const idle = new IdleStore(new IdleService(), toasts, () => void timerSync.refresh());
+  const wiring = new EventWiring(new BackendEvents(), timerSync, idle);
+  const dayWatch = new DayWatch(ticker, timerSync);
+  const appControl = new AppControlService();
   const catalog = new CatalogStore(new CatalogService(), toasts);
   const sync = new CatalogSync(catalog, trackerStore, () => views.reload());
   const projectsStore = new ProjectsStore(new ProjectsService(), toasts, () => void sync.refresh());
@@ -66,8 +81,25 @@
     void theme.load();
     void catalog.load();
     void trackerStore.load();
+    void idle.load();
+    const stopDayWatch = dayWatch.start();
+    const stopWiring = wiring.start();
+    return () => {
+      stopDayWatch();
+      void stopWiring.then((stop) => stop());
+    };
   });
+
+  function quitOnShortcut(event: KeyboardEvent) {
+    if (!QuitShortcut.matches(event)) return;
+    event.preventDefault();
+    void appControl.quit();
+  }
+
+  const previewIdle = () => idle.preview(IdleSample.preview(Date.now(), get(trackerStore.running)));
 </script>
+
+<svelte:window onkeydown={quitOnShortcut} />
 
 <AppShell {nav} {theme} {ticker} {runningStartMs}>
   {#snippet tracker()}
@@ -96,7 +128,13 @@
     <ProjectsScreen projects={projectsStore} tags={tagsStore} />
   {/snippet}
   {#snippet settings()}
-    <SettingsScreen settings={settingsStore} overrides={overridesStore} {theme} />
+    <SettingsScreen
+      settings={settingsStore}
+      overrides={overridesStore}
+      {theme}
+      onpreviewidle={previewIdle}
+    />
   {/snippet}
 </AppShell>
 <Toast store={toasts} />
+<IdleDialog {idle} />

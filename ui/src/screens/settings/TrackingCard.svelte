@@ -1,8 +1,10 @@
 <script lang="ts">
+  import Button from "../../components/Button.svelte";
   import Card from "../../components/Card.svelte";
   import Switch from "../../components/Switch.svelte";
   import TextField from "../../components/TextField.svelte";
   import TimeField from "../../components/TimeField.svelte";
+  import { IDLE_TEXT } from "../../constants/idle";
   import { SETTINGS_TEXT } from "../../constants/settings";
   import { SettingsCopy } from "../../services/SettingsCopy";
   import type { SettingsForm } from "../../types/generated/SettingsForm";
@@ -13,11 +15,13 @@
     saved,
     errors,
     onchange,
+    onpreviewidle,
   }: {
     form: SettingsForm;
     saved: SettingsForm;
     errors: FieldErrors;
     onchange: (patch: Partial<SettingsForm>) => void;
+    onpreviewidle: () => void;
   } = $props();
 </script>
 
@@ -87,10 +91,14 @@
       label={SETTINGS_TEXT.showInTopBar}
       onchange={(show_in_top_bar) => onchange({ show_in_top_bar })}
     />
+    <Button class="preview" onclick={onpreviewidle}>{IDLE_TEXT.preview}</Button>
   </div>
 </Card>
 
 <style>
+  .stack :global(.preview) {
+    align-self: flex-start;
+  }
   .stack {
     display: flex;
     flex-direction: column;

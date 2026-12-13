@@ -18,7 +18,13 @@
     settings,
     overrides,
     theme,
-  }: { settings: SettingsStore; overrides: MonthOverrideStore; theme: ThemeStore } = $props();
+    onpreviewidle,
+  }: {
+    settings: SettingsStore;
+    overrides: MonthOverrideStore;
+    theme: ThemeStore;
+    onpreviewidle: () => void;
+  } = $props();
 
   const form = $derived(settings.form);
   const saved = $derived(settings.saved);
@@ -51,7 +57,13 @@
     </div>
     <div class="right">
       <PreviewCard preview={$preview} />
-      <TrackingCard form={$form} saved={$saved} errors={$errors} onchange={change} />
+      <TrackingCard
+        form={$form}
+        saved={$saved}
+        errors={$errors}
+        onchange={change}
+        {onpreviewidle}
+      />
       <ThemeCard {theme} />
       <DataCard path={$databasePath} />
     </div>

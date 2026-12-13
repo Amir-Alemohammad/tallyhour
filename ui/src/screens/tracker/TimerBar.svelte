@@ -27,6 +27,8 @@
 
   let projectOpen = $state(false);
   let tagsOpen = $state(false);
+  // While the input has focus it shows what the user typed, so a reload cannot overwrite it.
+  let typing = $state<string | null>(null);
 
   const activeProjects = $derived($projects.filter((p) => !p.archived));
   const project = $derived($projects.find((p) => p.id === $draft.project_id) ?? null);
@@ -54,7 +56,10 @@
     class="desc"
     aria-label="What are you working on?"
     placeholder="What are you working on?"
-    value={$draft.description}
+    value={typing ?? $draft.description}
+    onfocus={(event) => (typing = event.currentTarget.value)}
+    oninput={(event) => (typing = event.currentTarget.value)}
+    onblur={() => (typing = null)}
     onchange={(event) => void tracker.setDescription(event.currentTarget.value)}
     onkeydown={submitFromKeyboard}
   />

@@ -1,6 +1,8 @@
+import { emit } from "@tauri-apps/api/event";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { render } from "@testing-library/svelte";
+import { cleanup, render } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeIdleApi } from "../stores/__tests__/support/FakeIdleApi";
 import { FakeMedia } from "../stores/__tests__/support/FakeMedia";
 import { FakeProjectsApi } from "../stores/__tests__/support/FakeProjectsApi";
 import { FakeReportsApi } from "../stores/__tests__/support/FakeReportsApi";
@@ -20,6 +22,8 @@ function reply(command: string): unknown {
     list_projects: [],
     list_tags: [],
     get_running: null,
+    pending_idle: null,
+    resolve_idle: FakeTrackerApi.view(),
     list_recent: { days: [], day_count: 0, has_more: false },
     week_total: { minutes: 0 },
     get_projects_page: FakeProjectsApi.page(),
@@ -49,14 +53,20 @@ describe("App", () => {
     vi.stubGlobal("matchMedia", () => new FakeMedia(false));
     commands = [];
     payloads = [];
-    mockIPC((command, payload) => {
-      commands.push(command);
-      payloads.push((payload ?? {}) as Record<string, unknown>);
-      if (command === "calendar_week") return CalendarFixture.weekFor(payload);
-      return reply(command);
-    });
+    mockIPC(
+      (command, payload) => {
+        commands.push(command);
+        payloads.push((payload ?? {}) as Record<string, unknown>);
+        if (command === "calendar_week") return CalendarFixture.weekFor(payload);
+        return reply(command);
+      },
+      { shouldMockEvents: true },
+    );
   });
-  afterEach(() => {
+  afterEach(async () => {
+    cleanup();
+    // App's cleanup unlistens asynchronously, and needs the event mock until it has finished.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     clearMocks();
     vi.unstubAllGlobals();
   });
@@ -165,5 +175,41 @@ describe("App", () => {
     await user.click(view.getByRole("button", { name: "Calendar" }));
     await user.click(await view.findByRole("button", { name: /running/ }));
     expect(await view.findByRole("heading", { name: "Time tracker" })).toBeInTheDocument();
+  });
+
+  it("an idle-prompt event opens the dialog and Keep resolves it", async () => {
+    const view = render(App);
+    await vi.waitFor(async () => {
+      await emit("idle-prompt", FakeIdleApi.prompt());
+      expect(view.getByRole("dialog", { name: "You were away" })).toBeInTheDocument();
+    });
+    await user.click(view.getByRole("button", { name: "Keep the time" }));
+    expect(payloads[commands.lastIndexOf("resolve_idle")]).toEqual({ choice: "keep" });
+  });
+
+  it("a timer-changed event reloads the running timer", async () => {
+    render(App);
+    await vi.waitFor(() => expect(countOf("get_running")).toBe(1));
+    await vi.waitFor(async () => {
+      await emit("timer-changed", null);
+      expect(countOf("get_running")).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it("Ctrl+Q quits", async () => {
+    render(App);
+    await user.keyboard("{Control>}q{/Control}");
+    await vi.waitFor(() => expect(commands).toContain("quit_app"));
+  });
+
+  it("Settings previews the idle prompt without calling the backend", async () => {
+    const view = render(App);
+    await user.click(view.getByRole("button", { name: "Settings" }));
+    await user.click(await view.findByRole("button", { name: "Preview the idle prompt" }));
+    const dialog = await view.findByRole("dialog", { name: "You were away" });
+    expect(dialog).toHaveTextContent("while the timer was running on your last project");
+    await user.click(view.getByRole("button", { name: "Remove it and stop the timer" }));
+    expect(view.queryByRole("dialog")).toBeNull();
+    expect(commands).not.toContain("resolve_idle");
   });
 });

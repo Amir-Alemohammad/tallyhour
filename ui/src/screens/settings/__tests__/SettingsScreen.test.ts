@@ -14,16 +14,18 @@ import SettingsScreen from "../SettingsScreen.svelte";
 describe("SettingsScreen", () => {
   let api: FakeSettingsApi;
   let themeApi: { [K in keyof ThemeApi]: Mock<ThemeApi[K]> };
+  let onpreviewidle: Mock<() => void>;
 
   function mount() {
     const toasts = new ToastStore();
     const settings = new SettingsStore(api, toasts);
     const overrides = new MonthOverrideStore(new FakeMonthOverrideApi(), toasts, () => undefined);
     const theme = new ThemeStore(themeApi, new FakeMedia(true), document.createElement("html"));
-    return render(SettingsScreen, { settings, overrides, theme });
+    return render(SettingsScreen, { settings, overrides, theme, onpreviewidle });
   }
 
   beforeEach(() => {
+    onpreviewidle = vi.fn<() => void>();
     api = new FakeSettingsApi();
     api.getSettings.mockResolvedValue(
       FakeSettingsApi.form({ required_hours: "145", reminder_time: "09:30" }),
@@ -126,5 +128,11 @@ describe("SettingsScreen", () => {
     const { findByRole, findByLabelText } = mount();
     await user.click(await findByRole("button", { name: "Retry" }));
     expect(await findByLabelText("Monthly salary (USD)")).toBeInTheDocument();
+  });
+
+  it("the preview button opens the sample prompt", async () => {
+    const { findByRole } = mount();
+    await user.click(await findByRole("button", { name: "Preview the idle prompt" }));
+    expect(onpreviewidle).toHaveBeenCalledTimes(1);
   });
 });
