@@ -3,7 +3,7 @@
     value,
     tone = "accent",
     color,
-  }: { value: number; tone?: "accent" | "ok"; color?: string } = $props();
+  }: { value: number; tone?: "accent" | "ok" | "warn"; color?: string } = $props();
 
   const pct = $derived(Math.round(Math.min(1, Math.max(0, value)) * 100));
 </script>

@@ -37,6 +37,13 @@ export const REPORTS_TEXT = {
   total: "Total",
   noDescription: "(no description)",
   showMore: `Show ${DETAIL_PAGE_SIZE} more`,
+  kpiWorked: "Worked",
+  kpiRequired: "Required",
+  kpiSalary: "Salary for this period",
+  edit: "Edit",
+  save: "Save",
+  cancel: "Cancel",
+  useDefault: "Use default",
 } as const;
 
 export const REPORT_TAB_OPTIONS: ReportTabOption[] = [
