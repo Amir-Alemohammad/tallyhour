@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { get } from "svelte/store";
+  import Button from "../../components/Button.svelte";
   import { SETTINGS_TEXT } from "../../constants/settings";
   import type { MonthOverrideStore } from "../../stores/MonthOverrideStore";
   import type { SettingsStore } from "../../stores/SettingsStore";
@@ -25,8 +27,16 @@
 
   const change = (patch: Partial<SettingsForm>) => void settings.change(patch);
 
+  let failed = $state(false);
+
+  async function loadForm() {
+    failed = false;
+    await settings.load();
+    failed = get(settings.form) === null;
+  }
+
   onMount(() => {
-    void settings.load();
+    void loadForm();
     void overrides.load();
   });
 </script>
@@ -45,9 +55,20 @@
       <DataCard path={$databasePath} />
     </div>
   </div>
+{:else if failed}
+  <div class="failed">
+    <span>{SETTINGS_TEXT.loadFailed}</span>
+    <Button onclick={loadForm}>{SETTINGS_TEXT.retry}</Button>
+  </div>
 {/if}
 
 <style>
+  .failed {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+  }
   .title {
     font-size: 24px;
   }

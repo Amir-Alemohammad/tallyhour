@@ -1,10 +1,11 @@
+import { PAY_MODE_OPTIONS } from "../constants/settings";
 import type { Currency } from "../types/generated/Currency";
 import type { PayMode } from "../types/generated/PayMode";
 
 /** The Settings labels that carry a stored value. */
 export class SettingsCopy {
   static amountLabel(mode: PayMode, currency: Currency): string {
-    return `${mode === "monthly" ? "Monthly salary" : "Hourly rate"} (${currency})`;
+    return `${PAY_MODE_OPTIONS.find((option) => option.value === mode)?.label} (${currency})`;
   }
 
   static idleLabel(minutes: string): string {

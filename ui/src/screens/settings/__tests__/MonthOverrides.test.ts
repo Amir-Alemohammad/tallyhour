@@ -30,7 +30,7 @@ describe("MonthOverrides", () => {
     expect(api.set).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-11$/), "120");
     expect(await findByText(/^Nov \d{4}$/)).toBeInTheDocument();
     await user.click(getByRole("button", { name: /^Remove Nov/ }));
-    expect(api.remove).toHaveBeenCalled();
+    expect(api.remove).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-11$/));
   });
 
   it("keeps the add row open with the message on a refusal", async () => {
@@ -43,5 +43,22 @@ describe("MonthOverrides", () => {
     await user.click(getByRole("button", { name: "Add" }));
     expect((await findByRole("alert")).textContent).toBe("Enter whole hours from 0 to 744");
     expect(getByRole("button", { name: "Add" })).toBeInTheDocument();
+  });
+
+  it("clears a refusal message when the add row is cancelled and reopened", async () => {
+    api.set.mockRejectedValueOnce({
+      code: "invalid_input",
+      message: "Enter whole hours from 0 to 744",
+    });
+    const { getByRole, findByRole, queryByRole } = render(MonthOverrides, {
+      store,
+      defaultHours: "145",
+    });
+    await user.click(getByRole("button", { name: "Add month" }));
+    await user.click(getByRole("button", { name: "Add" }));
+    await findByRole("alert");
+    await user.click(getByRole("button", { name: "Cancel" }));
+    await user.click(getByRole("button", { name: "Add month" }));
+    expect(queryByRole("alert")).toBeNull();
   });
 });

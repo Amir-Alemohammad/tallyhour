@@ -20,7 +20,13 @@
   function openAdd() {
     month = MonthText.of(new Date());
     hours = defaultHours;
+    store.clearError();
     adding = true;
+  }
+
+  function cancel() {
+    store.clearError();
+    adding = false;
   }
 
   async function submit() {
@@ -77,10 +83,10 @@
         onchange={(value) => (hours = value)}
       />
       <Button variant="primary" onclick={submit}>{SETTINGS_TEXT.add}</Button>
-      <Button onclick={() => (adding = false)}>{SETTINGS_TEXT.cancel}</Button>
+      <Button onclick={cancel}>{SETTINGS_TEXT.cancel}</Button>
     </div>
   {:else}
-    <Button class="start" onclick={openAdd}>{SETTINGS_TEXT.addMonth}</Button>
+    <div class="start"><Button onclick={openAdd}>{SETTINGS_TEXT.addMonth}</Button></div>
   {/if}
 </div>
 
@@ -117,7 +123,7 @@
   .cols .month {
     padding-top: 0;
   }
-  :global(.start) {
+  .start {
     align-self: flex-start;
   }
 </style>

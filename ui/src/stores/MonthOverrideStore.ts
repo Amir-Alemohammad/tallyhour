@@ -27,6 +27,10 @@ export class MonthOverrideStore {
     if (rows !== null) this.rowList.set(rows);
   }
 
+  clearError(): void {
+    this.errorState.set(null);
+  }
+
   async add(yearMonth: string, hours: string): Promise<boolean> {
     return this.mutate(null, () => this.api.set(yearMonth, hours));
   }

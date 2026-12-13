@@ -107,4 +107,12 @@ describe("SettingsScreen", () => {
     await user.click(getByRole("button", { name: "Light" }));
     expect(themeApi.setTheme).toHaveBeenCalledWith("light");
   });
+
+  it("offers a retry when the settings fail to load", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    api.getSettings.mockRejectedValueOnce({ code: "database", message: "x" });
+    const { findByRole, findByLabelText } = mount();
+    await user.click(await findByRole("button", { name: "Retry" }));
+    expect(await findByLabelText("Monthly salary (USD)")).toBeInTheDocument();
+  });
 });
