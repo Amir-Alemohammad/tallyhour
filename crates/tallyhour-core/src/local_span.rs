@@ -72,7 +72,8 @@ impl LocalSpan {
             .ok_or_else(|| Self::invalid(SPAN_SKIPPED_TIME))
     }
 
-    fn parse_date(text: &str) -> Result<NaiveDate, CoreError> {
+    /// Strict `YYYY-MM-DD`: exactly `DATE_TEXT_LEN` characters, no short or padded forms.
+    pub fn parse_date(text: &str) -> Result<NaiveDate, CoreError> {
         if text.len() != DATE_TEXT_LEN {
             return Err(Self::invalid(SPAN_BAD_DATE));
         }

@@ -35,3 +35,17 @@ pub const FULL_PERCENT: i64 = 100;
 pub const AMOUNT_NOT_A_NUMBER: &str = "Enter a number like 2600 or 18.50";
 pub const REMINDER_BAD_TIME: &str = "Use a time like 09:30";
 pub const PICK_A_MONTH: &str = "Pick a month";
+pub const INVALID_PERIOD: &str = "Pick a valid period";
+
+/// Picker labels, in `PeriodPresets::all()` order.
+pub const PRESET_LABELS: [&str; 9] = [
+    "Today",
+    "Yesterday",
+    "This week",
+    "Last week",
+    "This month",
+    "Last month",
+    "Last 30 days",
+    "This year",
+    "Last year",
+];

@@ -179,3 +179,10 @@ pub fn input(name: &str, color: &str, estimate: &str) -> tallyhour_lib::types::P
         estimate_hours: estimate.to_string(),
     }
 }
+
+pub fn period_input(start: &str, end: &str) -> tallyhour_lib::types::PeriodInput {
+    tallyhour_lib::types::PeriodInput {
+        start: start.to_string(),
+        end: end.to_string(),
+    }
+}
