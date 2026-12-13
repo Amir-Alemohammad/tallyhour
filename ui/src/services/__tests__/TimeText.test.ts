@@ -28,4 +28,9 @@ describe("TimeText", () => {
     expect(TimeText.spanMinutes("09:00", "09:00")).toBe(0);
     expect(TimeText.spanMinutes("9:3x", "10:00")).toBeNull();
   });
+
+  it("clock formats a local time as HH:MM", () => {
+    expect(TimeText.clock(new Date(2026, 11, 11, 9, 5))).toBe("09:05");
+    expect(TimeText.clock(new Date(2026, 11, 11, 17, 45))).toBe("17:45");
+  });
 });

@@ -49,7 +49,7 @@
   }
 </script>
 
-<div class="card bar">
+<div class="card timer">
   <input
     class="desc"
     aria-label="What are you working on?"
@@ -133,7 +133,7 @@
 </div>
 
 <style>
-  .bar {
+  .timer {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -149,6 +149,10 @@
   .quiet {
     border-color: transparent;
   }
+  /* The bar's pickers keep the plain button padding, as in the mockup. */
+  .pk > .quiet {
+    padding: 0 14px;
+  }
   .pname {
     font-weight: 600;
   }
@@ -162,7 +166,7 @@
     min-width: 112px;
     text-align: right;
   }
-  .bar :global(.run) {
+  .timer :global(.run) {
     min-width: 96px;
   }
 </style>

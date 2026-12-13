@@ -11,7 +11,8 @@ export class WeekTotal {
     return weekMinutes + Math.floor(elapsed / (MS_PER_SECOND * SECONDS_PER_MINUTE));
   }
 
-  private static mondayStartMs(nowMs: number): number {
+  /** Local midnight of the Monday of the week containing `nowMs`. */
+  static mondayStartMs(nowMs: number): number {
     const now = new Date(nowMs);
     const daysSinceMonday = (now.getDay() + 6) % 7;
     return DateText.addDays(now, -daysSinceMonday).getTime();

@@ -36,12 +36,12 @@
   >
     $
   </span>
-  <button type="button" class="mono range" onclick={onedit}>{entry.range_label}</button>
+  <button type="button" class="range" onclick={onedit}>{entry.range_label}</button>
   <span class="mono dur">{entry.duration_label}</span>
   <span class="actions">
-    <IconButton label="Continue this entry" icon="play" size="sm" onclick={oncontinue} />
-    <IconButton label="Edit entry" icon="edit" size="sm" onclick={onedit} />
-    <IconButton label="Delete entry" icon="trash" size="sm" onclick={ondelete} />
+    <IconButton label="Continue this entry" icon="play" onclick={oncontinue} />
+    <IconButton label="Edit entry" icon="edit" onclick={onedit} />
+    <IconButton label="Delete entry" icon="trash" onclick={ondelete} />
   </span>
 </div>
 

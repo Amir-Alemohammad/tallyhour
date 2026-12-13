@@ -13,4 +13,6 @@ import "./styles/layout.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
 
+if (import.meta.env.MODE === "mock") (await import("./dev/installMock")).installMock();
+
 mount(App, { target: document.getElementById("app")! });
