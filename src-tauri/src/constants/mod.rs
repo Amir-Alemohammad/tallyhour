@@ -94,13 +94,13 @@ pub const BYTES_PER_MB: u64 = 1_048_576;
 pub const IMPORT_MAX_BYTES: u64 = 50 * BYTES_PER_MB;
 /// Largest backup a restore reads.
 pub const RESTORE_MAX_BYTES: u64 = 100 * BYTES_PER_MB;
-/// Refusal when nothing is staged (never picked, cancelled, or already used).
 /// Temp names a save tries beside its target before giving up.
 pub const SAVE_TEMP_ATTEMPTS: u32 = 8;
 /// Refusal when the picked path is not a regular file.
 pub const NOT_A_FILE: &str = "Pick a file, not a folder";
 pub const TOO_LARGE_PREFIX: &str = "That file is too large (over ";
 pub const TOO_LARGE_SUFFIX: &str = " MB)";
+/// Refusal when nothing is staged (never picked, cancelled, or already used).
 pub const PICK_AGAIN: &str = "Pick the file again";
 /// Entry rows the PDF preview shows before it cuts the table.
 pub const PREVIEW_ENTRY_ROWS: usize = 14;

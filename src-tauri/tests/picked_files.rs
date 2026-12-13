@@ -173,12 +173,17 @@ fn a_fifo_is_refused_without_waiting_for_a_writer() {
         .status()
         .unwrap()
         .success());
-    let started = std::time::Instant::now();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = sender.send(PickedFileReader::read(&fifo, 1_048_576));
+    });
+    let read = receiver
+        .recv_timeout(std::time::Duration::from_secs(5))
+        .expect("reading a FIFO blocked instead of being refused");
     assert_eq!(
-        PickedFileReader::read(&fifo, 1_048_576),
+        read,
         Err(AppError::InvalidInput("Pick a file, not a folder".into()))
     );
-    assert!(started.elapsed() < std::time::Duration::from_secs(5));
 }
 
 #[cfg(target_os = "linux")]
