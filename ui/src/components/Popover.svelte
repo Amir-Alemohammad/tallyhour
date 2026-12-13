@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
 
   let {
     open,
@@ -22,7 +22,8 @@
   $effect(() => {
     if (!open) return;
     const opener = document.activeElement as HTMLElement | null;
-    const target = card?.querySelector<HTMLElement>("[data-autofocus]") ?? card;
+    const cardNow = untrack(() => card);
+    const target = cardNow?.querySelector<HTMLElement>("[data-autofocus]") ?? cardNow;
     target?.focus();
     return () => opener?.focus();
   });
