@@ -4,6 +4,7 @@ use tallyhour_store::repos::projects::ProjectRepo;
 use tallyhour_store::repos::tags::TagRepo;
 
 use super::input_rules::InputRules;
+use super::project_name_guard::ProjectNameGuard;
 use super::project_palette::ProjectPalette;
 use crate::constants::{EMPTY_PROJECT_NAME, EMPTY_TAG_NAME};
 use crate::errors::AppError;
@@ -32,6 +33,7 @@ impl<'a> CatalogService<'a> {
     /// Quick create: billable by default, no estimate, the next palette color.
     pub fn create_project(&self, name: &str) -> Result<ProjectView, AppError> {
         let name = InputRules::required(name, EMPTY_PROJECT_NAME)?;
+        ProjectNameGuard::new(self.db).ensure_free(name, None)?;
         let color = ProjectPalette::next(self.db)?;
         let project = ProjectRepo::new(self.db).create(name, color, true, None)?;
         Ok(ProjectView::from(&project))

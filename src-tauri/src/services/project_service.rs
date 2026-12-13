@@ -10,6 +10,7 @@ use tallyhour_store::repos::projects::ProjectRepo;
 
 use super::checked_project_input::CheckedProjectInput;
 use super::project_hours::ProjectHours;
+use super::project_name_guard::ProjectNameGuard;
 use super::project_palette::ProjectPalette;
 use crate::errors::AppError;
 use crate::types::{ProjectInput, ProjectRowView, ProjectView, ProjectsPage};
@@ -36,6 +37,7 @@ impl<'a> ProjectService<'a> {
 
     pub fn add(&self, input: &ProjectInput) -> Result<ProjectView, AppError> {
         let checked = CheckedProjectInput::of(input)?;
+        ProjectNameGuard::new(self.db).ensure_free(checked.name, None)?;
         let project = ProjectRepo::new(self.db).create(
             checked.name,
             checked.color,
@@ -50,6 +52,7 @@ impl<'a> ProjectService<'a> {
         let checked = CheckedProjectInput::of(input)?;
         let repo = ProjectRepo::new(self.db);
         let existing = repo.get(ProjectId(id))?;
+        ProjectNameGuard::new(self.db).ensure_free(checked.name, Some(existing.id))?;
         let project = Project {
             id: existing.id,
             name: checked.name.to_string(),

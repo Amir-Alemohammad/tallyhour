@@ -47,6 +47,11 @@ fn empty_and_duplicate_project_names_are_refused() {
         svc.create_project("research"),
         Err(AppError::DuplicateName(_))
     ));
+    svc.create_project("Ärger").unwrap();
+    assert!(matches!(
+        svc.create_project("ärger"),
+        Err(AppError::DuplicateName(_))
+    ));
 }
 
 #[test]

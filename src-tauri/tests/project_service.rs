@@ -193,3 +193,22 @@ fn month_hours_skip_running_entries_and_keep_projects_apart() {
     assert_eq!((rows[0].name.as_str(), rows[0].month_minutes), ("A", 30));
     assert_eq!((rows[1].name.as_str(), rows[1].month_minutes), ("B", 45));
 }
+
+#[test]
+fn names_differing_only_in_unicode_case_are_duplicates() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let svc = ProjectService::new(&db, &zone);
+    let first = svc.add(&input("Ärger", "#2BB3A3", "0")).unwrap().id;
+    let other = svc.add(&input("Ops", "#2BB3A3", "0")).unwrap().id;
+    assert!(matches!(
+        svc.add(&input("ärger", "#2BB3A3", "0")),
+        Err(AppError::DuplicateName(_))
+    ));
+    assert!(matches!(
+        svc.edit(other, &input("ÄRGER", "#2BB3A3", "0")),
+        Err(AppError::DuplicateName(_))
+    ));
+    let renamed = svc.edit(first, &input("ärger", "#2BB3A3", "0")).unwrap();
+    assert_eq!(renamed.name, "ärger");
+}
