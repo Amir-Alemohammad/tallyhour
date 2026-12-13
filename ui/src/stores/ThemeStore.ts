@@ -6,9 +6,10 @@ import type { ThemeChoice } from "../types/generated/ThemeChoice";
 import type { ResolvedTheme, SystemMedia } from "../types/theme";
 
 export class ThemeStore {
-  private readonly choice = writable<ThemeChoice>("system");
+  private readonly choiceState = writable<ThemeChoice>("system");
   private readonly systemDark;
 
+  readonly choice: Readable<ThemeChoice> = { subscribe: this.choiceState.subscribe };
   readonly resolved: Readable<ResolvedTheme>;
   readonly toggleLabel: Readable<string>;
 
@@ -18,7 +19,7 @@ export class ThemeStore {
     private readonly root: HTMLElement,
   ) {
     this.systemDark = writable(media.matches);
-    this.resolved = derived([this.choice, this.systemDark], ([choice, dark]) =>
+    this.resolved = derived([this.choiceState, this.systemDark], ([choice, dark]) =>
       ThemeController.resolve(choice, dark),
     );
     this.toggleLabel = derived(this.resolved, (theme) => TOGGLE_LABEL[theme]);
@@ -28,19 +29,22 @@ export class ThemeStore {
 
   async load(): Promise<void> {
     try {
-      this.choice.set(await this.api.getTheme());
+      this.choiceState.set(await this.api.getTheme());
     } catch (error) {
       console.error("Could not load the theme setting", error);
-      this.choice.set("system");
+      this.choiceState.set("system");
+    }
+  }
+
+  async choose(theme: ThemeChoice): Promise<void> {
+    try {
+      this.choiceState.set(await this.api.setTheme(theme));
+    } catch (error) {
+      console.error("Could not save the theme setting", error);
     }
   }
 
   async toggle(): Promise<void> {
-    const opposite: ThemeChoice = get(this.resolved) === "dark" ? "light" : "dark";
-    try {
-      this.choice.set(await this.api.setTheme(opposite));
-    } catch (error) {
-      console.error("Could not save the theme setting", error);
-    }
+    await this.choose(get(this.resolved) === "dark" ? "light" : "dark");
   }
 }

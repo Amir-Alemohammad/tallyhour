@@ -33,6 +33,12 @@
     const incoming = value;
     if (!untrack(() => focused)) text = incoming;
   });
+
+  // A value the parent changed while the input had focus (e.g. a normalized one) shows on blur.
+  function resync() {
+    focused = false;
+    text = value;
+  }
 </script>
 
 <div class="field">
@@ -51,7 +57,7 @@
     style:width
     bind:value={text}
     onfocus={() => (focused = true)}
-    onblur={() => (focused = false)}
+    onblur={resync}
     onchange={() => onchange(text)}
   />
   {#if error}

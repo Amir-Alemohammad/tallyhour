@@ -52,4 +52,19 @@ describe("TextField", () => {
     await rerender({ value: "c" });
     expect(input.value).toBe("bz");
   });
+
+  it("shows a value the parent changed while focused once the input blurs", async () => {
+    const { getByLabelText, rerender } = render(TextField, {
+      id: "n",
+      label: "Name",
+      value: "2600",
+      onchange: vi.fn(),
+    });
+    const input = getByLabelText("Name") as HTMLInputElement;
+    await user.click(input);
+    await rerender({ value: "2600.5" });
+    expect(input.value).toBe("2600");
+    await user.tab();
+    expect(input.value).toBe("2600.5");
+  });
 });

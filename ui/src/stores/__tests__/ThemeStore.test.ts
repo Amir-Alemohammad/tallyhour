@@ -52,4 +52,18 @@ describe("ThemeStore", () => {
     expect(error).toHaveBeenCalled();
     error.mockRestore();
   });
+
+  it("choose stores an explicit choice, including system", async () => {
+    const api = {
+      getTheme: vi.fn().mockResolvedValue("dark"),
+      setTheme: vi.fn().mockImplementation(async (t) => t),
+    };
+    const store = new ThemeStore(api, new FakeMedia(true), document.createElement("html"));
+    await store.load();
+    await store.choose("light");
+    expect(get(store.choice)).toBe("light");
+    await store.choose("system");
+    expect(api.setTheme).toHaveBeenLastCalledWith("system");
+    expect(get(store.choice)).toBe("system");
+  });
 });
