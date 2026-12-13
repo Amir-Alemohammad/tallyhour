@@ -65,14 +65,18 @@ describe("KpiTiles", () => {
     await user.type(getByLabelText(FIELD), "999");
     await user.click(getByRole("button", { name: "Save" }));
     expect(await findByText("Enter whole hours from 0 to 744")).toBeInTheDocument();
-    expect(getByLabelText(FIELD)).toBeInTheDocument();
+    expect(getByLabelText(FIELD)).toHaveValue("999");
   });
 
   it("Use default removes an override", async () => {
-    const { getByRole } = render(KpiTiles, { kpis: kpis({ overridden: true }), overrides });
+    const { getByRole, queryByLabelText } = render(KpiTiles, {
+      kpis: kpis({ overridden: true }),
+      overrides,
+    });
     await user.click(getByRole("button", { name: EDIT }));
     await user.click(getByRole("button", { name: "Use default" }));
     expect(api.remove).toHaveBeenCalledWith("2026-11");
+    expect(queryByLabelText(FIELD)).toBeNull();
   });
 
   it("Cancel closes the editor and drops the message", async () => {
@@ -82,12 +86,32 @@ describe("KpiTiles", () => {
       { kpis: kpis(), overrides },
     );
     await user.click(getByRole("button", { name: EDIT }));
+    await user.clear(getByLabelText(FIELD));
     await user.type(getByLabelText(FIELD), "9");
     await user.click(getByRole("button", { name: "Save" }));
     await findByText("Enter whole hours");
     await user.click(getByRole("button", { name: "Cancel" }));
     expect(queryByLabelText(FIELD)).toBeNull();
     expect(queryByText("Enter whole hours")).toBeNull();
+  });
+
+  it("closes the editor when the period moves to another month", async () => {
+    const { getByRole, getByLabelText, queryByLabelText, rerender } = render(KpiTiles, {
+      kpis: kpis(),
+      overrides,
+    });
+    await user.click(getByRole("button", { name: EDIT }));
+    await user.clear(getByLabelText(FIELD));
+    await user.type(getByLabelText(FIELD), "120");
+    await user.tab();
+    await rerender({
+      kpis: kpis({ month: "2026-10", month_label: "Oct 2026", hours: 150 }),
+      overrides,
+    });
+    expect(queryByLabelText(FIELD)).toBeNull();
+    expect(queryByLabelText("Required hours for Oct 2026")).toBeNull();
+    await user.click(getByRole("button", { name: "Edit required hours for Oct 2026" }));
+    expect(getByLabelText("Required hours for Oct 2026")).toHaveValue("150");
   });
 
   it("no Edit link outside a single month", () => {

@@ -23,6 +23,12 @@
   let editing = $state(false);
   let draft = $state("");
 
+  // The editor belongs to one month: moving the period closes it and drops the draft.
+  $effect(() => {
+    void note.month;
+    editing = false;
+  });
+
   function open() {
     draft = String(note.hours);
     editing = true;
@@ -65,7 +71,7 @@
         labelHidden
         inputmode="numeric"
         width="72px"
-        value={String(note.hours)}
+        value={draft}
         error={message}
         onchange={(text) => (draft = text)}
       />
