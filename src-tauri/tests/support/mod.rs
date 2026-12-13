@@ -475,6 +475,7 @@ impl CalendarSupport {
     pub fn cs(column: u32, columns: u32) -> ColumnSlot {
         ColumnSlot { column, columns }
     }
+
     /// The test clock: Wednesday December 9, 2026 at 10:12 local (UTC+3:30).
     pub fn now() -> i64 {
         utc(2026, 12, 9, 6, 42)

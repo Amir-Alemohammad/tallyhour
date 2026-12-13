@@ -235,3 +235,44 @@ fn dst_days_use_wall_clock_positions_and_real_totals() {
         (0, 30, "0:45")
     );
 }
+
+#[test]
+fn a_blank_description_without_a_project_gets_the_no_project_label() {
+    let mut blank = entry(
+        8,
+        utc(2026, 12, 8, 5, 30),
+        Some(utc(2026, 12, 8, 6, 30)),
+        None,
+        &[],
+    );
+    blank.description = "  ".into();
+    let w = C::week(&[blank]);
+    assert_eq!(w.days[1].blocks[0].label, "No project");
+}
+
+#[test]
+fn a_running_entry_starting_after_now_is_a_minimum_block_that_is_live() {
+    // Wed 12:00 local, while the clock reads 10:12
+    let w = C::week(&[entry(9, utc(2026, 12, 9, 8, 30), None, None, &[])]);
+    let block = &w.days[2].blocks[0];
+    assert_eq!((block.top, block.height), (300, 30));
+    assert_eq!(
+        block.live,
+        Some(LiveGrowth {
+            visible_minutes: 0,
+            limit_minutes: 480
+        })
+    );
+}
+
+#[test]
+fn a_finished_block_is_not_live() {
+    let w = C::week(&[entry(
+        1,
+        utc(2026, 12, 8, 5, 30),
+        Some(utc(2026, 12, 8, 7, 0)),
+        None,
+        &[],
+    )]);
+    assert_eq!(w.days[1].blocks[0].live, None);
+}

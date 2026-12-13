@@ -1,4 +1,5 @@
-use chrono::{Days, NaiveDate};
+use chrono::{Duration, NaiveDate};
+use tallyhour_core::constants::{DATE_FORMAT, DAYS_PER_WEEK};
 use tallyhour_core::duration::DurationFormat;
 use tallyhour_core::labels::DateLabels;
 use tallyhour_core::types::entry::TimeEntry;
@@ -7,7 +8,6 @@ use tallyhour_core::zone::LocalZone;
 
 use super::{CalendarBlockMapper, CalendarWindow, ColumnLayout, EntryViewMapper};
 use crate::types::{CalendarBlockView, CalendarDayView, CalendarWeekView};
-use tallyhour_core::constants::{DATE_FORMAT, DAYS_PER_WEEK};
 
 /// Lays a week of entries out as seven calendar day columns.
 pub struct CalendarWeekMapper<'a> {
@@ -40,8 +40,8 @@ impl<'a> CalendarWeekMapper<'a> {
             label: period.label(),
             window_minutes: CalendarWindow::minutes(),
             hours: CalendarWindow::hours(),
-            days: (0..DAYS_PER_WEEK as u64)
-                .map(|n| self.day(period.start + Days::new(n), entries))
+            days: (0..DAYS_PER_WEEK)
+                .map(|n| self.day(period.start + Duration::days(n), entries))
                 .collect(),
             as_of_utc_ms: self.now_ms,
         }
