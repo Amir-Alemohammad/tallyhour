@@ -62,6 +62,19 @@ fn a_failed_save_destroys_nothing_and_leaves_no_temp_file() {
 }
 
 #[test]
+fn a_leftover_temp_file_neither_blocks_nor_is_deleted_by_a_save() {
+    let dir = tempdir();
+    let target = dir.path().join("backup.json");
+    let leftover = dir
+        .path()
+        .join(format!("backup.json.{}.0.tmp", std::process::id()));
+    std::fs::write(&leftover, "not mine").unwrap();
+    SaveTarget::write(&target, b"new").unwrap();
+    assert_eq!(std::fs::read(&target).unwrap(), b"new");
+    assert_eq!(std::fs::read(&leftover).unwrap(), b"not mine");
+}
+
+#[test]
 fn a_filter_is_made_from_an_export_format() {
     let filter = FileFilter::from(ExportFormat::Json);
     assert_eq!(
@@ -105,10 +118,10 @@ fn a_file_exactly_at_the_cap_is_read() {
 #[test]
 fn only_regular_files_are_read() {
     let dir = tempdir();
-    assert!(matches!(
+    assert_eq!(
         PickedFileReader::read(dir.path(), 1_048_576),
-        Err(AppError::InvalidInput(_) | AppError::Io(_))
-    ));
+        Err(AppError::InvalidInput("Pick a file, not a folder".into()))
+    );
     assert!(PickedFileReader::read(&dir.path().join("missing.csv"), 1_048_576).is_err());
 }
 
@@ -148,4 +161,34 @@ fn the_webview_has_no_file_permissions() {
     let caps: serde_json::Value =
         serde_json::from_str(include_str!("../capabilities/default.json")).unwrap();
     assert_eq!(caps["permissions"], serde_json::json!(["core:default"]));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_fifo_is_refused_without_waiting_for_a_writer() {
+    let dir = tempdir();
+    let fifo = dir.path().join("pipe.csv");
+    assert!(std::process::Command::new("mkfifo")
+        .arg(&fifo)
+        .status()
+        .unwrap()
+        .success());
+    let started = std::time::Instant::now();
+    assert_eq!(
+        PickedFileReader::read(&fifo, 1_048_576),
+        Err(AppError::InvalidInput("Pick a file, not a folder".into()))
+    );
+    assert!(started.elapsed() < std::time::Duration::from_secs(5));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_file_that_reports_no_size_is_still_capped_while_reading() {
+    let status = std::path::Path::new("/proc/self/status");
+    assert_eq!(
+        PickedFileReader::read(status, 16),
+        Err(AppError::InvalidInput(
+            "That file is too large (over 0 MB)".into()
+        ))
+    );
 }

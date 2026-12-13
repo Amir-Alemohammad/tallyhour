@@ -1,8 +1,9 @@
 use std::fs::{self, File};
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
-use crate::constants::EXPORT_EXISTS_SUFFIX;
+use super::PathName;
+use crate::constants::{SAVE_EXISTS_SUFFIX, SAVE_TEMP_ATTEMPTS};
 use crate::errors::AppError;
 use crate::types::ExportSaved;
 
@@ -19,29 +20,51 @@ impl SaveTarget {
     }
 
     /// Writes `bytes` to a temp file in the target's folder, then renames it over the target,
-    /// so a failure never destroys an existing file.
+    /// so a failure never destroys an existing file. Replacing by rename gives the target the
+    /// new file's permissions, replaces a symlink instead of writing through it, and a crash
+    /// can leave a visible `<name>.<pid>.<n>.tmp` beside it. Only a temp file this call
+    /// created is ever removed.
     pub fn write(target: &Path, bytes: &[u8]) -> Result<ExportSaved, AppError> {
-        let temp = Self::temp_path(target);
-        Self::write_and_rename(&temp, target, bytes).map_err(|error| {
+        let io = |error: std::io::Error| AppError::Io(error.to_string());
+        let (temp, file) = Self::create_temp(target).map_err(io)?;
+        Self::fill_and_rename(file, &temp, target, bytes).map_err(|error| {
             let _ = fs::remove_file(&temp);
-            AppError::Io(error.to_string())
+            io(error)
         })?;
         Ok(ExportSaved {
-            file_name: Self::name_of(target),
+            file_name: PathName::of(target),
             path: target.to_string_lossy().into_owned(),
         })
     }
 
-    fn write_and_rename(temp: &Path, target: &Path, bytes: &[u8]) -> std::io::Result<()> {
-        let mut file = File::create_new(temp)?;
+    /// Claims a temp name that does not exist yet; a taken name is skipped, never reused.
+    fn create_temp(target: &Path) -> std::io::Result<(PathBuf, File)> {
+        let mut last = ErrorKind::AlreadyExists.into();
+        for attempt in 0..SAVE_TEMP_ATTEMPTS {
+            let temp = Self::temp_path(target, attempt);
+            match File::create_new(&temp) {
+                Ok(file) => return Ok((temp, file)),
+                Err(error) if error.kind() == ErrorKind::AlreadyExists => last = error,
+                Err(error) => return Err(error),
+            }
+        }
+        Err(last)
+    }
+
+    fn fill_and_rename(
+        mut file: File,
+        temp: &Path,
+        target: &Path,
+        bytes: &[u8],
+    ) -> std::io::Result<()> {
         file.write_all(bytes)?;
         file.sync_all()?;
         fs::rename(temp, target)
     }
 
-    fn temp_path(target: &Path) -> PathBuf {
+    fn temp_path(target: &Path, attempt: u32) -> PathBuf {
         let mut name = target.as_os_str().to_owned();
-        name.push(format!(".{}.tmp", std::process::id()));
+        name.push(format!(".{}.{attempt}.tmp", std::process::id()));
         PathBuf::from(name)
     }
 
@@ -50,15 +73,9 @@ impl SaveTarget {
             return Ok(());
         }
         Err(AppError::InvalidInput(format!(
-            "{}{EXPORT_EXISTS_SUFFIX}",
-            Self::name_of(target)
+            "{}{SAVE_EXISTS_SUFFIX}",
+            PathName::of(target)
         )))
-    }
-
-    fn name_of(path: &Path) -> String {
-        path.file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default()
     }
 
     /// Adds the extension unless the path already ends with it; a trailing dot is dropped.

@@ -5,6 +5,7 @@ use tallyhour_core::types::Settings;
 use tallyhour_store::backup::json::BackupJson;
 use tallyhour_store::backup::reader::BackupReader;
 use tallyhour_store::backup::restorer::Restorer;
+use tallyhour_store::constants::BACKUP_DAMAGED;
 use tallyhour_store::error::StoreError;
 use tallyhour_store::types::backup::{
     BackupEntry, BackupMonthOverride, BackupProject, BackupSetting, BackupTag,
@@ -161,7 +162,7 @@ fn a_full_backup_with_a_negative_db_version_parses_and_is_refused_by_the_restore
     assert_eq!(parsed.db_version, -1);
     let result = Restorer::new(&migrated()).replace_all(&parsed);
     assert!(
-        matches!(&result, Err(StoreError::InvalidBackup(m)) if m == "This backup is damaged, so nothing was restored"),
+        matches!(&result, Err(StoreError::InvalidBackup(m)) if m == BACKUP_DAMAGED),
         "{result:?}"
     );
 }

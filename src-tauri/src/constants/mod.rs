@@ -79,7 +79,7 @@ pub const TAG_SEPARATOR: &str = ", ";
 
 // Exports
 /// Ending of the refusal when an added extension would overwrite an existing file.
-pub const EXPORT_EXISTS_SUFFIX: &str = " already exists";
+pub const SAVE_EXISTS_SUFFIX: &str = " already exists";
 /// Open and save dialog filters for the import and backup files.
 pub const CLOCKIFY_FILTER: FileFilter = FileFilter {
     label: "Clockify CSV",
@@ -95,6 +95,12 @@ pub const IMPORT_MAX_BYTES: u64 = 50 * BYTES_PER_MB;
 /// Largest backup a restore reads.
 pub const RESTORE_MAX_BYTES: u64 = 100 * BYTES_PER_MB;
 /// Refusal when nothing is staged (never picked, cancelled, or already used).
+/// Temp names a save tries beside its target before giving up.
+pub const SAVE_TEMP_ATTEMPTS: u32 = 8;
+/// Refusal when the picked path is not a regular file.
+pub const NOT_A_FILE: &str = "Pick a file, not a folder";
+pub const TOO_LARGE_PREFIX: &str = "That file is too large (over ";
+pub const TOO_LARGE_SUFFIX: &str = " MB)";
 pub const PICK_AGAIN: &str = "Pick the file again";
 /// Entry rows the PDF preview shows before it cuts the table.
 pub const PREVIEW_ENTRY_ROWS: usize = 14;
