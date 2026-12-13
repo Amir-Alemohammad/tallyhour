@@ -182,6 +182,8 @@ pub const MUTTER_MISSING_ERRORS: [&str; 4] = [
     "org.freedesktop.DBus.Error.UnknownObject",
     "org.freedesktop.DBus.Error.UnknownMethod",
 ];
+/// macOS `kCGAnyInputEventType`: any keyboard, mouse or trackpad event.
+pub const MAC_ANY_INPUT_EVENT: u32 = u32::MAX;
 /// Logged once, before the error, when the idle time cannot be read from Mutter.
 pub const MUTTER_IDLE_FAILED: &str = "idle: cannot read the idle time from Mutter: ";
 pub const NOTIFICATION_FAILED: &str = "notification failed: ";

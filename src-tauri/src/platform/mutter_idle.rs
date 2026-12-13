@@ -1,5 +1,5 @@
 use std::io::{self, ErrorKind};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError, TryRecvError};
+use std::sync::mpsc::{self, RecvTimeoutError, TryRecvError};
 use std::thread;
 use std::time::Duration;
 
@@ -7,6 +7,7 @@ use zbus::blocking::connection::Builder;
 use zbus::blocking::{Connection, Proxy};
 
 use super::outage_log::OutageLog;
+use super::platform_types::Connecting;
 use crate::constants::{
     MUTTER_CALL_TIMEOUT_MS, MUTTER_CONNECT_THREAD, MUTTER_IDLE_BUS, MUTTER_IDLE_FAILED,
     MUTTER_IDLE_INTERFACE, MUTTER_IDLE_METHOD, MUTTER_IDLE_PATH, MUTTER_MISSING_ERRORS,
@@ -14,12 +15,12 @@ use crate::constants::{
 use crate::ports::IdleSource;
 use crate::types::IdleReading;
 
-type Connecting = Receiver<zbus::Result<Connection>>;
-
 /// Idle time from GNOME's Mutter, over the session bus (X11 and Wayland alike).
 ///
 /// No session bus or no IdleMonitor service is `NoSource` (not GNOME). Any other error is a
-/// passing `Failed`: the connection is dropped and opened again on the next tick. Opening the
+/// passing `Failed`. An error reply from the bus keeps the connection, as it works (so a desktop
+/// without the service does not redo the handshake every tick); any other error drops it, and
+/// it is opened again on the next tick. Opening the
 /// connection is not bounded by zbus's method timeout, so it runs on one short-lived worker
 /// thread that is waited for at most `MUTTER_CALL_TIMEOUT_MS`; a worker still pending on a
 /// later tick is polled, never replaced, so at most one exists. The first
@@ -140,13 +141,20 @@ impl MutterIdle {
         }
     }
 
+    /// An error reply came over the bus, so the connection itself is fine.
+    fn keeps_connection(error: &zbus::Error) -> bool {
+        matches!(error, zbus::Error::MethodError(..))
+    }
+
     fn bus_is_absent(kind: ErrorKind) -> bool {
         matches!(kind, ErrorKind::NotFound | ErrorKind::ConnectionRefused)
     }
 
-    /// Drops the connection, logs the first problem, and answers `reading`.
+    /// Drops a broken connection, logs the first problem, and answers `reading`.
     fn give_up(&mut self, error: &zbus::Error, reading: IdleReading) -> IdleReading {
-        self.connection = None;
+        if !Self::keeps_connection(error) {
+            self.connection = None;
+        }
         if self.outage.take_first_failure() {
             eprintln!("{MUTTER_IDLE_FAILED}{error}");
         }
@@ -199,6 +207,26 @@ mod tests {
                 MutterIdle::classify(&Errors::connection(kind)),
                 IdleReading::NoSource
             );
+        }
+    }
+
+    #[test]
+    fn a_d_bus_error_reply_keeps_the_connection() {
+        // The bus answered, so the connection works: a non-GNOME desktop asks again on it.
+        for name in [
+            MUTTER_MISSING_ERRORS[0],
+            "org.freedesktop.DBus.Error.NoReply",
+        ] {
+            assert!(MutterIdle::keeps_connection(&Errors::method(name)));
+        }
+        let broken = [
+            Errors::connection(ErrorKind::ConnectionRefused),
+            MutterIdle::timed_out(),
+            zbus::Error::Handshake("auth rejected".into()),
+            MutterIdle::worker_lost(),
+        ];
+        for error in broken {
+            assert!(!MutterIdle::keeps_connection(&error));
         }
     }
 

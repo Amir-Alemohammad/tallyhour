@@ -6,7 +6,10 @@ mod menu_label;
 #[cfg(target_os = "linux")]
 mod mutter_idle;
 mod no_idle;
+mod no_tray;
 mod outage_log;
+#[cfg(target_os = "linux")]
+mod platform_types;
 mod state_snapshots;
 mod system_idle;
 mod tauri_notifier;

@@ -4,6 +4,7 @@ use tauri::image::Image;
 use tauri::tray::{TrayIcon, TrayIconBuilder};
 use tauri::{AppHandle, Runtime};
 
+use super::no_tray::NoTray;
 use super::{MenuLabel, TrayGlyph, TrayMenuBuilder};
 use crate::app::TrayActions;
 use crate::constants::{
@@ -102,11 +103,4 @@ impl<R: Runtime> TrayView for TauriTray<R> {
             eprintln!("{TRAY_UPDATE_FAILED}{error}");
         }
     }
-}
-
-/// Stands in for a tray that could not be created.
-struct NoTray;
-
-impl TrayView for NoTray {
-    fn apply(&self, _change: &TrayChange) {}
 }
