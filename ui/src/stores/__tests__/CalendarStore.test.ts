@@ -1,7 +1,7 @@
 import { get } from "svelte/store";
 import { beforeEach, describe, expect, it } from "vitest";
 import { CalendarFixture } from "../../test/CalendarFixture";
-import type { CalendarWeekView } from "../../types/generated/CalendarWeekView";
+import { WeekGate } from "../../test/WeekGate";
 import { CalendarStore } from "../CalendarStore";
 import { ToastStore } from "../ToastStore";
 import { FakeCalendarApi } from "./support/FakeCalendarApi";
@@ -40,15 +40,13 @@ describe("CalendarStore", () => {
 
   it("keeps the answer of the last click when answers arrive out of order", async () => {
     await store.load();
-    const resolvers = new Map<number, (view: CalendarWeekView) => void>();
-    api.week.mockImplementation(
-      (offset) => new Promise((resolve) => resolvers.set(offset, resolve)),
-    );
+    const gate = new WeekGate();
+    gate.install(api);
     const first = store.shift(1);
     const second = store.shift(1);
-    resolvers.get(2)?.(CalendarFixture.week({ offset: 2, label: "Dec 21 – Dec 27, 2026" }));
+    gate.resolve(2, CalendarFixture.week({ offset: 2, label: "Dec 21 – Dec 27, 2026" }));
     await second;
-    resolvers.get(1)?.(CalendarFixture.week({ offset: 1, label: "Dec 14 – Dec 20, 2026" }));
+    gate.resolve(1, CalendarFixture.week({ offset: 1, label: "Dec 14 – Dec 20, 2026" }));
     await first;
     expect(get(store.view)?.label).toBe("Dec 21 – Dec 27, 2026");
     expect(get(store.offset)).toBe(2);
@@ -67,18 +65,13 @@ describe("CalendarStore", () => {
 
   it("a failure answering after a newer success is ignored", async () => {
     await store.load();
-    const settle = new Map<
-      number,
-      { resolve: (v: CalendarWeekView) => void; reject: (e: unknown) => void }
-    >();
-    api.week.mockImplementation(
-      (offset) => new Promise((resolve, reject) => settle.set(offset, { resolve, reject })),
-    );
+    const gate = new WeekGate();
+    gate.install(api);
     const stale = store.shift(1);
     const latest = store.shift(1);
-    settle.get(2)?.resolve(CalendarFixture.week({ offset: 2, label: "Dec 21 – Dec 27, 2026" }));
+    gate.resolve(2, CalendarFixture.week({ offset: 2, label: "Dec 21 – Dec 27, 2026" }));
     await latest;
-    settle.get(1)?.reject({ code: "database", message: "disk full" });
+    gate.reject(1, { code: "database", message: "disk full" });
     await stale;
     expect(get(toasts.current)).toBeNull();
     expect(get(store.view)?.offset).toBe(2);
@@ -87,18 +80,13 @@ describe("CalendarStore", () => {
 
   it("queued shifts whose last fetch fails end on the shown week", async () => {
     await store.load();
-    const settle = new Map<
-      number,
-      { resolve: (v: CalendarWeekView) => void; reject: (e: unknown) => void }
-    >();
-    api.week.mockImplementation(
-      (offset) => new Promise((resolve, reject) => settle.set(offset, { resolve, reject })),
-    );
+    const gate = new WeekGate();
+    gate.install(api);
     const first = store.shift(1);
     const second = store.shift(1);
-    settle.get(1)?.resolve(CalendarFixture.week({ offset: 1, label: "Dec 14 – Dec 20, 2026" }));
+    gate.resolve(1, CalendarFixture.week({ offset: 1, label: "Dec 14 – Dec 20, 2026" }));
     await first;
-    settle.get(2)?.reject({ code: "database", message: "disk full" });
+    gate.reject(2, { code: "database", message: "disk full" });
     await second;
     expect(get(store.view)?.offset).toBe(0);
     expect(get(store.offset)).toBe(0);
