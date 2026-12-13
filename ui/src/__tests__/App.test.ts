@@ -3,11 +3,15 @@ import { render } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeMedia } from "../stores/__tests__/support/FakeMedia";
 import { FakeProjectsApi } from "../stores/__tests__/support/FakeProjectsApi";
+import { FakeReportsApi } from "../stores/__tests__/support/FakeReportsApi";
+import { FakeSettingsApi } from "../stores/__tests__/support/FakeSettingsApi";
 import { FakeTagsApi } from "../stores/__tests__/support/FakeTagsApi";
+import { FakeTrackerApi } from "../stores/__tests__/support/FakeTrackerApi";
+import { ReportFixture } from "../test/ReportFixture";
 import { user } from "../test/user";
 import App from "../App.svelte";
 
-/** Replies to every command App sends at start-up and on the Projects screen. */
+/** Replies to every command App sends at start-up and on the Projects, Reports and Settings screens. */
 function reply(command: string): unknown {
   const replies: Record<string, unknown> = {
     get_theme: "system",
@@ -20,18 +24,29 @@ function reply(command: string): unknown {
     set_project_archived: { ...FakeProjectsApi.row(), archived: true },
     delete_tag: true,
     list_tag_rows: [FakeTagsApi.row({ id: 1, name: "backend" })],
+    report_presets: FakeReportsApi.presetViews(),
+    get_report: ReportFixture.view(),
+    delete_entry: FakeTrackerApi.view({ id: 2 }),
+    list_month_overrides: [],
+    set_month_override: [{ year_month: "2026-11", hours: 150 }],
+    get_settings: FakeSettingsApi.form(),
+    salary_preview: FakeSettingsApi.preview(),
+    get_database_path: "/data/tallyhour.db",
   };
   return replies[command] ?? null;
 }
 
 describe("App", () => {
   let commands: string[];
+  let payloads: Record<string, unknown>[];
 
   beforeEach(() => {
     vi.stubGlobal("matchMedia", () => new FakeMedia(false));
     commands = [];
-    mockIPC((command) => {
+    payloads = [];
+    mockIPC((command, payload) => {
       commands.push(command);
+      payloads.push((payload ?? {}) as Record<string, unknown>);
       return reply(command);
     });
   });
@@ -51,6 +66,17 @@ describe("App", () => {
     return commands.filter((name) => name === command).length;
   }
 
+  function lastPayload(command: string): Record<string, unknown> | undefined {
+    return payloads[commands.lastIndexOf(command)];
+  }
+
+  async function openReports() {
+    const view = render(App);
+    await user.click(view.getByRole("button", { name: "Reports" }));
+    await view.findByText("Hours per day");
+    return view;
+  }
+
   it("a project change reloads the catalog and the tracker", async () => {
     const { getAllByRole } = await openProjects();
     const before = { catalog: countOf("list_projects"), tracker: countOf("list_recent") };
@@ -66,5 +92,39 @@ describe("App", () => {
     await user.click(await vi.waitFor(() => getByRole("button", { name: "Delete tag backend" })));
     await vi.waitFor(() => expect(countOf("list_tags")).toBe(before.catalog + 1));
     expect(countOf("list_recent")).toBe(before.tracker + 1);
+  });
+
+  it("Export on Reports says it comes later", async () => {
+    const { getByRole, findByText } = await openReports();
+    await user.click(getByRole("button", { name: "Export" }));
+    expect(await findByText("Export comes in the next version.")).toBeInTheDocument();
+  });
+
+  it("an entry deleted on Reports reloads the report", async () => {
+    const { getByRole, getAllByRole } = await openReports();
+    await user.click(getByRole("button", { name: "Detailed" }));
+    const before = countOf("get_report");
+    await user.click(getAllByRole("button", { name: "Delete entry" })[1]);
+    await vi.waitFor(() => expect(countOf("get_report")).toBe(before + 1));
+  });
+
+  it("a month override change reloads the report and the salary preview", async () => {
+    const { getByRole, getByLabelText } = await openReports();
+    const before = { report: countOf("get_report"), preview: countOf("salary_preview") };
+    await user.click(getByRole("button", { name: "Edit required hours for Nov 2026" }));
+    await user.clear(getByLabelText("Required hours for Nov 2026"));
+    await user.type(getByLabelText("Required hours for Nov 2026"), "150");
+    await user.click(getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(countOf("get_report")).toBe(before.report + 1));
+    expect(countOf("salary_preview")).toBe(before.preview + 1);
+  });
+
+  it("the Settings preview uses the period picked in Reports", async () => {
+    const { getByRole } = await openReports();
+    await user.click(getByRole("button", { name: "Settings" }));
+    await vi.waitFor(() => expect(countOf("salary_preview")).toBeGreaterThan(0));
+    expect(lastPayload("salary_preview")).toEqual({
+      period: { start: "2026-11-01", end: "2026-11-30" },
+    });
   });
 });

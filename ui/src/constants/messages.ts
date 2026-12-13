@@ -16,6 +16,8 @@ class Messages {
   readonly projectDeleted = "Project deleted";
   readonly tagAdded = "Tag added";
   readonly tagDeleted = "Tag deleted";
+  /** Reports: Export before the export feature ships. */
+  readonly exportSoon = "Export comes in the next version.";
 
   saved(duration: string, project: string): string {
     return `Saved ${duration} on ${project}`;

@@ -17,6 +17,13 @@ describe("AppShell", () => {
     expect(queryByText("Tracker body")).toBeNull();
   });
 
+  it("renders the reports snippet on Reports", async () => {
+    const { getByRole, getByText, queryByText } = render(AppShellHarness);
+    await user.click(getByRole("button", { name: "Reports" }));
+    expect(getByText("Reports body")).toBeInTheDocument();
+    expect(queryByText("Coming in a later version.")).toBeNull();
+  });
+
   it("routes Projects and Settings to their snippets", async () => {
     const { getByRole, getByText } = render(AppShellHarness);
     await user.click(getByRole("button", { name: "Projects" }));

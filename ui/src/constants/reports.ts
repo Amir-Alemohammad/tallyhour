@@ -22,7 +22,6 @@ export const REPORTS_TEXT = {
   previousPeriod: "Previous period",
   nextPeriod: "Next period",
   export: "Export",
-  exportSoon: "Export comes in the next version.",
   pickPeriod: "Pick a period",
   invalidPeriod: "Pick a valid period",
   filterProject: "Filter by project",
@@ -36,8 +35,9 @@ export const REPORTS_TEXT = {
   empty: "No time entries match this period and these filters.",
   total: "Total",
   fullShare: "100%",
-  noDescription: "(no description)",
   showMore: `Show ${DETAIL_PAGE_SIZE} more`,
+  editEntry: "Edit entry",
+  deleteEntry: "Delete entry",
   kpiWorked: "Worked",
   kpiRequired: "Required",
   kpiSalary: "Salary for this period",
@@ -108,3 +108,15 @@ export const GROUP_TABLE_COLUMNS = [
   { label: "Value", width: "16%", align: "right" },
 ] as const;
 export const GROUP_COLUMN_WIDTH = "40%";
+
+export const DETAIL_TABLE_COLUMNS = [
+  { label: "Date", width: "12%", align: "left" },
+  { label: "Description", width: "26%", align: "left" },
+  { label: "Project", width: "19%", align: "left" },
+  { label: "Tags", width: "11%", align: "left" },
+  { label: "Time", width: "13%", align: "left" },
+  { label: "Duration", width: "8%", align: "right" },
+  { label: "Actions", width: "11%", align: "right" },
+] as const;
+export const WEEKLY_GROUP_WIDTH = "26%";
+export const WEEKLY_TOTAL_WIDTH = "11%";

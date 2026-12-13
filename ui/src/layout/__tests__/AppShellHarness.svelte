@@ -16,8 +16,18 @@
   const theme = new ThemeStore(api, new FakeMedia(true), document.createElement("html"));
   const ticker = new Ticker();
   const tracker = text("Tracker body");
+  const reports = text("Reports body");
   const projects = text("Projects body");
   const settings = text("Settings body");
 </script>
 
-<AppShell {nav} {theme} {ticker} runningStartMs={readable(null)} {tracker} {projects} {settings} />
+<AppShell
+  {nav}
+  {theme}
+  {ticker}
+  runningStartMs={readable(null)}
+  {tracker}
+  {reports}
+  {projects}
+  {settings}
+/>

@@ -14,6 +14,7 @@
     ticker,
     runningStartMs,
     tracker,
+    reports,
     projects,
     settings,
   }: {
@@ -22,6 +23,7 @@
     ticker: Ticker;
     runningStartMs: Readable<number | null>;
     tracker: Snippet;
+    reports: Snippet;
     projects: Snippet;
     settings: Snippet;
   } = $props();
@@ -44,6 +46,8 @@
   <main>
     {#if $screen === "tracker"}
       {@render tracker()}
+    {:else if $screen === "reports"}
+      {@render reports()}
     {:else if $screen === "projects"}
       {@render projects()}
     {:else if $screen === "settings"}

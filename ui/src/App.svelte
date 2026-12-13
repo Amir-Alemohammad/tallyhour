@@ -2,16 +2,19 @@
   import { onMount } from "svelte";
   import { derived } from "svelte/store";
   import Toast from "./components/Toast.svelte";
+  import { MESSAGES } from "./constants/messages";
   import { DARK_QUERY } from "./constants/theme";
   import AppShell from "./layout/AppShell.svelte";
   import { CatalogService } from "./services/CatalogService";
   import { MonthOverrideService } from "./services/MonthOverrideService";
   import { ProjectsService } from "./services/ProjectsService";
+  import { ReportsService } from "./services/ReportsService";
   import { SettingsService } from "./services/SettingsService";
   import { TagsService } from "./services/TagsService";
   import { ThemeService } from "./services/ThemeService";
   import { TrackerService } from "./services/TrackerService";
   import ProjectsScreen from "./screens/projects/ProjectsScreen.svelte";
+  import ReportsScreen from "./screens/reports/ReportsScreen.svelte";
   import SettingsScreen from "./screens/settings/SettingsScreen.svelte";
   import TrackerScreen from "./screens/tracker/TrackerScreen.svelte";
   import { CatalogStore } from "./stores/CatalogStore";
@@ -19,6 +22,8 @@
   import { MonthOverrideStore } from "./stores/MonthOverrideStore";
   import { NavStore } from "./stores/NavStore";
   import { ProjectsStore } from "./stores/ProjectsStore";
+  import { ReportPeriodStore } from "./stores/ReportPeriodStore";
+  import { ReportsStore } from "./stores/ReportsStore";
   import { SettingsStore } from "./stores/SettingsStore";
   import { TagsStore } from "./stores/TagsStore";
   import { ThemeStore } from "./stores/ThemeStore";
@@ -34,17 +39,23 @@
   );
   const nav = new NavStore();
   const ticker = new Ticker();
-  const trackerStore = new TrackerStore(new TrackerService(), toasts);
+  const reportsService = new ReportsService();
+  const reportPeriod = new ReportPeriodStore(reportsService, toasts);
+  const reportsStore = new ReportsStore(reportsService, reportPeriod, toasts);
+  const trackerStore = new TrackerStore(
+    new TrackerService(),
+    toasts,
+    () => void reportsStore.reload(),
+  );
   const catalog = new CatalogStore(new CatalogService(), toasts);
   const sync = new CatalogSync(catalog, trackerStore);
   const projectsStore = new ProjectsStore(new ProjectsService(), toasts, () => void sync.refresh());
   const tagsStore = new TagsStore(new TagsService(), catalog, toasts, () => void sync.refresh());
-  const settingsStore = new SettingsStore(new SettingsService(), toasts);
-  const overridesStore = new MonthOverrideStore(
-    new MonthOverrideService(),
-    toasts,
-    () => void settingsStore.refreshPreview(),
-  );
+  const settingsStore = new SettingsStore(new SettingsService(), toasts, reportPeriod.period);
+  const overridesStore = new MonthOverrideStore(new MonthOverrideService(), toasts, () => {
+    void settingsStore.refreshPreview();
+    void reportsStore.reload();
+  });
   const runningStartMs = derived(trackerStore.running, (entry) => entry?.start_utc_ms ?? null);
 
   onMount(() => {
@@ -57,6 +68,16 @@
 <AppShell {nav} {theme} {ticker} {runningStartMs}>
   {#snippet tracker()}
     <TrackerScreen tracker={trackerStore} {catalog} {ticker} />
+  {/snippet}
+  {#snippet reports()}
+    <ReportsScreen
+      reports={reportsStore}
+      period={reportPeriod}
+      overrides={overridesStore}
+      tracker={trackerStore}
+      {catalog}
+      onexport={() => toasts.show(MESSAGES.exportSoon)}
+    />
   {/snippet}
   {#snippet projects()}
     <ProjectsScreen projects={projectsStore} tags={tagsStore} />

@@ -4,8 +4,7 @@
   import type { CatalogStore } from "../../stores/CatalogStore";
   import type { Ticker } from "../../stores/Ticker";
   import type { TrackerStore } from "../../stores/TrackerStore";
-  import { EntryForm } from "../../services/EntryForm";
-  import EntryDialog from "./EntryDialog.svelte";
+  import EntryEditor from "./EntryEditor.svelte";
   import RecentEntries from "./RecentEntries.svelte";
   import TimerBar from "./TimerBar.svelte";
 
@@ -18,9 +17,6 @@
   const running = $derived(tracker.running);
   const weekMinutes = $derived(tracker.weekMinutes);
   const now = $derived(ticker.now);
-  const editing = $derived(tracker.editing);
-  const projects = $derived(catalog.projects);
-  const tags = $derived(catalog.tags);
 
   const total = $derived(WeekTotal.live($weekMinutes, $running?.start_utc_ms ?? null, $now));
 </script>
@@ -35,19 +31,7 @@
 <TimerBar {tracker} {catalog} {ticker} />
 <h2 class="h recent">Recent entries</h2>
 <RecentEntries {tracker} />
-{#if $editing}
-  {@const entry = $editing}
-  <EntryDialog
-    {entry}
-    initial={EntryForm.fromEntry(entry)}
-    projects={$projects}
-    tags={$tags}
-    onsave={(fields, span, spanChanged) =>
-      void tracker.saveEdit(entry.id, fields, span, spanChanged)}
-    ondelete={() => void tracker.deleteEntry(entry)}
-    onclose={() => tracker.closeEdit()}
-  />
-{/if}
+<EntryEditor {tracker} {catalog} />
 
 <style>
   .head {
