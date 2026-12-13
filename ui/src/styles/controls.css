@@ -244,3 +244,10 @@ input.sw:checked::before {
   height: 100%;
   border-radius: 3px;
 }
+.row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}

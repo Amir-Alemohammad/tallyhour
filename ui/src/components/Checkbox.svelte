@@ -10,13 +10,3 @@
   <input type="checkbox" class="cb" bind:checked onchange={() => onchange?.(checked)} />
   <span>{label}</span>
 </label>
-
-<style>
-  .row {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 14px;
-    cursor: pointer;
-  }
-</style>
