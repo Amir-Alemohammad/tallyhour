@@ -6,7 +6,7 @@ pub struct OutageLog {
 
 impl OutageLog {
     /// True once per outage: the caller logs when it is.
-    pub fn first_failure(&mut self) -> bool {
+    pub fn take_first_failure(&mut self) -> bool {
         !std::mem::replace(&mut self.reported, true)
     }
 

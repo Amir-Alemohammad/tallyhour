@@ -10,8 +10,6 @@ mod state_snapshots;
 mod system_idle;
 mod tauri_notifier;
 
-#[cfg(target_os = "linux")]
-pub use mutter_idle::MutterIdle;
 pub use outage_log::OutageLog;
 pub use state_snapshots::StateSnapshots;
 pub use system_idle::SystemIdle;

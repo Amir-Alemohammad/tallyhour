@@ -30,8 +30,6 @@ pub mod idle_fixture;
 pub mod reminder_fixture;
 pub mod runner_rig;
 pub mod tray_fixture;
-#[cfg(target_os = "linux")]
-pub mod zbus_fixture;
 
 static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
 
