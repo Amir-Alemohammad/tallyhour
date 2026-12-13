@@ -97,6 +97,7 @@ describe("TrackerStore", () => {
   it("a committed edit of the running entry reloads the views", async () => {
     await store.start();
     onchange.mockClear();
+    api.updateRunning.mockResolvedValue(view({ description: "Renamed", end_utc_ms: null }));
     await store.setDescription("Renamed");
     expect(onchange).toHaveBeenCalledTimes(1);
   });
@@ -105,6 +106,14 @@ describe("TrackerStore", () => {
     await store.start();
     onchange.mockClear();
     api.updateRunning.mockRejectedValue({ code: "invalid_input", message: "No" });
+    await store.setDescription("Renamed");
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it("an edit the backend ignores does not reload the views", async () => {
+    await store.start();
+    onchange.mockClear();
+    api.updateRunning.mockResolvedValue(null);
     await store.setDescription("Renamed");
     expect(onchange).not.toHaveBeenCalled();
   });
@@ -339,6 +348,7 @@ describe("TrackerStore", () => {
   it("fires onchange after continueEntry, and once more per committed edit", async () => {
     await store.continueEntry(view());
     expect(onchange).toHaveBeenCalledTimes(1);
+    api.updateRunning.mockResolvedValue(view({ end_utc_ms: null }));
     await store.setDescription("committed");
     expect(onchange).toHaveBeenCalledTimes(2);
   });

@@ -235,8 +235,10 @@ export class TrackerStore {
     if (get(this.runningEntry) === null) return;
     await this.errors.run(async () => {
       const updated = await this.api.updateRunning(get(this.draftFields));
-      if (updated) this.runningEntry.set(updated);
-      this.onchange();
+      if (updated) {
+        this.runningEntry.set(updated);
+        this.onchange();
+      }
     });
   }
 

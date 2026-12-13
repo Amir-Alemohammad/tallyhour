@@ -65,6 +65,18 @@ describe("IdleStore", () => {
     await pending;
   });
 
+  it("a second resolve while the first is in flight does not call the backend again", async () => {
+    store.show(FakeIdleApi.prompt());
+    let finish: (value: null) => void = () => {};
+    api.resolve.mockReturnValue(new Promise((done) => (finish = done)));
+    const first = store.resolve("stop");
+    await store.resolve("trim");
+    finish(null);
+    await first;
+    expect(api.resolve).toHaveBeenCalledTimes(1);
+    expect(onresolved).toHaveBeenCalledTimes(1);
+  });
+
   it("a stale answer toasts the refusal and still reloads", async () => {
     store.show(FakeIdleApi.prompt());
     api.resolve.mockRejectedValue({

@@ -1,7 +1,8 @@
-import { derived, writable, type Readable } from "svelte/store";
+import { derived, get, writable, type Readable } from "svelte/store";
 import { MESSAGES } from "../constants/messages";
 import { IdleCopy } from "../services/IdleCopy";
 import type { IdleApi } from "../types/api";
+import type { EntryView } from "../types/generated/EntryView";
 import type { IdleChoice } from "../types/generated/IdleChoice";
 import type { IdlePromptView } from "../types/generated/IdlePromptView";
 import type { IdleState } from "../types/idle";
@@ -12,7 +13,6 @@ import type { ToastStore } from "./ToastStore";
 export class IdleStore {
   private readonly state = writable<IdleState | null>(null);
   private readonly errors: ErrorReporter;
-  private current: IdleState | null = null;
 
   readonly prompt: Readable<IdlePromptView | null> = derived(
     this.state,
@@ -41,7 +41,7 @@ export class IdleStore {
   }
 
   async resolve(choice: IdleChoice): Promise<void> {
-    const open = this.current;
+    const open = get(this.state);
     if (!open) return;
     this.open(null);
     if (open.preview) return;
@@ -52,11 +52,7 @@ export class IdleStore {
     this.onresolved();
   }
 
-  private announce(
-    choice: IdleChoice,
-    prompt: IdlePromptView,
-    entry: { duration_label: string; project_name: string } | null,
-  ): void {
+  private announce(choice: IdleChoice, prompt: IdlePromptView, entry: EntryView | null): void {
     if (choice === "trim") this.toasts.show(IdleCopy.removed(prompt.away_label));
     else if (choice === "stop") {
       this.toasts.show(
@@ -68,7 +64,6 @@ export class IdleStore {
   }
 
   private open(next: IdleState | null): void {
-    this.current = next;
     this.state.set(next);
   }
 }

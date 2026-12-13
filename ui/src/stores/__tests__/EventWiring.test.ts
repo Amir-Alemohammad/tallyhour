@@ -31,4 +31,16 @@ describe("EventWiring", () => {
     expect(events.unlisteners).toHaveLength(2);
     expect(events.unlisteners.every((unlisten) => unlisten.mock.calls.length === 1)).toBe(true);
   });
+
+  it("unlistens the first listener when the second cannot be registered", async () => {
+    events.listen.mockImplementationOnce(async () => {
+      const unlisten = vi.fn<() => void>();
+      events.unlisteners.push(unlisten);
+      return unlisten;
+    });
+    events.listen.mockRejectedValueOnce(new Error("listen failed"));
+    await expect(wiring.start()).rejects.toThrow("listen failed");
+    expect(events.unlisteners).toHaveLength(1);
+    expect(events.unlisteners[0]).toHaveBeenCalledTimes(1);
+  });
 });
