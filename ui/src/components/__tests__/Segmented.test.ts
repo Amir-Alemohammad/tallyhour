@@ -1,5 +1,6 @@
 import { render } from "@testing-library/svelte";
 import { describe, expect, it, vi } from "vitest";
+import { ORDER_OPTIONS } from "../../constants/data";
 import { user } from "../../test/user";
 import Segmented from "../Segmented.svelte";
 
@@ -36,5 +37,17 @@ describe("Segmented", () => {
       "true",
     );
     expect(getByRole("button", { name: "Timer mode" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("shows no choice for a null value", () => {
+    const { getAllByRole } = render(Segmented, {
+      options: ORDER_OPTIONS,
+      value: null,
+      onchange: vi.fn(),
+      ariaLabel: "Order",
+    });
+    expect(getAllByRole("button").every((b) => b.getAttribute("aria-pressed") === "false")).toBe(
+      true,
+    );
   });
 });

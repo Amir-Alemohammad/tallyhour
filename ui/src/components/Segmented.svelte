@@ -12,7 +12,8 @@
     appearance = "text",
   }: {
     options: Option[];
-    value: T;
+    /** `null` leaves every option unpressed. */
+    value: T | null;
     onchange: (value: T) => void;
     ariaLabel: string;
     appearance?: "icon" | "text";

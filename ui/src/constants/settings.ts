@@ -76,5 +76,5 @@ export const SETTINGS_TEXT = {
   restore: "Restore from backup (JSON)…",
   loadFailed: "Could not load the settings.",
   retry: "Retry",
-  dataNote: "Import and backup come in a later version.",
+  dataNote: "Import reads Clockify's Detailed report CSV and creates missing projects and tags.",
 } as const;

@@ -3,14 +3,18 @@
   import { get } from "svelte/store";
   import Button from "../../components/Button.svelte";
   import { SETTINGS_TEXT } from "../../constants/settings";
+  import type { BackupStore } from "../../stores/BackupStore";
+  import type { ImportStore } from "../../stores/ImportStore";
   import type { MonthOverrideStore } from "../../stores/MonthOverrideStore";
   import type { SettingsStore } from "../../stores/SettingsStore";
   import type { ThemeStore } from "../../stores/ThemeStore";
   import type { SettingsForm } from "../../types/generated/SettingsForm";
   import DataCard from "./DataCard.svelte";
+  import ImportDialog from "./ImportDialog.svelte";
   import PayCard from "./PayCard.svelte";
   import PreviewCard from "./PreviewCard.svelte";
   import ReportHeaderCard from "./ReportHeaderCard.svelte";
+  import RestoreDialog from "./RestoreDialog.svelte";
   import ThemeCard from "./ThemeCard.svelte";
   import TrackingCard from "./TrackingCard.svelte";
 
@@ -18,11 +22,15 @@
     settings,
     overrides,
     theme,
+    imports,
+    backups,
     onpreviewidle,
   }: {
     settings: SettingsStore;
     overrides: MonthOverrideStore;
     theme: ThemeStore;
+    imports: ImportStore;
+    backups: BackupStore;
     onpreviewidle: () => void;
   } = $props();
 
@@ -31,6 +39,8 @@
   const errors = $derived(settings.errors);
   const preview = $derived(settings.preview);
   const databasePath = $derived(settings.databasePath);
+  const importBusy = $derived(imports.busy);
+  const backupBusy = $derived(backups.busy);
 
   const change = (patch: Partial<SettingsForm>) => void settings.change(patch);
 
@@ -65,7 +75,13 @@
         {onpreviewidle}
       />
       <ThemeCard {theme} />
-      <DataCard path={$databasePath} />
+      <DataCard
+        path={$databasePath}
+        busy={$importBusy || $backupBusy}
+        onimport={() => void imports.pick()}
+        onbackup={() => void backups.save()}
+        onrestore={() => void backups.pickRestore()}
+      />
     </div>
   </div>
 {:else if failed}
@@ -74,6 +90,9 @@
     <Button onclick={loadForm}>{SETTINGS_TEXT.retry}</Button>
   </div>
 {/if}
+
+<ImportDialog store={imports} />
+<RestoreDialog store={backups} />
 
 <style>
   .failed {

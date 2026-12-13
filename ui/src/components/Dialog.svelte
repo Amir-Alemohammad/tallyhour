@@ -8,6 +8,7 @@
     onclose,
     maxWidth = "540px",
     flush = false,
+    closeDisabled = false,
     children,
   }: {
     open: boolean;
@@ -16,6 +17,8 @@
     maxWidth?: string;
     /** No padding, gap or built-in head: the content brings its own `DialogHead`. */
     flush?: boolean;
+    /** Escape and the head's close button do nothing, for example while a request runs. */
+    closeDisabled?: boolean;
     children: Snippet;
   } = $props();
 
@@ -30,7 +33,7 @@
 
   // Nested popovers stop Escape on their own card, so only an unhandled Escape reaches here.
   function onkeydown(event: KeyboardEvent) {
-    if (event.key === "Escape") onclose();
+    if (event.key === "Escape" && !closeDisabled) onclose();
   }
 </script>
 
@@ -48,7 +51,7 @@
       {onkeydown}
     >
       {#if !flush}
-        <DialogHead {title} {onclose} />
+        <DialogHead {title} {onclose} {closeDisabled} />
       {/if}
       {@render children()}
     </div>

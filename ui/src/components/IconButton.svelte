@@ -6,11 +6,13 @@
     label,
     icon,
     size = "md",
+    disabled = false,
     onclick,
   }: {
     label: string;
     icon: IconName;
     size?: "md" | "sm";
+    disabled?: boolean;
     onclick?: (event: MouseEvent) => void;
   } = $props();
 </script>
@@ -21,6 +23,7 @@
   class:sm={size === "sm"}
   aria-label={label}
   title={label}
+  {disabled}
   {onclick}
 >
   <Icon name={icon} size={size === "sm" ? 15 : 16} />

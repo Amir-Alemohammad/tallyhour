@@ -10,6 +10,7 @@ import { FakeSettingsApi } from "../stores/__tests__/support/FakeSettingsApi";
 import { FakeTagsApi } from "../stores/__tests__/support/FakeTagsApi";
 import { FakeTrackerApi } from "../stores/__tests__/support/FakeTrackerApi";
 import { CalendarFixture } from "../test/CalendarFixture";
+import { DataFixture } from "../test/DataFixture";
 import { ExportFixture } from "../test/ExportFixture";
 import { ReportFixture } from "../test/ReportFixture";
 import { user } from "../test/user";
@@ -41,6 +42,10 @@ function reply(command: string): unknown {
     calendar_week: CalendarFixture.week(),
     create_entry: FakeTrackerApi.view(),
     get_database_path: "/data/tallyhour.db",
+    import_clockify_pick: DataFixture.importPreview(),
+    import_clockify_commit: DataFixture.importDone(),
+    restore_pick: DataFixture.restorePreview(),
+    restore_confirm: DataFixture.restoreDone(),
   };
   return replies[command] ?? null;
 }
@@ -283,5 +288,34 @@ describe("App", () => {
     await user.click(view.getByRole("button", { name: "Remove it and stop the timer" }));
     expect(view.queryByRole("dialog")).toBeNull();
     expect(commands).not.toContain("resolve_idle");
+  });
+
+  it("an import reloads the tracker and the catalog", async () => {
+    const view = render(App);
+    await user.click(view.getByRole("button", { name: "Settings" }));
+    const importButton = await view.findByRole("button", { name: "Import from Clockify (CSV)…" });
+    const before = { running: countOf("get_running"), projects: countOf("list_projects") };
+    await user.click(importButton);
+    await user.click(await view.findByRole("button", { name: "Import 2 entries" }));
+    await vi.waitFor(() => expect(countOf("get_running")).toBe(before.running + 1));
+    expect(countOf("list_projects")).toBe(before.projects + 1);
+  });
+
+  it("a restore reloads settings and theme, and leaves the tracker to timer-changed", async () => {
+    const view = render(App);
+    await user.click(view.getByRole("button", { name: "Settings" }));
+    const restoreButton = await view.findByRole("button", {
+      name: "Restore from backup (JSON)…",
+    });
+    const before = {
+      settings: countOf("get_settings"),
+      theme: countOf("get_theme"),
+      running: countOf("get_running"),
+    };
+    await user.click(restoreButton);
+    await user.click(await view.findByRole("button", { name: "Replace all data" }));
+    await vi.waitFor(() => expect(countOf("get_settings")).toBe(before.settings + 1));
+    expect(countOf("get_theme")).toBe(before.theme + 1);
+    expect(countOf("get_running")).toBe(before.running);
   });
 });

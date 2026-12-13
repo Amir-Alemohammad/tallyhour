@@ -4,6 +4,10 @@ import { MonthOverrideStore } from "../../../stores/MonthOverrideStore";
 import { SettingsStore } from "../../../stores/SettingsStore";
 import { ThemeStore } from "../../../stores/ThemeStore";
 import { ToastStore } from "../../../stores/ToastStore";
+import { BackupStore } from "../../../stores/BackupStore";
+import { ImportStore } from "../../../stores/ImportStore";
+import { FakeBackupApi } from "../../../stores/__tests__/support/FakeBackupApi";
+import { FakeImportApi } from "../../../stores/__tests__/support/FakeImportApi";
 import { FakeMedia } from "../../../stores/__tests__/support/FakeMedia";
 import { FakeMonthOverrideApi } from "../../../stores/__tests__/support/FakeMonthOverrideApi";
 import { FakeSettingsApi } from "../../../stores/__tests__/support/FakeSettingsApi";
@@ -15,18 +19,24 @@ describe("SettingsScreen", () => {
   let api: FakeSettingsApi;
   let themeApi: { [K in keyof ThemeApi]: Mock<ThemeApi[K]> };
   let onpreviewidle: Mock<() => void>;
+  let importApi: FakeImportApi;
+  let backupApi: FakeBackupApi;
 
   function mount() {
     const toasts = new ToastStore();
     const settings = new SettingsStore(api, toasts);
     const overrides = new MonthOverrideStore(new FakeMonthOverrideApi(), toasts, () => undefined);
     const theme = new ThemeStore(themeApi, new FakeMedia(true), document.createElement("html"));
-    return render(SettingsScreen, { settings, overrides, theme, onpreviewidle });
+    const imports = new ImportStore(importApi, toasts, () => undefined);
+    const backups = new BackupStore(backupApi, toasts, () => undefined);
+    return render(SettingsScreen, { settings, overrides, theme, onpreviewidle, imports, backups });
   }
 
   beforeEach(() => {
     onpreviewidle = vi.fn<() => void>();
     api = new FakeSettingsApi();
+    importApi = new FakeImportApi();
+    backupApi = new FakeBackupApi();
     api.getSettings.mockResolvedValue(
       FakeSettingsApi.form({ required_hours: "145", reminder_time: "09:30" }),
     );
@@ -44,14 +54,34 @@ describe("SettingsScreen", () => {
   });
 
   it("renders pay, preview and data", async () => {
-    const { findByLabelText, getByText, getByRole } = mount();
+    const { findByLabelText, getByText } = mount();
     expect(await findByLabelText("Monthly salary (USD)")).toHaveValue("2600");
     expect(getByText("Preview · Nov 1 – Nov 30, 2026")).toBeInTheDocument();
     expect(getByText("$2,703.10")).toBeInTheDocument();
     expect(getByText("Overtime 5:45 × 1×")).toBeInTheDocument();
     expect(getByText("/data/tallyhour.db")).toBeInTheDocument();
-    expect(getByRole("button", { name: "Back up (JSON)" })).toBeDisabled();
-    expect(getByRole("button", { name: "Restore from backup (JSON)…" })).toBeDisabled();
+  });
+
+  it("the data buttons are live", async () => {
+    const { findByLabelText, getByRole, getByText } = mount();
+    await findByLabelText("Monthly salary (USD)");
+    await user.click(getByRole("button", { name: "Back up (JSON)" }));
+    expect(backupApi.save).toHaveBeenCalled();
+    await user.click(getByRole("button", { name: "Import from Clockify (CSV)…" }));
+    expect(importApi.pick).toHaveBeenCalled();
+    expect(
+      getByText(
+        "Import reads Clockify's Detailed report CSV and creates missing projects and tags.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("Restore opens the restore dialog", async () => {
+    const { findByLabelText, getByRole, findByRole } = mount();
+    await findByLabelText("Monthly salary (USD)");
+    await user.click(getByRole("button", { name: "Restore from backup (JSON)…" }));
+    expect(backupApi.pickRestore).toHaveBeenCalled();
+    expect(await findByRole("dialog", { name: "Restore from backup" })).toBeInTheDocument();
   });
 
   it("segmented and switch changes save the one field", async () => {

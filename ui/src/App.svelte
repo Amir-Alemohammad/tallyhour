@@ -6,6 +6,8 @@
   import { DARK_QUERY } from "./constants/theme";
   import AppShell from "./layout/AppShell.svelte";
   import { ExportService } from "./services/ExportService";
+  import { BackupService } from "./services/BackupService";
+  import { ImportService } from "./services/ImportService";
   import { AppControlService } from "./services/AppControlService";
   import { BackendEvents } from "./services/BackendEvents";
   import { IdleSample } from "./services/IdleSample";
@@ -25,11 +27,14 @@
   import ReportsScreen from "./screens/reports/ReportsScreen.svelte";
   import SettingsScreen from "./screens/settings/SettingsScreen.svelte";
   import TrackerScreen from "./screens/tracker/TrackerScreen.svelte";
+  import { BackupStore } from "./stores/BackupStore";
   import { CalendarStore } from "./stores/CalendarStore";
   import { CatalogStore } from "./stores/CatalogStore";
+  import { DataSync } from "./stores/DataSync";
   import { DayWatch } from "./stores/DayWatch";
   import { ErrorReporter } from "./stores/ErrorReporter";
   import { EventWiring } from "./stores/EventWiring";
+  import { ImportStore } from "./stores/ImportStore";
   import { IdleStore } from "./stores/IdleStore";
   import { ExportStore } from "./stores/ExportStore";
   import { CatalogSync } from "./stores/CatalogSync";
@@ -77,6 +82,10 @@
     void settingsStore.refreshPreview();
     void reportsStore.reload();
   });
+  // A restore already reloads the tracker, views and idle prompt through Rust's `timer-changed`.
+  const dataSync = new DataSync([catalog, settingsStore, theme, overridesStore]);
+  const imports = new ImportStore(new ImportService(), toasts, () => void sync.refresh());
+  const backups = new BackupStore(new BackupService(), toasts, () => void dataSync.refresh());
   const runningStartMs = derived(trackerStore.running, (entry) => entry?.start_utc_ms ?? null);
 
   onMount(() => {
@@ -134,6 +143,8 @@
       settings={settingsStore}
       overrides={overridesStore}
       {theme}
+      {imports}
+      {backups}
       onpreviewidle={previewIdle}
     />
   {/snippet}

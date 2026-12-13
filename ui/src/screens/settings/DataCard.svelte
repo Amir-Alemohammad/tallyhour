@@ -3,7 +3,19 @@
   import Card from "../../components/Card.svelte";
   import { SETTINGS_TEXT } from "../../constants/settings";
 
-  let { path }: { path: string } = $props();
+  let {
+    path,
+    busy,
+    onimport,
+    onbackup,
+    onrestore,
+  }: {
+    path: string;
+    busy: boolean;
+    onimport: () => void;
+    onbackup: () => void;
+    onrestore: () => void;
+  } = $props();
 </script>
 
 <Card padding="20px 22px">
@@ -14,9 +26,9 @@
       <div class="mono path">{path}</div>
     </div>
     <div class="buttons">
-      <Button disabled>{SETTINGS_TEXT.importCsv}</Button>
-      <Button disabled>{SETTINGS_TEXT.backup}</Button>
-      <Button disabled>{SETTINGS_TEXT.restore}</Button>
+      <Button disabled={busy} onclick={onimport}>{SETTINGS_TEXT.importCsv}</Button>
+      <Button disabled={busy} onclick={onbackup}>{SETTINGS_TEXT.backup}</Button>
+      <Button disabled={busy} onclick={onrestore}>{SETTINGS_TEXT.restore}</Button>
     </div>
     <span class="note">{SETTINGS_TEXT.dataNote}</span>
   </div>
