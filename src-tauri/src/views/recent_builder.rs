@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
-use chrono::{Days, NaiveDate};
+use chrono::NaiveDate;
 use tallyhour_core::constants::DATE_FORMAT;
 use tallyhour_core::duration::DurationFormat;
 use tallyhour_core::labels::DateLabels;
 use tallyhour_core::types::entry::TimeEntry;
 use tallyhour_core::zone::LocalZone;
 
-use super::EntryViewMapper;
+use super::{EntryViewMapper, RecentWindow};
 use crate::constants::TODAY_PREFIX;
 use crate::types::{DayGroupView, EntryView, RecentEntries};
 
@@ -25,11 +25,11 @@ impl RecentEntriesBuilder {
         day_count: u32,
         has_more: bool,
     ) -> RecentEntries {
-        let first_day = Self::first_day(today, day_count);
+        let window = RecentWindow::new(today, day_count);
         let mut by_day: BTreeMap<NaiveDate, Vec<&TimeEntry>> = BTreeMap::new();
         for entry in entries.iter().filter(|e| e.end_utc_ms.is_some()) {
             let date = zone.local(entry.start_utc_ms).date();
-            if (first_day..=today).contains(&date) {
+            if window.contains(date) {
                 by_day.entry(date).or_default().push(entry);
             }
         }
@@ -43,11 +43,6 @@ impl RecentEntriesBuilder {
             day_count,
             has_more,
         }
-    }
-
-    fn first_day(today: NaiveDate, day_count: u32) -> NaiveDate {
-        let back = Days::new(u64::from(day_count.saturating_sub(1)));
-        today.checked_sub_days(back).unwrap_or(NaiveDate::MIN)
     }
 
     fn group(

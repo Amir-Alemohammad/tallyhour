@@ -12,7 +12,7 @@ use super::view_factory::ViewFactory;
 use crate::constants::{MAX_RECENT_DAYS, RUNNING_ENTRY_SPAN};
 use crate::errors::AppError;
 use crate::types::{EntryFields, EntryView, RecentEntries, SpanInput, WeekTotal};
-use crate::views::RecentEntriesBuilder;
+use crate::views::{RecentEntriesBuilder, RecentWindow};
 
 /// Creates, edits, deletes and lists finished entries.
 pub struct EntryService<'a> {
@@ -76,7 +76,7 @@ impl<'a> EntryService<'a> {
 
     pub fn recent(&self, today: NaiveDate, day_count: u32) -> Result<RecentEntries, AppError> {
         let day_count = day_count.clamp(1, MAX_RECENT_DAYS);
-        let first_day = Self::first_day(today, day_count);
+        let first_day = RecentWindow::new(today, day_count).first_day;
         let period = Period::new(first_day, today)?;
         let (from, to) = PeriodRange::utc_bounds(&period);
         let repo = EntryRepo::new(self.db);
@@ -113,10 +113,5 @@ impl<'a> EntryService<'a> {
     fn resolve(&self, span: &SpanInput) -> Result<(i64, i64), AppError> {
         let local = LocalSpan::parse(&span.date, &span.from, &span.to)?;
         Ok(local.to_utc(self.zone)?)
-    }
-
-    fn first_day(today: NaiveDate, day_count: u32) -> NaiveDate {
-        let back = Days::new(u64::from(day_count - 1));
-        today.checked_sub_days(back).unwrap_or(NaiveDate::MIN)
     }
 }
