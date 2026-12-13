@@ -67,3 +67,9 @@ pub const REQUIRED_NOTE_DEFAULT: &str = "default";
 pub const REQUIRED_NOTE_OVERRIDDEN: &str = "set for this month";
 pub const REQUIRED_NOTE_SPREAD: &str = "a month, spread over working days";
 pub const REQUIRED_NOTE_MONTHS_DIFFER: &str = "Months differ; spread over working days";
+pub const CHART_TITLE_DAILY: &str = "Hours per day";
+pub const CHART_TITLE_MONTHLY: &str = "Hours per month";
+pub const CHART_MAX_TICKS: usize = 5;
+/// Tick labels split the buckets into this many gaps.
+pub const CHART_TICK_GAPS: usize = 4;
+pub const SUBTITLE_SEPARATOR: &str = " · ";

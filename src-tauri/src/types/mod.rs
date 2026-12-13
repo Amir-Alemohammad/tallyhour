@@ -1,10 +1,12 @@
 //! Data types exchanged with the UI (exported to TypeScript).
 
 mod app_error_payload;
+mod chart_view;
 mod day_group_view;
 mod entry_fields;
 mod entry_view;
 mod field_error;
+mod group_view;
 mod kpi_figures;
 mod month_override_view;
 mod now;
@@ -25,12 +27,15 @@ mod span_input;
 mod tag_row_view;
 mod tag_view;
 mod week_total;
+mod weekly_view;
 
 pub use app_error_payload::AppErrorPayload;
+pub use chart_view::{ChartBarView, ChartView};
 pub use day_group_view::DayGroupView;
 pub use entry_fields::EntryFields;
 pub use entry_view::EntryView;
 pub use field_error::FieldError;
+pub use group_view::GroupView;
 pub use kpi_figures::{DurationKpi, MoneyKpi, StatusTone};
 pub use month_override_view::MonthOverrideView;
 pub use now::Now;
@@ -51,3 +56,4 @@ pub use span_input::SpanInput;
 pub use tag_row_view::TagRowView;
 pub use tag_view::TagView;
 pub use week_total::WeekTotal;
+pub use weekly_view::{WeeklyCellView, WeeklyRowView, WeeklyView};

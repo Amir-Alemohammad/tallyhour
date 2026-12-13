@@ -245,3 +245,49 @@ pub fn kpis(
     let note = tallyhour_lib::views::RequiredNoteMapper::note(&period, &required);
     tallyhour_lib::views::KpiMapper::kpis(&report, settings, note)
 }
+
+/// A chart bucket; `met` is true when `minutes` reaches `target`.
+pub fn bucket(
+    label: &str,
+    minutes: i64,
+    target: rust_decimal::Decimal,
+    weekend: bool,
+) -> tallyhour_core::types::report::ChartBucket {
+    tallyhour_core::types::report::ChartBucket {
+        label: label.to_string(),
+        minutes,
+        target_minutes: target,
+        weekend,
+        met: rust_decimal::Decimal::from(minutes) >= target,
+    }
+}
+
+/// A report group line.
+pub fn group(
+    key: &str,
+    name: &str,
+    color: Option<&str>,
+    subtitle: Option<&str>,
+    minutes: i64,
+    entry_count: u32,
+    share: rust_decimal::Decimal,
+) -> tallyhour_core::types::report::Group {
+    tallyhour_core::types::report::Group {
+        key: key.to_string(),
+        name: name.to_string(),
+        color: color.map(str::to_string),
+        subtitle: subtitle.map(str::to_string),
+        minutes,
+        entry_count,
+        share,
+    }
+}
+
+/// A weekly column with `label`; the dates are placeholders.
+pub fn column(label: &str) -> tallyhour_core::types::report::WeekColumn {
+    tallyhour_core::types::report::WeekColumn {
+        start: d(2026, 11, 2),
+        end: d(2026, 11, 8),
+        label: label.to_string(),
+    }
+}
