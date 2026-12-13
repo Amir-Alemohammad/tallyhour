@@ -1171,7 +1171,7 @@ fn update_replaces_tags_and_rejects_end_before_start() {
 fn settings_default_then_round_trip() {
     let db = migrated(); let repo = SettingsRepo::new(&db);
     assert_eq!(repo.load().unwrap(), Settings::default());
-    let mut s = Settings::default(); s.currency = Currency::Irt; s.amount = dec!(180000000); s.your_name = "Amir".into();
+    let mut s = Settings::default(); s.currency = Currency::Irt; s.amount = dec!(180000000); s.your_name = "Sample User".into();
     repo.save(&s).unwrap();
     assert_eq!(repo.load().unwrap(), s);
 }

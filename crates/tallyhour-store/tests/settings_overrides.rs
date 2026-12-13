@@ -15,7 +15,7 @@ fn settings_default_then_round_trip() {
     let s = Settings {
         currency: Currency::Irt,
         amount: dec!(180000000),
-        your_name: "Amir".into(),
+        your_name: "Sample User".into(),
         ..Settings::default()
     };
     repo.save(&s).unwrap();
