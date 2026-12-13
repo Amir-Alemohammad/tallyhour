@@ -79,6 +79,11 @@ impl RunnerRig {
         TrayFixture::running_view(7, "Export spec for salary report", "Platform API", start_ms)
     }
 
+    /// Another entry (id 9, "Mobile App") that starts at `start_ms`.
+    pub fn next_entry(start_ms: i64) -> EntryView {
+        TrayFixture::running_view(9, "Retro", "Mobile App", start_ms)
+    }
+
     /// The entry, started `hours` before `mon_0930()`.
     pub fn spec_hours_old(hours: i64) -> EntryView {
         Self::spec_started(Self::mon_0930() - hours * MILLIS_PER_HOUR)

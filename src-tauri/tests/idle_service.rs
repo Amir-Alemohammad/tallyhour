@@ -310,3 +310,32 @@ fn the_inbox_holds_one_prompt() {
     assert_eq!(inbox.pending(), None);
     assert_eq!(inbox.take(), None);
 }
+
+#[test]
+fn expire_unless_drops_only_a_prompt_that_does_not_match_the_running_entry() {
+    let period = IdleDesk::period((10, 0), (10, 20));
+    let zone = FixedOffsetZone::new(0);
+    let same = TrayFixture::running_view(1, "Sprint", "Platform API", IdleDesk::at(9, 0));
+    let view = IdlePromptMapper::view(&period, &same, &zone);
+    let inbox = IdleInbox::default();
+
+    assert!(!inbox.expire_unless(None)); // nothing waits, nothing to drop
+    assert!(!inbox.is_open());
+
+    inbox.put(period, view.clone());
+    assert!(!inbox.expire_unless(Some(&same)));
+    assert!(inbox.is_open());
+
+    let reused_id = TrayFixture::running_view(1, "Other", "Platform API", IdleDesk::at(9, 5));
+    assert!(inbox.expire_unless(Some(&reused_id)));
+    assert!(!inbox.is_open());
+
+    inbox.put(period, view.clone());
+    let other = TrayFixture::running_view(2, "Other", "Platform API", IdleDesk::at(9, 0));
+    assert!(inbox.expire_unless(Some(&other)));
+    assert!(!inbox.is_open());
+
+    inbox.put(period, view);
+    assert!(inbox.expire_unless(None));
+    assert_eq!(inbox.pending(), None);
+}

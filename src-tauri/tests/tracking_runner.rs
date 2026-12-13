@@ -89,6 +89,23 @@ fn a_failed_snapshot_changes_nothing() {
 }
 
 #[test]
+fn a_failed_snapshot_leaves_an_open_prompt_pending() {
+    let t = RunnerRig::mon_0930();
+    let mut rig = RunnerRig::new(Some(RunnerRig::spec()));
+    rig.idle.set(Some(600_000));
+    rig.runner.step(t);
+    rig.idle.set(Some(2_000));
+    rig.runner.step(t + 120_000);
+    assert!(rig.inbox.pending().is_some());
+
+    rig.snapshots
+        .set(Err(AppError::Database("disk I/O error".into())));
+    rig.runner.step(t + 121_000);
+    assert!(rig.inbox.pending().is_some());
+    assert_eq!(rig.ui.timer_changes(), 0);
+}
+
+#[test]
 fn the_snapshot_reads_the_running_entry_and_settings() {
     let db = migrated();
     let zone = FixedOffsetZone::new(0);
@@ -118,7 +135,7 @@ fn a_stopped_timer_expires_the_open_prompt_and_the_watch_resumes() {
     assert!(rig.inbox.pending().is_none());
     assert_eq!(rig.ui.timer_changes(), 1);
 
-    rig.run(Some(RunnerRig::spec_started(t + 130_000)));
+    rig.run(Some(RunnerRig::next_entry(t + 130_000)));
     rig.idle.set(Some(1_000));
     rig.runner.step(t + 131_000);
     rig.idle.set(Some(660_000));
@@ -126,7 +143,30 @@ fn a_stopped_timer_expires_the_open_prompt_and_the_watch_resumes() {
     rig.idle.set(Some(1_000));
     rig.runner.step(t + 801_000);
     assert_eq!(rig.ui.prompts().len(), 2); // the watch asks again
+    assert_eq!(rig.ui.prompts()[1].entry_id, 9); // about the new entry
+    assert_eq!(rig.ui.prompts()[1].project_name, "Mobile App");
     assert_eq!(rig.ui.timer_changes(), 1);
+}
+
+#[test]
+fn the_tick_that_expires_a_prompt_also_observes() {
+    let t = RunnerRig::mon_0930();
+    let mut rig = RunnerRig::new(Some(RunnerRig::spec()));
+    rig.idle.set(Some(600_000));
+    rig.runner.step(t);
+    rig.idle.set(Some(2_000));
+    rig.runner.step(t + 120_000);
+    assert!(rig.inbox.pending().is_some());
+
+    // The entry is replaced (same id, an hour earlier start) while the user is already away.
+    rig.run(Some(RunnerRig::spec_started(t - 3_600_000)));
+    rig.idle.set(Some(660_000));
+    rig.runner.step(t + 121_000); // expires the prompt, and the watch sees the away stretch
+    assert!(rig.inbox.pending().is_none());
+    assert_eq!(rig.ui.timer_changes(), 1);
+    rig.idle.set(Some(1_000));
+    rig.runner.step(t + 122_000);
+    assert_eq!(rig.ui.prompts().len(), 2);
 }
 
 #[test]
