@@ -1,12 +1,11 @@
 import { RANGE_TEXT } from "../constants/reports";
+import { MS_PER_DAY } from "../constants/time";
 import type { CellMark } from "../types/calendar";
 import type { PeriodInput } from "../types/generated/PeriodInput";
 import type { PresetView } from "../types/generated/PresetView";
 import type { PresetChoice } from "../types/reports";
 import { CalendarMonth } from "./CalendarMonth";
 import { DateText } from "./DateText";
-
-const MS_PER_DAY = 86_400_000;
 
 /** The range being edited in the picker; every change returns a new draft. */
 export class RangeDraft {

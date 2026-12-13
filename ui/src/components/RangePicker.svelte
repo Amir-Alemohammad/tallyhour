@@ -8,6 +8,7 @@
   import type { PresetChoice } from "../types/reports";
   import Button from "./Button.svelte";
   import Icon from "./Icon.svelte";
+  import IconButton from "./IconButton.svelte";
   import MonthGrid from "./MonthGrid.svelte";
   import Popover from "./Popover.svelte";
 
@@ -97,22 +98,18 @@
             <label for="range-to" class="lbl">{RANGE_TEXT.to}</label>
             <input id="range-to" class="mono" value={current.toLabel} readonly />
             <span class="steps">
-              <button
-                type="button"
-                class="btn"
-                aria-label={RANGE_TEXT.previousMonth}
+              <IconButton
+                label={RANGE_TEXT.previousMonth}
+                icon="prev"
+                size="sm"
                 onclick={() => (draft = current.step(-1))}
-              >
-                <Icon name="prev" size={14} />
-              </button>
-              <button
-                type="button"
-                class="btn"
-                aria-label={RANGE_TEXT.nextMonth}
+              />
+              <IconButton
+                label={RANGE_TEXT.nextMonth}
+                icon="next"
+                size="sm"
                 onclick={() => (draft = current.step(1))}
-              >
-                <Icon name="next" size={14} />
-              </button>
+              />
             </span>
           </div>
           <div class="months">
@@ -202,9 +199,6 @@
     margin-left: auto;
     display: flex;
     gap: 4px;
-  }
-  .steps .btn {
-    padding: 0 12px;
   }
   .months {
     display: flex;
