@@ -1,10 +1,17 @@
 import { COMMANDS } from "../constants/commands";
 import type { EntryFields } from "../types/generated/EntryFields";
+import type { ProjectInput } from "../types/generated/ProjectInput";
+import type { SettingsForm } from "../types/generated/SettingsForm";
 import type { SpanInput } from "../types/generated/SpanInput";
 import type { ThemeChoice } from "../types/generated/ThemeChoice";
 import { MockCatalog } from "./MockCatalog";
 import { MockDb } from "./MockDb";
 import { MockEntries } from "./MockEntries";
+import { MockOverrides } from "./MockOverrides";
+import { MockPay } from "./MockPay";
+import { MockProjects } from "./MockProjects";
+import { MockSettings } from "./MockSettings";
+import { MockTags } from "./MockTags";
 import { MockTimer } from "./MockTimer";
 import { MockViews } from "./MockViews";
 
@@ -28,6 +35,11 @@ export class MockBackend {
     const timer = new MockTimer(db, views, now);
     const entries = new MockEntries(db, views, now);
     const catalog = new MockCatalog(db);
+    const projects = new MockProjects(db, now);
+    const tags = new MockTags(db);
+    const settings = new MockSettings(db);
+    const overrides = new MockOverrides(db);
+    const pay = new MockPay(db, now);
     this.handlers = {
       [COMMANDS.getRunning]: () => timer.running(),
       [COMMANDS.startTimer]: (a) => timer.start(a.fields as EntryFields),
@@ -53,6 +65,21 @@ export class MockBackend {
       [COMMANDS.createTag]: (a) => catalog.createTag(a.name as string),
       [COMMANDS.getTheme]: () => catalog.theme(),
       [COMMANDS.setTheme]: (a) => catalog.setTheme(a.theme as ThemeChoice),
+      [COMMANDS.getProjectsPage]: (a) => projects.page(Boolean(a.include_archived)),
+      [COMMANDS.addProject]: (a) => projects.add(a.input as ProjectInput),
+      [COMMANDS.editProject]: (a) => projects.edit(a.id as number, a.input as ProjectInput),
+      [COMMANDS.setProjectArchived]: (a) =>
+        projects.setArchived(a.id as number, Boolean(a.archived)),
+      [COMMANDS.deleteProject]: (a) => projects.remove(a.id as number),
+      [COMMANDS.listTagRows]: () => tags.rows(),
+      [COMMANDS.deleteTag]: (a) => tags.remove(a.id as number),
+      [COMMANDS.getSettings]: () => settings.form(),
+      [COMMANDS.saveSettings]: (a) => settings.save(a.form as SettingsForm),
+      [COMMANDS.getDatabasePath]: () => settings.databasePath(),
+      [COMMANDS.listMonthOverrides]: () => overrides.list(),
+      [COMMANDS.setMonthOverride]: (a) => overrides.set(a.year_month as string, a.hours as string),
+      [COMMANDS.removeMonthOverride]: (a) => overrides.remove(a.year_month as string),
+      [COMMANDS.salaryPreview]: () => pay.preview(),
     };
   }
 

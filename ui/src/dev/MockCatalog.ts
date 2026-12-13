@@ -8,17 +8,20 @@ import type { TagView } from "../types/generated/TagView";
 import type { ThemeChoice } from "../types/generated/ThemeChoice";
 import type { MockDb } from "./MockDb";
 import { MockError } from "./MockError";
+import { MockProjects } from "./MockProjects";
+import { MockSort } from "./MockSort";
 
 /** The project, tag and theme commands over the mock tables. */
 export class MockCatalog {
   constructor(private readonly db: MockDb) {}
 
   projects(includeArchived: boolean): ProjectView[] {
-    return MockCatalog.byName(this.db.projects.filter((p) => includeArchived || !p.archived));
+    const visible = this.db.projects.filter((p) => includeArchived || !p.archived);
+    return MockSort.byName(visible).map(MockProjects.view);
   }
 
   tags(): TagView[] {
-    return MockCatalog.byName(this.db.tags);
+    return MockSort.byName(this.db.tags);
   }
 
   /** Quick create: billable by default and the next palette color. */
@@ -32,9 +35,10 @@ export class MockCatalog {
       color,
       billable_default: true,
       archived: false,
+      estimate_minutes: null,
     };
     this.db.projects.push(project);
-    return project;
+    return MockProjects.view(project);
   }
 
   /** Returns the tag already named so (ignoring case), or creates it. */
@@ -68,9 +72,5 @@ export class MockCatalog {
 
   private static find<T extends { name: string }>(rows: T[], name: string): T | undefined {
     return rows.find((row) => row.name.toLowerCase() === name.toLowerCase());
-  }
-
-  private static byName<T extends { name: string }>(rows: T[]): T[] {
-    return [...rows].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
   }
 }

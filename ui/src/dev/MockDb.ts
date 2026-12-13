@@ -1,17 +1,21 @@
 import type { EntryFields } from "../types/generated/EntryFields";
-import type { ProjectView } from "../types/generated/ProjectView";
+import type { SettingsForm } from "../types/generated/SettingsForm";
 import type { TagView } from "../types/generated/TagView";
 import type { ThemeChoice } from "../types/generated/ThemeChoice";
-import type { MockEntry } from "../types/mock";
+import type { MockEntry, MockProject } from "../types/mock";
+import { MOCK_SEED_SETTINGS } from "../constants/mock";
 import { MockError } from "./MockError";
 import { MockSeed } from "./MockSeed";
 
 /** The mock's in-memory tables, seeded like the mockup. */
 export class MockDb {
-  projects: ProjectView[];
+  projects: MockProject[];
   tags: TagView[];
   entries: MockEntry[];
   theme: ThemeChoice = "dark";
+  settings: SettingsForm = { ...MOCK_SEED_SETTINGS };
+  /** Required hours by `YYYY-MM`. */
+  overrides = new Map<string, number>();
   private nextEntryId: number;
 
   constructor(nowMs: number) {

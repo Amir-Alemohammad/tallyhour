@@ -1,4 +1,7 @@
-import type { MockSeedProject } from "../types/mock";
+import type { Currency } from "../types/generated/Currency";
+import type { Overtime } from "../types/generated/Overtime";
+import type { SettingsForm } from "../types/generated/SettingsForm";
+import type { MockCurrencyFormat, MockSeedProject } from "../types/mock";
 
 /** Seed of the mockup's `seed()`, used by the dev-only `MockBackend`. */
 export const MOCK_SEED_PROJECTS: MockSeedProject[] = [
@@ -7,6 +10,7 @@ export const MOCK_SEED_PROJECTS: MockSeedProject[] = [
     color: "#4C8DFF",
     billable: true,
     tag: "backend",
+    estimateHours: 400,
     descriptions: [
       "Rate limiter for public API",
       "Payment webhook retries",
@@ -32,6 +36,7 @@ export const MOCK_SEED_PROJECTS: MockSeedProject[] = [
     color: "#A77BF3",
     billable: true,
     tag: "backend",
+    estimateHours: 200,
     descriptions: ["Invoice export job", "Data model for refunds", "Move old invoices"],
   },
   {
@@ -83,6 +88,7 @@ export const MOCK_ERROR_CODES = {
   notFound: "not_found",
   invalidInput: "invalid_input",
   duplicateName: "duplicate_name",
+  projectHasEntries: "project_has_entries",
 } as const;
 export const MOCK_INVALID_SPAN = "Check the date and times";
 export const MOCK_EMPTY_PROJECT_NAME = "Give the project a name";
@@ -108,3 +114,72 @@ export const MOCK_DAY = {
   gapStepMinutes: 5,
   gapSteps: 4,
 } as const;
+
+export const MOCK_PROJECT_HAS_ENTRIES = "It has time entries. Archive it instead.";
+export const MOCK_INVALID_PROJECT_COLOR = "Pick a color";
+export const MOCK_INVALID_PROJECT_ESTIMATE = "Enter the estimate as whole hours, 0 for none";
+export const MOCK_MAX_ESTIMATE_HOURS = 100_000;
+export const MOCK_FULL_PERCENT = 100;
+export const MOCK_HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+export const MOCK_DATABASE_PATH = "~/.local/share/tallyhour/tallyhour.db";
+
+/** The settings the mockup starts with. */
+export const MOCK_SEED_SETTINGS: SettingsForm = {
+  pay_mode: "monthly",
+  currency: "USD",
+  amount: "2600",
+  required_hours: "145",
+  overtime: "1",
+  deduct_missing: true,
+  rounding: "off",
+  your_name: "",
+  manager_name: "",
+  idle_prompt: true,
+  idle_minutes: "10",
+  start_reminder: true,
+  reminder_time: "09:30",
+  long_timer_warning: true,
+  long_timer_hours: "10",
+  show_in_top_bar: true,
+};
+
+/** Mirrors of the Rust settings limits and messages. */
+export const MOCK_MIN_REQUIRED_HOURS = 1;
+export const MOCK_MAX_REQUIRED_HOURS = 744;
+export const MOCK_MIN_TRACKING_VALUE = 1;
+export const MOCK_MAX_AMOUNT_UNITS = 1_000_000_000_000n;
+export const MOCK_AMOUNT_SCALE = 4;
+export const MOCK_SETTINGS_MESSAGES = {
+  amountNotNumber: "Enter a number like 2600 or 18.50",
+  amountNegative: "Enter an amount of 0 or more",
+  amountDecimals: "Use at most 4 decimal places",
+  amountTooLarge: "Enter at most 1000000000000",
+  requiredHours: "Enter whole hours from 1 to 744",
+  idleMinutes: "Enter at least 1 minute",
+  longTimerHours: "Enter at least 1 hour",
+  reminderTime: "Use a time like 09:30",
+} as const;
+export const MOCK_OVERRIDE_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const MOCK_OVERRIDE_PICK_MONTH = "Pick a month";
+export const MOCK_OVERRIDE_HOURS = "Enter whole hours from 0 to 744";
+
+/** Salary preview: how each currency is written and what the pay lines are called. */
+export const MOCK_CURRENCY_FORMATS: Record<Currency, MockCurrencyFormat> = {
+  USD: { prefix: "$", suffix: "", decimals: 2 },
+  EUR: { prefix: "€", suffix: "", decimals: 2 },
+  IRT: { prefix: "", suffix: " IRT", decimals: 0 },
+};
+/** Overtime multiplier in hundredths, and its label. */
+export const MOCK_OVERTIME: Record<Overtime, { hundredths: number; label: string }> = {
+  "1": { hundredths: 100, label: "1×" },
+  "1.25": { hundredths: 125, label: "1.25×" },
+  "1.5": { hundredths: 150, label: "1.5×" },
+  "2": { hundredths: 200, label: "2×" },
+  "0": { hundredths: 0, label: "unpaid" },
+};
+export const MOCK_PAY_LABELS = {
+  monthlyDeduct: "Salary for hours worked (up to required)",
+  monthlyFixed: "Salary for the period",
+  hourly: "Regular pay",
+} as const;
+export const MOCK_PERIOD_SEPARATOR = " – ";

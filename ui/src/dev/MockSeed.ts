@@ -8,11 +8,10 @@ import {
   MOCK_SEED_PROJECTS,
   MOCK_SEED_TAGS,
 } from "../constants/mock";
-import { MS_PER_MINUTE, SATURDAY, SUNDAY } from "../constants/time";
+import { MINUTES_PER_HOUR, MS_PER_MINUTE, SATURDAY, SUNDAY } from "../constants/time";
 import { DateText } from "../services/DateText";
-import type { ProjectView } from "../types/generated/ProjectView";
 import type { TagView } from "../types/generated/TagView";
-import type { MockEntry } from "../types/mock";
+import type { MockEntry, MockProject } from "../types/mock";
 import { MockRandom } from "./MockRandom";
 
 /** The mockup's `seed()`: projects, tags, weekday entries for the last days and a running entry. */
@@ -22,13 +21,14 @@ export class MockSeed {
 
   constructor(private readonly nowMs: number) {}
 
-  projects(): ProjectView[] {
+  projects(): MockProject[] {
     return MOCK_SEED_PROJECTS.map((p, index) => ({
       id: index + 1,
       name: p.name,
       color: p.color,
       billable_default: p.billable,
       archived: false,
+      estimate_minutes: p.estimateHours === undefined ? null : p.estimateHours * MINUTES_PER_HOUR,
     }));
   }
 
