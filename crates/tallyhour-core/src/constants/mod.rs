@@ -11,3 +11,8 @@ pub const DEFAULT_REMINDER_HOUR: u32 = 9;
 pub const DEFAULT_REMINDER_MINUTE: u32 = 30;
 pub const DEFAULT_LONG_TIMER_HOURS: u32 = 10;
 pub const MAX_REQUIRED_HOURS: u32 = 744;
+pub const MONTH_ABBREVIATIONS: [&str; 12] = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
+pub const LAST_DAYS_PRESET_LENGTH: i64 = 30;
+pub const PERIOD_LABEL_SEPARATOR: &str = " – ";

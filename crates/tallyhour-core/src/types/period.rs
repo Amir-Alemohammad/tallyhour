@@ -46,6 +46,17 @@ impl YearMonth {
     }
 }
 
+impl YearMonth {
+    /// The month `months` away (negative goes back).
+    pub fn plus_months(&self, months: i32) -> YearMonth {
+        let index = self.year * 12 + self.month as i32 - 1 + months;
+        YearMonth {
+            year: index.div_euclid(12),
+            month: index.rem_euclid(12) as u32 + 1,
+        }
+    }
+}
+
 impl fmt::Display for YearMonth {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{:04}-{:02}", self.year, self.month)
@@ -65,6 +76,20 @@ impl FromStr for YearMonth {
         }
         Ok(YearMonth { year, month })
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PresetKind {
+    Today,
+    Yesterday,
+    ThisWeek,
+    LastWeek,
+    ThisMonth,
+    LastMonth,
+    Last30Days,
+    ThisYear,
+    LastYear,
 }
 
 /// A date range, both ends inclusive.
