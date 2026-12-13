@@ -10,11 +10,12 @@
   const prompt = $derived(idle.prompt);
 </script>
 
+<!-- The mockup's 460px is the content width; a flush card pads its body, so add 2 × 24px. -->
 <Dialog
   open={$prompt !== null}
   title={IDLE_TEXT.dialogLabel}
   flush
-  maxWidth="460px"
+  maxWidth="508px"
   onclose={() => void idle.resolve("keep")}
 >
   {#if $prompt}
