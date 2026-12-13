@@ -219,3 +219,102 @@ fn printed_keeps_only_columns_with_a_print_width() {
     assert_eq!(TableText::display(&printed)[0], ["145:00"]);
     assert_eq!(printed.rows.len(), 7);
 }
+
+#[test]
+fn group_table_hours_shares_and_total() {
+    let f = Fixture::spec();
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Summary, Fixture::defaults()));
+    let groups = doc.section(SectionKind::Groups).unwrap();
+    assert_eq!(groups.sheet, "Projects");
+    assert_eq!(
+        TableText::display(&groups.table),
+        [
+            ["No project", "1", "82:10", "82.17", "54.5%"],
+            ["Platform API", "1", "68:35", "68.58", "45.5%"],
+            ["Total", "2", "150:45", "150.75", "100.0%"]
+        ]
+    );
+    assert_eq!(
+        TableText::headers(&groups.printed()),
+        ["Project", "Hours", "Share"]
+    );
+}
+
+#[test]
+fn entries_are_oldest_first_with_every_column() {
+    let f = Fixture::spec();
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Detailed, Fixture::defaults()));
+    let entries = doc.section(SectionKind::Entries).unwrap();
+    let rows = TableText::plain(&entries.table);
+    assert_eq!(
+        rows[0],
+        [
+            "2026-11-02",
+            "08:00",
+            "04:35",
+            "68:35",
+            "68.58",
+            "Platform API",
+            "Rate limiter, \"v2\"",
+            "backend",
+            "Yes"
+        ]
+    );
+    assert_eq!(rows[1][..3], ["2026-11-09", "08:00", "18:10"]);
+    assert_eq!(
+        TableText::headers(&entries.printed()),
+        ["Date", "Description", "Project", "Duration"]
+    );
+    assert_eq!(TableText::display(&entries.printed())[1][1], "—");
+}
+
+#[test]
+fn weekly_matrix_and_its_printed_week_list() {
+    let f = Fixture::spec();
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Weekly, Fixture::defaults()));
+    let weekly = doc.section(SectionKind::Weekly).unwrap();
+    assert_eq!(
+        TableText::headers(&weekly.table),
+        [
+            "Project",
+            "Nov 1",
+            "Nov 2–8",
+            "Nov 9–15",
+            "Nov 16–22",
+            "Nov 23–29",
+            "Nov 30",
+            "Total"
+        ]
+    );
+    assert_eq!(
+        TableText::display(&weekly.printed())[2],
+        ["Nov 9–15", "82:10"]
+    );
+    assert_eq!(
+        TableText::display(&weekly.printed()).last().unwrap(),
+        &["Total", "150:45"]
+    );
+}
+
+#[test]
+fn sections_follow_the_plan_and_spec_order() {
+    let f = Fixture::spec();
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Weekly, Fixture::all_options()));
+    let kinds: Vec<SectionKind> = doc.sections.iter().map(|s| s.kind).collect();
+    assert_eq!(
+        kinds,
+        [
+            SectionKind::Statement,
+            SectionKind::Settings,
+            SectionKind::Groups,
+            SectionKind::Weekly,
+            SectionKind::Entries
+        ]
+    );
+    let empty =
+        DocumentBuilder::build(&Fixture::empty().input(ReportKind::Detailed, Fixture::defaults()));
+    assert_eq!(
+        TableText::plain(&empty.section(SectionKind::Entries).unwrap().table),
+        [["Total", "", "", "0:00", "0.00", "", "", "", ""]]
+    );
+}

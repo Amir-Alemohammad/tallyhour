@@ -1,6 +1,7 @@
 pub mod cell_text;
 pub mod constants;
 pub mod document;
+pub mod export_rows;
 pub mod file_name;
 pub mod filter_text;
 pub mod group_names;

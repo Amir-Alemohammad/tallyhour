@@ -24,3 +24,4 @@ pub const FOOTER_BRAND: &str = "Made with Tallyhour";
 pub const FOOTER_SEPARATOR: &str = " · ";
 pub const FOOTER_EXACT: &str = "exact times";
 pub const FOOTER_ROUNDED: &str = "rounded to";
+pub const FOOTER_RATE: &str = "rate";

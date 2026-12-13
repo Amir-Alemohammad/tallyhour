@@ -14,4 +14,16 @@ impl TableText {
             .map(|row| row.cells.iter().map(CellText::display).collect())
             .collect()
     }
+
+    pub fn plain(table: &Table) -> Vec<Vec<String>> {
+        table
+            .rows
+            .iter()
+            .map(|row| row.cells.iter().map(CellText::plain).collect())
+            .collect()
+    }
+
+    pub fn headers(table: &Table) -> Vec<String> {
+        table.columns.iter().map(|c| c.header.clone()).collect()
+    }
 }

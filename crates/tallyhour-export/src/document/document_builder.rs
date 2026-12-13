@@ -1,7 +1,10 @@
-use crate::document::{FooterText, InfoRows, SettingsSection, StatementSection};
+use crate::document::{
+    EntrySection, FooterText, GroupSection, InfoRows, SettingsSection, StatementSection,
+    WeeklySection,
+};
 use crate::filter_text::FilterText;
 use crate::section_plan::SectionPlan;
-use crate::types::{ExportDocument, Section, StatementInput};
+use crate::types::{ExportDocument, Section, SectionSet, StatementInput};
 
 /// Assembles the header and one section per builder, in print order.
 pub struct DocumentBuilder;
@@ -21,17 +24,26 @@ impl DocumentBuilder {
             filters: FilterText::describe(&input.filters),
             currency: settings.currency,
             info: InfoRows::rows(input),
-            sections: Self::sections(input, set.statement),
+            sections: Self::sections(input, &set),
             signature: set.signature,
             footer: FooterText::of(input),
         }
     }
 
-    fn sections(input: &StatementInput, statement: bool) -> Vec<Section> {
+    fn sections(input: &StatementInput, set: &SectionSet) -> Vec<Section> {
         let mut sections = Vec::new();
-        if statement {
+        if set.statement {
             sections.push(StatementSection::build(input));
             sections.push(SettingsSection::build(input));
+        }
+        if set.groups {
+            sections.push(GroupSection::build(input));
+        }
+        if set.weekly {
+            sections.push(WeeklySection::build(input));
+        }
+        if set.entries {
+            sections.push(EntrySection::build(input));
         }
         sections
     }
