@@ -114,6 +114,19 @@ describe("KpiTiles", () => {
     expect(getByLabelText("Required hours for Oct 2026")).toHaveValue("150");
   });
 
+  it("keeps the editor and typed text when the same month's kpis are rebuilt", async () => {
+    const { getByRole, getByLabelText, rerender } = render(KpiTiles, {
+      kpis: kpis(),
+      overrides,
+    });
+    await user.click(getByRole("button", { name: EDIT }));
+    await user.clear(getByLabelText(FIELD));
+    await user.type(getByLabelText(FIELD), "120");
+    await user.tab();
+    await rerender({ kpis: kpis(), overrides });
+    expect(getByLabelText(FIELD)).toHaveValue("120");
+  });
+
   it("no Edit link outside a single month", () => {
     const { queryByRole, getByText } = render(KpiTiles, {
       kpis: kpis({

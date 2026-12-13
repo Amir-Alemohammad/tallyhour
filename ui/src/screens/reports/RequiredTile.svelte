@@ -24,8 +24,9 @@
   let draft = $state("");
 
   // The editor belongs to one month: moving the period closes it and drops the draft.
+  const noteMonth = $derived(note.month);
   $effect(() => {
-    void note.month;
+    void noteMonth;
     editing = false;
   });
 
