@@ -51,13 +51,8 @@ pub const PRESET_LABELS: [&str; 9] = [
 ];
 
 // Reports
-pub const WHOLE_PERCENT: u32 = 100;
 pub const ENTRY_SINGULAR: &str = "entry";
 pub const ENTRY_PLURAL: &str = "entries";
-pub const SIGN_EXTRA: &str = "+";
-pub const SIGN_MISSING: &str = "−";
-pub const LABEL_EXTRA_HOURS: &str = "Extra hours";
-pub const LABEL_MISSING_HOURS: &str = "Missing hours";
 pub const NOTE_NOT_PAID: &str = "Not paid";
 pub const NOTE_DEDUCTED: &str = "Deducted from salary";
 pub const NOTE_NOT_DEDUCTED: &str = "Not deducted";

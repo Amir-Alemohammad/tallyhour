@@ -1,16 +1,17 @@
 use rust_decimal::Decimal;
+use tallyhour_core::constants::WHOLE_PERCENT;
 use tallyhour_core::duration::DurationFormat;
 use tallyhour_core::money::MoneyFormat;
+use tallyhour_core::number_text::NumberText;
 use tallyhour_core::pay_labels::PayLabels;
-use tallyhour_core::types::pay::PayBreakdown;
+use tallyhour_core::types::pay::{PayBreakdown, PayDifference};
 use tallyhour_core::types::report::Report;
 use tallyhour_core::types::{Currency, Overtime, PayMode, Settings};
 
 use super::DisplayText;
 use crate::constants::{
-    LABEL_EXTRA_HOURS, LABEL_MISSING_HOURS, NOTE_DEDUCTED, NOTE_NOT_DEDUCTED, NOTE_NOT_PAID,
-    NOTE_PAID_AT_PREFIX, NOTE_SALARY_HOURLY, NOTE_SALARY_OVERTIME_AT_PREFIX,
-    NOTE_SALARY_OVERTIME_UNPAID, SIGN_EXTRA, SIGN_MISSING, WHOLE_PERCENT,
+    NOTE_DEDUCTED, NOTE_NOT_DEDUCTED, NOTE_NOT_PAID, NOTE_PAID_AT_PREFIX, NOTE_SALARY_HOURLY,
+    NOTE_SALARY_OVERTIME_AT_PREFIX, NOTE_SALARY_OVERTIME_UNPAID,
 };
 use crate::types::{DurationKpi, MoneyKpi, ReportKpis, RequiredNote, StatusTone};
 
@@ -23,7 +24,8 @@ impl KpiMapper {
         let worked = Decimal::from(report.worked_minutes);
         let percent = Self::percent_of_required(worked, pay.required_minutes);
         // Sign, label and tone follow the rounded minutes, so a sub-minute gap never reads "−0h Missing".
-        let extra = DisplayText::whole_minutes(pay.difference_minutes) >= 0;
+        let gap = PayDifference::of(pay);
+        let extra = gap.extra;
         ReportKpis {
             worked: Self::duration(worked, ""),
             worked_note: Self::worked_note(report, percent),
@@ -31,11 +33,8 @@ impl KpiMapper {
             met: extra,
             required: Self::duration(pay.required_minutes, ""),
             required_note: note,
-            difference_label: Self::difference_label(extra).to_string(),
-            difference: Self::duration(
-                pay.difference_minutes,
-                if extra { SIGN_EXTRA } else { SIGN_MISSING },
-            ),
+            difference_label: gap.label().to_string(),
+            difference: Self::duration(pay.difference_minutes, gap.sign()),
             difference_tone: if extra {
                 StatusTone::Warn
             } else {
@@ -49,7 +48,7 @@ impl KpiMapper {
 
     /// Hours and minutes of the absolute value, under `sign`.
     pub fn duration(minutes: Decimal, sign: &str) -> DurationKpi {
-        let whole = DisplayText::whole_minutes(minutes.abs());
+        let whole = NumberText::whole_minutes(minutes.abs());
         let parts = DurationFormat::parts(whole);
         DurationKpi {
             sign: sign.to_string(),
@@ -78,7 +77,7 @@ impl KpiMapper {
             return None;
         }
         let share = worked * Decimal::from(WHOLE_PERCENT) / required;
-        u32::try_from(DisplayText::whole_minutes(share)).ok()
+        u32::try_from(NumberText::whole_minutes(share)).ok()
     }
 
     fn worked_note(report: &Report, percent: Option<u32>) -> String {
@@ -86,14 +85,6 @@ impl KpiMapper {
         match percent {
             Some(p) => format!("{entries} · {p}% of required"),
             None => entries,
-        }
-    }
-
-    fn difference_label(extra: bool) -> &'static str {
-        if extra {
-            LABEL_EXTRA_HOURS
-        } else {
-            LABEL_MISSING_HOURS
         }
     }
 

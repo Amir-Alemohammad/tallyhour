@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 use rust_decimal_macros::dec;
 use support::{d, kpis, monthly, november, ym};
+use tallyhour_core::number_text::NumberText;
 use tallyhour_core::required::RequiredHours;
 use tallyhour_core::types::{Currency, Overtime, PayMode, Period, Settings};
 use tallyhour_lib::types::{DurationKpi, MoneyKpi, RequiredNote, StatusTone};
@@ -199,8 +200,8 @@ fn required_note_for_months_and_other_periods() {
 fn display_text_rules() {
     assert_eq!(
         (
-            DisplayText::percent(dec!(4115), dec!(9045)),
-            DisplayText::percent(dec!(1), dec!(0))
+            NumberText::percent(dec!(4115), dec!(9045)),
+            NumberText::percent(dec!(1), dec!(0))
         ),
         ("45.5".into(), "0.0".into())
     );
@@ -208,7 +209,7 @@ fn display_text_rules() {
         (DisplayText::entries(1), DisplayText::entries(71)),
         ("1 entry".into(), "71 entries".into())
     );
-    assert_eq!(DisplayText::hm_rounded(dec!(414.2857)), "6:54");
+    assert_eq!(NumberText::hm_rounded(dec!(414.2857)), "6:54");
 }
 
 #[test]

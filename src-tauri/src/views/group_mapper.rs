@@ -7,6 +7,7 @@ use tallyhour_core::types::Currency;
 use super::{DisplayText, GroupColors};
 use crate::constants::SUBTITLE_SEPARATOR;
 use crate::types::GroupView;
+use tallyhour_core::number_text::NumberText;
 
 /// Formats grouped report lines for the summary table.
 pub struct GroupMapper;
@@ -25,7 +26,7 @@ impl GroupMapper {
                 color: GroupColors::of(group, index),
                 sub: Self::sub(group),
                 hours: DurationFormat::hm(group.minutes),
-                share: format!("{}%", DisplayText::percent(group.share, Decimal::ONE)),
+                share: format!("{}%", NumberText::percent(group.share, Decimal::ONE)),
                 value: MoneyFormat::format(*value, currency),
             })
             .collect()

@@ -26,3 +26,12 @@ pub struct PayBasis {
     pub salary: Ratio,
     pub minute_rate: Ratio,
 }
+
+/// The gap between worked and required time as the statement shows it.
+/// `minutes` is the absolute rounded value; `extra` follows the rounded
+/// minutes, so a sub-minute shortfall reads as extra, never "−0:00".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PayDifference {
+    pub extra: bool,
+    pub minutes: i64,
+}

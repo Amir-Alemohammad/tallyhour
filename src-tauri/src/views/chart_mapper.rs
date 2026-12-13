@@ -2,9 +2,9 @@ use rust_decimal::Decimal;
 use tallyhour_core::duration::DurationFormat;
 use tallyhour_core::types::report::{ChartBucket, ChartSeries};
 
-use super::DisplayText;
 use crate::constants::{CHART_MAX_TICKS, CHART_TICK_GAPS, CHART_TITLE_DAILY, CHART_TITLE_MONTHLY};
 use crate::types::{ChartBarView, ChartView, StatusTone};
+use tallyhour_core::number_text::NumberText;
 
 /// Formats the chart series as bars, a target line and axis ticks.
 pub struct ChartMapper;
@@ -13,8 +13,8 @@ impl ChartMapper {
     pub fn view(chart: &ChartSeries) -> ChartView {
         ChartView {
             title: Self::title(chart.daily).to_string(),
-            target: DisplayText::hm_rounded(chart.target_line_minutes),
-            target_percent: DisplayText::percent(chart.target_line_minutes, chart.max_minutes),
+            target: NumberText::hm_rounded(chart.target_line_minutes),
+            target_percent: NumberText::percent(chart.target_line_minutes, chart.max_minutes),
             bars: chart
                 .buckets
                 .iter()
@@ -37,7 +37,7 @@ impl ChartMapper {
         ChartBarView {
             label: bucket.label.clone(),
             tip: format!("{}: {}", bucket.label, DurationFormat::hm(bucket.minutes)),
-            height_percent: DisplayText::percent(minutes, chart.max_minutes),
+            height_percent: NumberText::percent(minutes, chart.max_minutes),
             tone: if bucket.met || bucket.weekend {
                 StatusTone::Ok
             } else {

@@ -11,6 +11,15 @@ impl MoneyFormat {
         amount.round_dp_with_strategy(currency.decimals(), RoundingStrategy::MidpointAwayFromZero)
     }
 
+    /// Rounded, fixed decimals, no grouping and no symbol: `2600.00`.
+    pub fn plain(amount: Decimal, currency: Currency) -> String {
+        format!(
+            "{:.*}",
+            currency.decimals() as usize,
+            Self::round(amount, currency)
+        )
+    }
+
     /// Rounded, grouped, signed digits without the currency symbol.
     pub fn number(amount: Decimal, currency: Currency) -> String {
         let rounded = Self::round(amount, currency);
@@ -19,7 +28,7 @@ impl MoneyFormat {
         } else {
             ""
         };
-        let digits = format!("{:.*}", currency.decimals() as usize, rounded.abs());
+        let digits = Self::plain(rounded.abs(), currency);
         match digits.split_once('.') {
             Some((int_part, frac)) => format!("{sign}{}.{frac}", Self::group_thousands(int_part)),
             None => format!("{sign}{}", Self::group_thousands(&digits)),
