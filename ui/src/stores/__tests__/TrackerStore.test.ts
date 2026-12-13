@@ -1,4 +1,5 @@
 import { get } from "svelte/store";
+import { EntryForm } from "../../services/EntryForm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EntryFields } from "../../types/generated/EntryFields";
 import type { SpanInput } from "../../types/generated/SpanInput";
@@ -12,20 +13,19 @@ const PROJECT_PLATFORM = FakeCatalogApi.project();
 const FIELDS: EntryFields = { description: "Spec", project_id: 1, tag_ids: [2], billable: true };
 const SPAN: SpanInput = { date: "2026-12-11", from: "09:00", to: "10:00" };
 
+const FORM = EntryForm.blank("2026-12-08", "09:00", "10:00", null, true);
+
 describe("TrackerStore", () => {
   let api: FakeTrackerApi;
   let toasts: ToastStore;
   let store: TrackerStore;
+  let onchange: ReturnType<typeof vi.fn<() => void>>;
 
   beforeEach(() => {
+    onchange = vi.fn<() => void>();
     api = new FakeTrackerApi();
     toasts = new ToastStore();
-    store = new TrackerStore(
-      api,
-      toasts,
-      () => {},
-      () => new Date(2026, 11, 13, 12, 0),
-    );
+    store = new TrackerStore(api, toasts, onchange, () => new Date(2026, 11, 13, 12, 0));
   });
 
   it("starts with today and the default times in manual mode", () => {
@@ -243,5 +243,66 @@ describe("TrackerStore", () => {
     await store.showMore();
     expect(api.listRecent).toHaveBeenLastCalledWith(34);
     expect(api.listRecent).toHaveBeenNthCalledWith(2, 28);
+  });
+
+  it("openAdd and closeEdit drive the add dialog state", () => {
+    store.openAdd(FORM);
+    expect(get(store.adding)).toEqual(FORM);
+    store.openEdit(view());
+    expect(get(store.adding)).toBeNull();
+    store.openAdd(FORM);
+    expect(get(store.editing)).toBeNull();
+    store.closeEdit();
+    expect(get(store.adding)).toBeNull();
+    expect(get(store.editing)).toBeNull();
+  });
+
+  it("saving an added entry creates it and fires onchange", async () => {
+    store.openAdd(FORM);
+    await store.saveEdit(null, EntryForm.fields(FORM), EntryForm.span(FORM), true);
+    expect(api.createEntry).toHaveBeenCalledWith(EntryForm.fields(FORM), {
+      date: "2026-12-08",
+      from: "09:00",
+      to: "10:00",
+    });
+    expect(onchange).toHaveBeenCalledTimes(1);
+    expect(get(store.adding)).toBeNull();
+  });
+
+  it("fires onchange after start", async () => {
+    await store.start();
+    expect(onchange).toHaveBeenCalledTimes(1);
+  });
+
+  it("fires onchange after stop of a running entry", async () => {
+    api.getRunning.mockResolvedValue(view({ end_utc_ms: null }));
+    await store.load();
+    await store.stop();
+    expect(onchange).toHaveBeenCalledTimes(1);
+  });
+
+  it("fires onchange after discard of a running entry", async () => {
+    api.getRunning.mockResolvedValue(view({ end_utc_ms: null }));
+    await store.load();
+    await store.discard();
+    expect(onchange).toHaveBeenCalledTimes(1);
+  });
+
+  it("fires onchange after a manual add", async () => {
+    await store.addManual();
+    expect(onchange).toHaveBeenCalledTimes(1);
+  });
+
+  it("fires onchange after continueEntry, not while typing in the running entry", async () => {
+    await store.continueEntry(view());
+    expect(onchange).toHaveBeenCalledTimes(1);
+    await store.setDescription("typing");
+    expect(onchange).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not fire onchange when a timer action fails", async () => {
+    api.startTimer.mockRejectedValue({ code: "database", message: "database error: locked" });
+    await store.start();
+    expect(onchange).not.toHaveBeenCalled();
   });
 });

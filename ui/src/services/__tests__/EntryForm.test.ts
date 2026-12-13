@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FakeCatalogApi } from "../../stores/__tests__/support/FakeCatalogApi";
 import { FakeTrackerApi } from "../../stores/__tests__/support/FakeTrackerApi";
 import type { ProjectView } from "../../types/generated/ProjectView";
 import { EntryForm } from "../EntryForm";
@@ -80,6 +81,27 @@ describe("EntryForm", () => {
     expect(items[2].separator).toBe(false);
     const withArchived = EntryForm.projectItems(projects, 9);
     expect(withArchived.map((i) => i.label)).toContain("Old client");
+  });
+
+  it("forSlot prefills the day, the hour and the tracker's project", () => {
+    const draft = { description: "x", project_id: 2, tag_ids: [1], billable: true };
+    const slotProjects = [FakeCatalogApi.project({ id: 2, billable_default: false })];
+    expect(
+      EntryForm.forSlot("2026-12-08", { from: "09:00", to: "10:00" }, draft, slotProjects),
+    ).toEqual({
+      description: "",
+      projectId: 2,
+      tagIds: [],
+      billable: false,
+      date: "2026-12-08",
+      from: "09:00",
+      to: "10:00",
+    });
+    const noProject = { ...draft, project_id: null };
+    expect(
+      EntryForm.forSlot("2026-12-08", { from: "19:00", to: "20:00" }, noProject, slotProjects)
+        .billable,
+    ).toBe(true);
   });
 });
 

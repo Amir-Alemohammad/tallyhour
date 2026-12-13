@@ -10,7 +10,7 @@ import type { EntryView } from "../types/generated/EntryView";
 import type { ProjectView } from "../types/generated/ProjectView";
 import type { RecentEntries } from "../types/generated/RecentEntries";
 import type { SpanInput } from "../types/generated/SpanInput";
-import type { EntryMode } from "../types/tracker";
+import type { EntryFormState, EntryMode } from "../types/tracker";
 import { ErrorReporter } from "./ErrorReporter";
 import type { ToastStore } from "./ToastStore";
 
@@ -22,6 +22,7 @@ export class TrackerStore {
   private readonly recentEntries = writable<RecentEntries | null>(null);
   private readonly week = writable(0);
   private readonly editedEntry = writable<EntryView | null>(null);
+  private readonly addedEntry = writable<EntryFormState | null>(null);
   private readonly errors: ErrorReporter;
   private dayCount = RECENT_DAYS_STEP;
   private busy = false;
@@ -33,6 +34,7 @@ export class TrackerStore {
   readonly recent: Readable<RecentEntries | null> = { subscribe: this.recentEntries.subscribe };
   readonly weekMinutes: Readable<number> = { subscribe: this.week.subscribe };
   readonly editing: Readable<EntryView | null> = { subscribe: this.editedEntry.subscribe };
+  readonly adding: Readable<EntryFormState | null> = { subscribe: this.addedEntry.subscribe };
 
   constructor(
     private readonly api: TrackerApi,
@@ -86,7 +88,10 @@ export class TrackerStore {
     this.busy = true;
     try {
       const started = await this.errors.run(() => this.api.startTimer(get(this.draftFields)));
-      if (started) this.runningEntry.set(started);
+      if (started) {
+        this.runningEntry.set(started);
+        this.onchange();
+      }
     } finally {
       this.busy = false;
     }
@@ -99,6 +104,7 @@ export class TrackerStore {
       if (saved) this.toasts.show(MESSAGES.saved(saved.duration_label, saved.project_name));
       this.draftFields.update((draft) => ({ ...draft, description: "" }));
       await this.refresh();
+      this.onchange();
     });
   }
 
@@ -107,6 +113,7 @@ export class TrackerStore {
       await this.api.discardTimer();
       this.runningEntry.set(null);
       this.toasts.show(MESSAGES.runningDiscarded);
+      this.onchange();
     });
   }
 
@@ -117,6 +124,7 @@ export class TrackerStore {
       this.entryMode.set("timer");
       this.toasts.show(MESSAGES.timerStarted);
       await this.refresh();
+      this.onchange();
     });
   }
 
@@ -144,6 +152,7 @@ export class TrackerStore {
         this.toasts.show(MESSAGES.added(added.duration_label));
         this.draftFields.update((draft) => ({ ...draft, description: "" }));
         await this.refresh();
+        this.onchange();
       });
     } finally {
       this.busy = false;
@@ -163,11 +172,18 @@ export class TrackerStore {
   }
 
   openEdit(entry: EntryView): void {
+    this.addedEntry.set(null);
     this.editedEntry.set(entry);
+  }
+
+  openAdd(form: EntryFormState): void {
+    this.editedEntry.set(null);
+    this.addedEntry.set(form);
   }
 
   closeEdit(): void {
     this.editedEntry.set(null);
+    this.addedEntry.set(null);
   }
 
   async saveEdit(

@@ -1,6 +1,7 @@
 import { NO_PROJECT_LABEL } from "../constants/tracker";
 import type { EntryFields } from "../types/generated/EntryFields";
 import type { EntryView } from "../types/generated/EntryView";
+import type { HourSlotView } from "../types/generated/HourSlotView";
 import type { ProjectView } from "../types/generated/ProjectView";
 import type { SpanInput } from "../types/generated/SpanInput";
 import type { PickerItem } from "../types/picker";
@@ -37,6 +38,18 @@ export class EntryForm {
     billable: boolean,
   ): EntryFormState {
     return { description: "", projectId, tagIds: [], billable, date, from, to };
+  }
+
+  /** The add dialog for an empty calendar hour: the tracker's project, that day and hour. */
+  static forSlot(
+    date: string,
+    slot: HourSlotView,
+    draft: EntryFields,
+    projects: ProjectView[],
+  ): EntryFormState {
+    const project = projects.find((p) => p.id === draft.project_id) ?? null;
+    const billable = EntryForm.billableFor(project, draft.billable);
+    return EntryForm.blank(date, slot.from, slot.to, draft.project_id, billable);
   }
 
   static fields(state: EntryFormState): EntryFields {
