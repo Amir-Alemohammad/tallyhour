@@ -1,26 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { COMMANDS } from "../../constants/commands";
 import { MOCK_IDLE_STALE } from "../../constants/mock";
-import type { ImportDone } from "../../types/generated/ImportDone";
-import type { ImportPreview } from "../../types/generated/ImportPreview";
-import type { RestoreDone } from "../../types/generated/RestoreDone";
-import type { RestorePreview } from "../../types/generated/RestorePreview";
+import { BlockClusters } from "../../test/BlockClusters";
+import { ExportFixture } from "../../test/ExportFixture";
+import type { CalendarWeekView } from "../../types/generated/CalendarWeekView";
+import type { EntryView } from "../../types/generated/EntryView";
 import type { ExportPreview } from "../../types/generated/ExportPreview";
 import type { ExportSaved } from "../../types/generated/ExportSaved";
+import type { ImportDone } from "../../types/generated/ImportDone";
+import type { ImportPreview } from "../../types/generated/ImportPreview";
 import type { PeriodView } from "../../types/generated/PeriodView";
 import type { PresetView } from "../../types/generated/PresetView";
-import type { ReportFilterInput } from "../../types/generated/ReportFilterInput";
-import type { ReportView } from "../../types/generated/ReportView";
-import type { EntryView } from "../../types/generated/EntryView";
 import type { ProjectsPage } from "../../types/generated/ProjectsPage";
 import type { RecentEntries } from "../../types/generated/RecentEntries";
+import type { ReportFilterInput } from "../../types/generated/ReportFilterInput";
+import type { ReportView } from "../../types/generated/ReportView";
+import type { RestoreDone } from "../../types/generated/RestoreDone";
+import type { RestorePreview } from "../../types/generated/RestorePreview";
 import type { SalaryPreview } from "../../types/generated/SalaryPreview";
 import type { SettingsForm } from "../../types/generated/SettingsForm";
 import type { SettingsSaveResult } from "../../types/generated/SettingsSaveResult";
 import type { TagRowView } from "../../types/generated/TagRowView";
-import { BlockClusters } from "../../test/BlockClusters";
-import type { CalendarWeekView } from "../../types/generated/CalendarWeekView";
-import { ExportFixture } from "../../test/ExportFixture";
 import { MockBackend } from "../MockBackend";
 
 type CommandName = (typeof COMMANDS)[keyof typeof COMMANDS];
@@ -421,28 +421,28 @@ describe("MockBackend", () => {
   describe("idle", () => {
     it("resolves a sampled idle period like the Rust service", () => {
       let now = NOW;
-      const backend = new MockBackend(() => now);
-      const running = backend.handle("get_running", {}) as EntryView;
-      const first = backend.idleSample()!;
+      const mock = new MockBackend(() => now);
+      const running = mock.handle("get_running", {}) as EntryView;
+      const first = mock.idleSample()!;
       expect(first.away_label).toBe("12 min");
       expect([first.entry_id, first.entry_start_ms]).toEqual([running.id, running.start_utc_ms]);
-      const kept = backend.handle("resolve_idle", {
+      const kept = mock.handle("resolve_idle", {
         prompt_id: first.prompt_id,
         choice: "trim",
       }) as EntryView;
       expect(kept.start_utc_ms).toBe(running.start_utc_ms + 12 * 60_000);
       expect(() =>
-        backend.handle("resolve_idle", { prompt_id: first.prompt_id, choice: "keep" }),
+        mock.handle("resolve_idle", { prompt_id: first.prompt_id, choice: "keep" }),
       ).toThrow();
-      const second = backend.idleSample()!;
+      const second = mock.idleSample()!;
       expect(second.prompt_id).toBeGreaterThan(first.prompt_id);
       now += 1_000;
-      const stopped = backend.handle("resolve_idle", {
+      const stopped = mock.handle("resolve_idle", {
         prompt_id: second.prompt_id,
         choice: "stop",
       }) as EntryView;
       expect(stopped.end_utc_ms).toBe(NOW - 12 * 60_000);
-      expect(backend.handle("get_running", {})).toBeNull();
+      expect(mock.handle("get_running", {})).toBeNull();
     });
 
     it("keeps the sampled prompt pending until it is answered, and holds one at a time", () => {
@@ -528,16 +528,16 @@ describe("MockBackend", () => {
   });
 
   it("imports the sample once after the order is picked", () => {
-    const backend = new MockBackend(() => NOW);
+    const b = backend();
     const count = () =>
-      (backend.handle("list_recent", { days: 14 }) as RecentEntries).days.flatMap((d) => d.entries)
+      (b.handle("list_recent", { days: 14 }) as RecentEntries).days.flatMap((d) => d.entries)
         .length;
     const before = count();
-    const asking = backend.handle("import_clockify_pick", {}) as ImportPreview;
+    const asking = b.handle("import_clockify_pick", {}) as ImportPreview;
     expect(asking.date_order).toBeNull();
     expect(asking.file_name).toBe("clockify-detailed-report.csv");
-    expect(() => backend.handle("import_clockify_commit", { date_order: null })).toThrow();
-    const ready = backend.handle("import_clockify_preview", {
+    expect(() => b.handle("import_clockify_commit", { date_order: null })).toThrow();
+    const ready = b.handle("import_clockify_preview", {
       date_order: "day_first",
     }) as ImportPreview;
     expect(ready.can_import).toBe(true);
@@ -553,29 +553,29 @@ describe("MockBackend", () => {
       "New tags",
     ]);
     expect(ready.figures[0].value).toBe("DD/MM/YYYY · 12-hour");
-    const done = backend.handle("import_clockify_commit", {
+    const done = b.handle("import_clockify_commit", {
       date_order: "day_first",
     }) as ImportDone;
     expect(done.entries).toBe(3);
     expect(done.message).toBe("Imported 3 entries from Clockify · 1 new project · 1 new tag");
     expect(count()).toBe(before + 3);
-    const again = backend.handle("import_clockify_preview", {
+    const again = b.handle("import_clockify_preview", {
       date_order: "day_first",
     }) as ImportPreview;
     expect(again.import_label).toBe("Nothing new to import");
     expect(again.can_import).toBe(false);
     expect(again.figures.find((f) => f.label === "Already in Tallyhour")?.value).toBe("3");
-    expect(() => backend.handle("import_clockify_commit", { date_order: "day_first" })).toThrow();
-    expect(backend.handle("import_clockify_cancel", {})).toBeNull();
+    expect(() => b.handle("import_clockify_commit", { date_order: "day_first" })).toThrow();
+    expect(b.handle("import_clockify_cancel", {})).toBeNull();
   });
 
   it("saves a backup and previews a restore from the current data", () => {
-    const backend = new MockBackend(() => NOW);
-    expect(backend.handle("backup_save", {})).toEqual({
+    const b = backend();
+    expect(b.handle("backup_save", {})).toEqual({
       file_name: "tallyhour-backup-2026-12-11.json",
       path: "~/Downloads/tallyhour-backup-2026-12-11.json",
     });
-    const preview = backend.handle("restore_pick", {}) as RestorePreview;
+    const preview = b.handle("restore_pick", {}) as RestorePreview;
     expect(preview.figures.map((f) => f.label)).toEqual([
       "Backup made",
       "Entries",
@@ -590,11 +590,11 @@ describe("MockBackend", () => {
     expect(preview.warning).toMatch(
       /^Restoring replaces all data in Tallyhour, including [\d,]+ entries now\. The current database is copied next to it first\.$/,
     );
-    const done = backend.handle("restore_confirm", {}) as RestoreDone;
+    const done = b.handle("restore_confirm", {}) as RestoreDone;
     expect(done.safety_copy).toBe("tallyhour-before-restore-2026-12-11_102400.db");
     expect(done.message).toBe(
       "Backup restored. The old data was saved as tallyhour-before-restore-2026-12-11_102400.db",
     );
-    expect(backend.handle("restore_cancel", {})).toBeNull();
+    expect(b.handle("restore_cancel", {})).toBeNull();
   });
 });
