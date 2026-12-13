@@ -302,3 +302,32 @@ fn a_normal_tick_after_a_clock_set_back_is_not_asked() {
         None
     );
 }
+
+#[test]
+fn away_on_an_entry_never_asks_about_a_new_one_that_reused_its_id() {
+    let t = IdleFixture::t();
+    let first = IdleFixture::entry();
+    let reused = IdleFixture::entry_started(IdleFixture::ENTRY_ID, t - 20 * MILLIS_PER_MINUTE);
+    let mut watch = IdleWatch::default();
+    assert_eq!(
+        watch.observe(t, Some(700_000), Some(&first), IdleFixture::MIN),
+        None
+    );
+    assert_eq!(
+        watch.observe(t + 1_000, Some(500), Some(&reused), IdleFixture::MIN),
+        None
+    );
+    // From there the new entry is watched as usual.
+    assert_eq!(
+        watch.observe(t + 2_000, Some(0), Some(&reused), IdleFixture::MIN),
+        None
+    );
+    assert_eq!(
+        watch.observe(t + 702_000, Some(700_000), Some(&reused), IdleFixture::MIN),
+        None
+    );
+    assert_eq!(
+        watch.observe(t + 703_000, Some(0), Some(&reused), IdleFixture::MIN),
+        Some(IdleFixture::period_of(&reused, t + 2_000, t + 703_000))
+    );
+}

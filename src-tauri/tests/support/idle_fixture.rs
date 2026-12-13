@@ -28,6 +28,16 @@ impl IdleFixture {
         TrayFixture::running_view(id, "x", "No project", start_ms)
     }
 
+    /// The period the watch reports for `entry`.
+    pub fn period_of(entry: &EntryView, since_ms: i64, back_ms: i64) -> IdlePeriod {
+        IdlePeriod {
+            entry_id: entry.id,
+            entry_start_ms: entry.start_utc_ms,
+            since_ms,
+            back_ms,
+        }
+    }
+
     /// The period the watch reports for entry 7.
     pub fn period(since_ms: i64, back_ms: i64) -> IdlePeriod {
         IdlePeriod {
