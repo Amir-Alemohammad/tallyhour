@@ -87,7 +87,10 @@ fn filters_and_group_by_come_from_the_request() {
         .unwrap()
         .page
         .unwrap();
-    assert_eq!(pdf.filters.as_deref(), Some("Project: Platform API"));
+    assert_eq!(
+        pdf.filters.as_deref(),
+        Some("Filters: Project: Platform API")
+    );
 }
 
 #[test]
@@ -310,4 +313,28 @@ fn extension_edge_cases_are_handled() {
         })
         .collect();
     assert_eq!(names, ["x.PDF", "statement.pdf", ".pdf.pdf", "x.pdf"]);
+}
+
+#[test]
+fn an_extended_path_that_already_exists_is_not_overwritten() {
+    let store = ReportStore::new(&named(monthly()));
+    let dir = tempdir();
+    let existing = dir.path().join("statement.pdf");
+    std::fs::write(&existing, b"keep me").unwrap();
+    let request = export_request(
+        "2026-11-01",
+        "2026-11-30",
+        ExportFormat::Pdf,
+        ReportKind::Salary,
+    );
+    let result = store
+        .exports()
+        .save_if_picked(&request, Some(dir.path().join("statement")));
+    match result {
+        Err(AppError::InvalidInput(message)) => {
+            assert_eq!(message, "statement.pdf already exists")
+        }
+        other => panic!("expected InvalidInput, got {other:?}"),
+    }
+    assert_eq!(std::fs::read(&existing).unwrap(), b"keep me");
 }

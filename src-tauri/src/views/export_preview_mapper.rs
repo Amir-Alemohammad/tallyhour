@@ -1,5 +1,7 @@
 use tallyhour_export::cell_text::CellText;
-use tallyhour_export::constants::{MANAGER_PREFIX, SIGNATURE_EMPLOYEE, SIGNATURE_MANAGER};
+use tallyhour_export::constants::{
+    FILTERS_PREFIX, MANAGER_PREFIX, SIGNATURE_EMPLOYEE, SIGNATURE_MANAGER,
+};
 use tallyhour_export::types::{Align, ExportDocument, Row, RowStyle, Section, SectionKind};
 
 use crate::constants::{PREVIEW_ENTRY_ROWS, PREVIEW_MORE_PREFIX, PREVIEW_MORE_SUFFIX};
@@ -16,7 +18,10 @@ impl ExportPreviewMapper {
             period_label: doc.period_label.clone(),
             employee: doc.employee.clone(),
             manager_line: Self::manager_line(&doc.manager),
-            filters: doc.filters.clone(),
+            filters: doc
+                .filters
+                .as_ref()
+                .map(|filters| format!("{FILTERS_PREFIX}{filters}")),
             tables: doc.sections.iter().map(Self::table).collect(),
             signature: Self::signature(doc.signature),
             footer: doc.footer.clone(),
@@ -57,7 +62,7 @@ impl ExportPreviewMapper {
                     width: column.print_width.unwrap_or_default(),
                 })
                 .collect(),
-            rows: rows.iter().map(Self::row).collect(),
+            rows: rows.iter().copied().map(Self::row).collect(),
             note: (hidden > 0)
                 .then(|| format!("{PREVIEW_MORE_PREFIX}{hidden}{PREVIEW_MORE_SUFFIX}")),
         }
@@ -87,7 +92,7 @@ impl ExportPreviewMapper {
         (kept, data - PREVIEW_ENTRY_ROWS)
     }
 
-    fn row(row: &&Row) -> PreviewRow {
+    fn row(row: &Row) -> PreviewRow {
         PreviewRow {
             cells: row
                 .cells
