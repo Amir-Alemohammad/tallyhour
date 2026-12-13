@@ -22,6 +22,7 @@
     "types:check": "pnpm types && git add -N ui/src/types/generated && git diff --exit-code -- ui/src/types/generated",
     "icons": "bash scripts/make-icons.sh",
     "check:bundle": "node scripts/check-bundle-config.mjs",
+    "check:version": "node scripts/check-version.mjs",
     "test:scripts": "node --test --test-concurrency=1 \"scripts/__tests__/*.test.mjs\""
   },
   "dependencies": {

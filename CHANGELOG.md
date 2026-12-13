@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to Tallyhour are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - Unreleased
+
+### Added
+
+- Time tracking: start and stop a timer, add manual entries, continue an earlier entry, and edit any entry.
+- A calendar week view of your tracked time.
+- Projects and tags to organize entries.
+- Pay settings, with overrides for individual months.
+- Summary, Detailed and Weekly reports.
+- Exports to PDF, Excel, CSV and JSON.
+- A timer in the top bar and menu bar, an idle prompt, and reminders.
+- Import from Clockify, plus backup and restore.
+- Installers for Ubuntu (`.deb` and `.AppImage`) and macOS (`.dmg`).
