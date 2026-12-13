@@ -3,9 +3,14 @@ import type { EVENTS } from "../constants/events";
 import type { CalendarWeekView } from "./generated/CalendarWeekView";
 import type { EntryFields } from "./generated/EntryFields";
 import type { EntryView } from "./generated/EntryView";
+import type { DateOrder } from "./generated/DateOrder";
 import type { ExportPreview } from "./generated/ExportPreview";
 import type { ExportRequest } from "./generated/ExportRequest";
 import type { ExportSaved } from "./generated/ExportSaved";
+import type { ImportDone } from "./generated/ImportDone";
+import type { ImportPreview } from "./generated/ImportPreview";
+import type { RestoreDone } from "./generated/RestoreDone";
+import type { RestorePreview } from "./generated/RestorePreview";
 import type { IdleChoice } from "./generated/IdleChoice";
 import type { IdlePromptView } from "./generated/IdlePromptView";
 import type { MonthOverrideView } from "./generated/MonthOverrideView";
@@ -93,6 +98,20 @@ export interface ReportsApi {
 export interface ExportApi {
   preview(request: ExportRequest): Promise<ExportPreview>;
   save(request: ExportRequest): Promise<ExportSaved | null>;
+}
+
+export interface ImportApi {
+  pick(): Promise<ImportPreview | null>;
+  preview(order: DateOrder): Promise<ImportPreview>;
+  commit(order: DateOrder | null): Promise<ImportDone>;
+  cancel(): Promise<void>;
+}
+
+export interface BackupApi {
+  save(): Promise<ExportSaved | null>;
+  pickRestore(): Promise<RestorePreview | null>;
+  confirmRestore(): Promise<RestoreDone>;
+  cancelRestore(): Promise<void>;
 }
 
 export interface CalendarApi {
