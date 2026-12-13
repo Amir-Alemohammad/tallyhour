@@ -1,7 +1,7 @@
 # Tallyhour — design
 
 Date: 2026-12-13
-Status: draft, waiting for approval (builder check done; owner answered its questions on pay history, filters and long periods)
+Status: approved by the owner on 2026-12-13
 Visual source of truth: the clickable mockup at https://claude.ai/artifact/7MPeU3X37mC7BJ6smwYmX2 (a copy is kept in `docs/mockup/app.dc.html` and `docs/mockup/tray.dc.html`).
 
 ## 1. Intent
