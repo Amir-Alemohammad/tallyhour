@@ -17,6 +17,8 @@ export class IdleStore {
   private answering = false;
   /** Counts answers sent and returned, so a read of the pending prompt that overlapped one is dropped. */
   private answerMarks = 0;
+  /** Counts prompts shown, so a read begun before a newer prompt arrived cannot close it. */
+  private shown = 0;
 
   readonly prompt: Readable<IdlePromptView | null> = derived(
     this.state,
@@ -34,16 +36,20 @@ export class IdleStore {
   /**
    * Matches the dialog to the backend's pending prompt: shows it, replaces a dialog that shows
    * another one, or closes a dialog whose prompt is gone. A preview, a failed read, or a read
-   * that overlapped an answer changes nothing.
+   * that overlapped an answer or a newer prompt changes nothing.
    */
   async load(): Promise<void> {
     const mark = this.answerMarks;
+    const shown = this.shown;
     const read = await this.errors.run(async () => ({ pending: await this.api.pending() }));
-    if (read === null || this.answering || mark !== this.answerMarks) return;
+    if (read === null || this.answering || mark !== this.answerMarks || shown !== this.shown) {
+      return;
+    }
     this.match(read.pending);
   }
 
   show(prompt: IdlePromptView): void {
+    this.shown += 1;
     this.open({ prompt, preview: false });
   }
 

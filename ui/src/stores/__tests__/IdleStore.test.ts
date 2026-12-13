@@ -127,6 +127,16 @@ describe("IdleStore", () => {
     expect(get(store.prompt)?.prompt_id).toBe(1);
   });
 
+  it("a load begun before a newer prompt was shown does not close it", async () => {
+    let readPending: (value: null) => void = () => {};
+    api.pending.mockReturnValueOnce(new Promise((done) => (readPending = done)));
+    const before = store.load();
+    store.show(FakeIdleApi.prompt({ prompt_id: 2 }));
+    readPending(null);
+    await before;
+    expect(get(store.prompt)?.prompt_id).toBe(2);
+  });
+
   it("a load that overlaps an answer does not reopen the answered prompt", async () => {
     const prompt = FakeIdleApi.prompt();
     store.show(prompt);
