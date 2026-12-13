@@ -1,6 +1,6 @@
 import { writable, type Readable } from "svelte/store";
 import { MESSAGES } from "../constants/messages";
-import { ErrorReporter } from "../services/ErrorReporter";
+import { ErrorReporter } from "./ErrorReporter";
 import type { CatalogApi } from "../types/api";
 import type { ProjectView } from "../types/generated/ProjectView";
 import type { TagView } from "../types/generated/TagView";

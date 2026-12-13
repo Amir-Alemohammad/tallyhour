@@ -1,8 +1,8 @@
-import { get, writable, type Readable } from "svelte/store";
+import { get, writable, type Readable, type Writable } from "svelte/store";
 import { MESSAGES } from "../constants/messages";
 import { DEFAULT_FROM, DEFAULT_TO, EMPTY_DRAFT, RECENT_DAYS_STEP } from "../constants/tracker";
 import { DateText } from "../services/DateText";
-import { ErrorReporter } from "../services/ErrorReporter";
+import { EntryForm } from "../services/EntryForm";
 import { TimeText } from "../services/TimeText";
 import type { TrackerApi } from "../types/api";
 import type { EntryFields } from "../types/generated/EntryFields";
@@ -11,13 +11,14 @@ import type { ProjectView } from "../types/generated/ProjectView";
 import type { RecentEntries } from "../types/generated/RecentEntries";
 import type { SpanInput } from "../types/generated/SpanInput";
 import type { EntryMode } from "../types/tracker";
+import { ErrorReporter } from "./ErrorReporter";
 import type { ToastStore } from "./ToastStore";
 
 export class TrackerStore {
   private readonly runningEntry = writable<EntryView | null>(null);
   private readonly draftFields = writable<EntryFields>({ ...EMPTY_DRAFT });
   private readonly entryMode = writable<EntryMode>("timer");
-  private readonly manualSpan: ReturnType<typeof writable<SpanInput>>;
+  private readonly manualSpan: Writable<SpanInput>;
   private readonly recentEntries = writable<RecentEntries | null>(null);
   private readonly week = writable(0);
   private readonly editedEntry = writable<EntryView | null>(null);
@@ -47,7 +48,7 @@ export class TrackerStore {
     await this.errors.run(async () => {
       const running = await this.api.getRunning();
       this.runningEntry.set(running);
-      if (running) this.draftFields.set(TrackerStore.fieldsOf(running));
+      if (running) this.draftFields.set(EntryForm.fieldsOf(running));
       await this.fetchRecent();
     });
   }
@@ -82,7 +83,7 @@ export class TrackerStore {
   // Timer actions
 
   async start(): Promise<void> {
-    if (this.busy) return;
+    if (this.busy || get(this.runningEntry) !== null) return;
     this.busy = true;
     try {
       const started = await this.errors.run(() => this.api.startTimer(get(this.draftFields)));
@@ -113,7 +114,7 @@ export class TrackerStore {
   async continueEntry(entry: EntryView): Promise<void> {
     await this.errors.run(async () => {
       this.runningEntry.set(await this.api.continueEntry(entry.id));
-      this.draftFields.set(TrackerStore.fieldsOf(entry));
+      this.draftFields.set(EntryForm.fieldsOf(entry));
       this.entryMode.set("timer");
       this.toasts.show(MESSAGES.timerStarted);
       await this.refresh();
@@ -147,6 +148,7 @@ export class TrackerStore {
   // Recent list and editing
 
   async showMore(): Promise<void> {
+    if (get(this.recentEntries)?.has_more === false) return;
     this.dayCount += RECENT_DAYS_STEP;
     await this.refresh();
   }
@@ -197,7 +199,7 @@ export class TrackerStore {
   private async restore(deleted: EntryView): Promise<void> {
     await this.errors.run(async () => {
       const end = deleted.end_utc_ms ?? deleted.start_utc_ms;
-      await this.api.restoreEntry(TrackerStore.fieldsOf(deleted), deleted.start_utc_ms, end);
+      await this.api.restoreEntry(EntryForm.fieldsOf(deleted), deleted.start_utc_ms, end);
       await this.refresh();
     });
   }
@@ -216,16 +218,8 @@ export class TrackerStore {
       this.api.listRecent(this.dayCount),
       this.api.weekTotal(),
     ]);
+    this.dayCount = recent.day_count;
     this.recentEntries.set(recent);
     this.week.set(week.minutes);
-  }
-
-  private static fieldsOf(view: EntryView): EntryFields {
-    return {
-      description: view.description,
-      project_id: view.project_id,
-      tag_ids: [...view.tag_ids],
-      billable: view.billable,
-    };
   }
 }

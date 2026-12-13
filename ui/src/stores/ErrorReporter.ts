@@ -1,5 +1,5 @@
-import type { ToastStore } from "../stores/ToastStore";
-import { TauriBridge } from "./TauriBridge";
+import { TauriBridge } from "../services/TauriBridge";
+import type { ToastStore } from "./ToastStore";
 
 /** Runs an API action and shows the server's message as a toast when it fails. */
 export class ErrorReporter {

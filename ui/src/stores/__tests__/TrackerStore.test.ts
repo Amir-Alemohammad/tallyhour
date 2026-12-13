@@ -172,6 +172,11 @@ describe("TrackerStore", () => {
   });
 
   it("show more asks for 28 days", async () => {
+    api.listRecent.mockImplementation(async (days) => ({
+      days: [],
+      day_count: days,
+      has_more: true,
+    }));
     await store.load();
     await store.showMore();
     expect(api.listRecent).toHaveBeenLastCalledWith(28);
@@ -190,5 +195,30 @@ describe("TrackerStore", () => {
     });
     await store.saveEdit(4, FIELDS, SPAN, true);
     expect(get(toasts.current)?.text).toBe("that time does not exist on this date");
+  });
+
+  it("a second start after the first resolved does nothing", async () => {
+    await store.start();
+    await store.start();
+    expect(api.startTimer).toHaveBeenCalledOnce();
+  });
+
+  it("show more does nothing when the server has no more days", async () => {
+    await store.load();
+    await store.showMore();
+    expect(api.listRecent).toHaveBeenCalledTimes(1);
+  });
+
+  it("show more adopts the server's clamped day count", async () => {
+    api.listRecent.mockImplementation(async (days) => ({
+      days: [],
+      day_count: Math.min(days, 20),
+      has_more: true,
+    }));
+    await store.load();
+    await store.showMore();
+    await store.showMore();
+    expect(api.listRecent).toHaveBeenLastCalledWith(34);
+    expect(api.listRecent).toHaveBeenNthCalledWith(2, 28);
   });
 });
