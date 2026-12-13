@@ -103,6 +103,12 @@ describe("EntryForm", () => {
         .billable,
     ).toBe(true);
   });
+
+  it("forSlot keeps billable false when there is no project", () => {
+    const draft = { description: "", project_id: null, tag_ids: [], billable: false };
+    const form = EntryForm.forSlot("2026-12-08", { from: "09:00", to: "10:00" }, draft, []);
+    expect(form).toMatchObject({ projectId: null, billable: false });
+  });
 });
 
 const projects: ProjectView[] = [

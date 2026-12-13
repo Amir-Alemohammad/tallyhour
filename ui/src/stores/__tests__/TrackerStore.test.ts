@@ -269,6 +269,14 @@ describe("TrackerStore", () => {
     expect(get(store.adding)).toBeNull();
   });
 
+  it("a failed add-save keeps the add dialog open and fires no onchange", async () => {
+    store.openAdd(FORM);
+    api.createEntry.mockRejectedValue({ code: "database", message: "database error: locked" });
+    await store.saveEdit(null, EntryForm.fields(FORM), EntryForm.span(FORM), true);
+    expect(get(store.adding)).toEqual(FORM);
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
   it("fires onchange after start", async () => {
     await store.start();
     expect(onchange).toHaveBeenCalledTimes(1);
@@ -298,6 +306,14 @@ describe("TrackerStore", () => {
     expect(onchange).toHaveBeenCalledTimes(1);
     await store.setDescription("typing");
     expect(onchange).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not fire onchange when stop fails", async () => {
+    api.getRunning.mockResolvedValue(view({ end_utc_ms: null }));
+    await store.load();
+    api.stopTimer.mockRejectedValue({ code: "database", message: "database error: locked" });
+    await store.stop();
+    expect(onchange).not.toHaveBeenCalled();
   });
 
   it("does not fire onchange when a timer action fails", async () => {
