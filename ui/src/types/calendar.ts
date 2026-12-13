@@ -4,3 +4,8 @@ export interface CalendarCell {
   date: Date | null;
   weekend: boolean;
 }
+
+export interface YearMonthParts {
+  year: number;
+  month0: number;
+}

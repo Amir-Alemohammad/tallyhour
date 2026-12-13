@@ -17,6 +17,11 @@ describe("Kpi and ProgressBar", () => {
     expect(getByRole("progressbar").querySelector("i")).toHaveStyle({ width: "50%" });
   });
 
+  it("ProgressBar color wins over tone", () => {
+    const { getByRole } = render(ProgressBar, { value: 0.5, tone: "ok", color: "#4C8DFF" });
+    expect(getByRole("progressbar").querySelector("i")).toHaveStyle({ background: "#4C8DFF" });
+  });
+
   it("Kpi shows label, value, unit and children", () => {
     const { getByText } = render(Kpi, {
       label: "Worked",
