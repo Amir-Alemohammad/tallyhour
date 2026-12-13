@@ -1,4 +1,5 @@
 import type { COMMANDS } from "../constants/commands";
+import type { CalendarWeekView } from "./generated/CalendarWeekView";
 import type { EntryFields } from "./generated/EntryFields";
 import type { EntryView } from "./generated/EntryView";
 import type { ExportPreview } from "./generated/ExportPreview";
@@ -87,4 +88,8 @@ export interface ReportsApi {
 export interface ExportApi {
   preview(request: ExportRequest): Promise<ExportPreview>;
   save(request: ExportRequest): Promise<ExportSaved | null>;
+}
+
+export interface CalendarApi {
+  week(offset: number): Promise<CalendarWeekView>;
 }

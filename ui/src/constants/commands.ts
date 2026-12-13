@@ -11,6 +11,7 @@ export const COMMANDS = {
   restoreEntry: "restore_entry",
   listRecent: "list_recent",
   weekTotal: "week_total",
+  calendarWeek: "calendar_week",
   listProjects: "list_projects",
   listTags: "list_tags",
   createProject: "create_project",
