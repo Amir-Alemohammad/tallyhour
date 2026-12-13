@@ -7,13 +7,13 @@ It runs on **Ubuntu (GNOME)** and **macOS**. It keeps all data in a local SQLite
 ![Tallyhour Reports screen in the dark theme](docs/images/preview-reports-dark.png)
 
 <details>
-<summary>Time tracker screen</summary>
+<summary>Time tracker and Calendar screens</summary>
 
 ![Tallyhour Time tracker screen in the dark theme](docs/images/preview-tracker-dark.png)
 
-</details>
+![Tallyhour Calendar screen in the dark theme](docs/images/preview-calendar-dark.png)
 
-> **Status: in development.** The screenshots come from the design mockup. The Rust core is built and tested: required hours, salary calculation, reports and the SQLite store. The desktop app is next. See the [roadmap](#roadmap).
+</details>
 
 ## Features
 
@@ -33,8 +33,51 @@ It runs on **Ubuntu (GNOME)** and **macOS**. It keeps all data in a local SQLite
   - A chart of hours per day against the daily target.
 - **Exports.** A salary statement or report as PDF, Excel, CSV or JSON, ready to send to your manager.
 - **Top bar timer.** The running timer appears in the GNOME top bar or the macOS menu bar, with a small menu to stop it.
+- **Idle prompt and reminders.** When you come back after being away with a timer running, Tallyhour asks what to do with the idle time. A weekday reminder to start the timer, and a warning when a timer has run for too many hours.
 - **Clockify import.** Bring in your existing data from a Clockify CSV export.
+- **Backup and restore (JSON).**
 - **Dark and light themes.**
+
+## Install
+
+Download the package for your system from the [latest release](../../releases/latest).
+
+### Ubuntu 24.04 and later
+
+```bash
+sudo apt install ./Tallyhour_<version>_amd64.deb
+```
+
+apt installs the tray library too.
+
+Or use the AppImage:
+
+```bash
+chmod +x Tallyhour_<version>_amd64.AppImage
+./Tallyhour_<version>_amd64.AppImage
+```
+
+### macOS 13 and later
+
+Pick `aarch64` for Apple Silicon or `x64` for Intel. Open the `.dmg` and drag Tallyhour to Applications.
+
+> Tallyhour is not signed by Apple, so macOS blocks it the first time. Open **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to the Tallyhour message, then confirm. On macOS 13 and 14 you can instead Control-click Tallyhour in Applications and choose **Open**. If macOS says the app "is damaged", run `xattr -dr com.apple.quarantine /Applications/Tallyhour.app` in Terminal and open it again.
+
+### Uninstall
+
+Run `sudo apt remove tallyhour`, or delete the AppImage or the app. Uninstalling leaves your data in place.
+
+## The top bar on GNOME
+
+> On Ubuntu the running timer appears in the top bar through the AppIndicator extension ("Ubuntu AppIndicators"), which Ubuntu turns on by default. On other GNOME desktops, install and enable the "AppIndicator and KStatusNotifierItem Support" extension. Without it there is no top-bar icon: closing the window still keeps the timer running, and opening Tallyhour again brings the window back.
+
+## Getting started
+
+1. Open **Settings → Pay** and set your salary or hourly rate, the currency, and the required hours.
+2. Add your **Projects**.
+3. Start the timer, or add time in the tracker or the calendar.
+4. At the end of the month, open **Reports → This month**.
+5. Click **Export → PDF**.
 
 ## How the salary is calculated
 
@@ -45,46 +88,73 @@ It runs on **Ubuntu (GNOME)** and **macOS**. It keeps all data in a local SQLite
 
 Every amount is calculated with exact fractions and rounded once, so the statement never loses a cent to rounding.
 
-## Tech stack
+## Your data and privacy
 
-- [Tauri 2](https://tauri.app) desktop shell.
-- Rust core: SQLite through `rusqlite`, plus the pay, report and export logic.
-- Svelte and TypeScript user interface.
+Tallyhour keeps everything in one SQLite file:
+
+- Linux: `~/.local/share/tallyhour/tallyhour.db`
+- macOS: `~/Library/Application Support/tallyhour/tallyhour.db`
+
+**Settings → Data** has backup (JSON), restore (with a safety copy written next to the database first), and Clockify import.
+
+> Tallyhour has no account, no server, no telemetry and no updater. It makes no network calls. Your hours and pay settings never leave your computer unless you export or back them up yourself.
+
+## Building from source
+
+Prerequisites:
+
+- Rust through [rustup](https://rustup.rs). The version is pinned in `rust-toolchain.toml`.
+- Node 23.6 or later.
+- pnpm 11 (`corepack enable`).
+
+On Ubuntu, install the system libraries:
+
+```bash
+sudo apt install libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev build-essential
+```
+
+Then:
+
+```bash
+pnpm install
+pnpm tauri dev
+pnpm tauri build --bundles deb   # or --bundles dmg on macOS
+```
+
+Run tests one file at a time:
+
+```bash
+cargo test -p tallyhour-core --test pay -- --test-threads=1
+npx vitest run --config ui/vite.config.ts <file> --no-file-parallelism
+```
+
+Lint with `pnpm lint` and `pnpm lint:rust`. Check the release configuration with `pnpm check:bundle` and `pnpm check:version`.
+
+## Project layout
+
+Tallyhour is a [Tauri 2](https://tauri.app) app: a Rust core with SQLite (through `rusqlite`), and a Svelte and TypeScript interface.
 
 ```
 crates/
   tallyhour-core/    pure domain logic: required hours, pay, periods, reports
-  tallyhour-store/   SQLite persistence: projects, tags, entries, timer, settings
-docs/
-  superpowers/specs/ design document
-  superpowers/plans/ implementation plans
-  mockup/            clickable UI mockup sources
+  tallyhour-store/   SQLite persistence, backup and restore
+  tallyhour-export/  PDF, Excel, CSV and JSON exports
+src-tauri/           the app shell, commands and tray
+ui/                  the Svelte interface
+scripts/             release checks
+docs/                design document, plans and images
 ```
-
-## Building from source
-
-You need the Rust toolchain. The version is pinned in `rust-toolchain.toml`.
-
-```bash
-cargo build
-cargo test -p tallyhour-core --test pay -- --test-threads=1
-```
-
-## Roadmap
-
-1. ✅ Core logic and SQLite store
-2. App shell, design system and the Time tracker screen
-3. Projects, Tags and Settings
-4. Reports screen
-5. Exports (PDF, Excel, CSV, JSON)
-6. Calendar screen
-7. Top bar and tray, idle detection and reminders
-8. Clockify import, backup and restore
-9. Release builds (`.deb`, `.AppImage`, `.dmg`)
 
 ## Credits
 
-PDF exports embed Noto Sans (SIL Open Font License 1.1), see crates/tallyhour-export/assets/fonts/OFL.txt.
+- PDF exports embed Noto Sans.
+- The interface uses Inter, JetBrains Mono and Space Grotesk.
+- All four are under the SIL Open Font License 1.1. Their license texts ship in every package under `licenses/`, and the source copies are in `crates/tallyhour-export/assets/fonts/OFL.txt` and the `@fontsource` packages.
+- The file names under `licenses/` come from `bundle.resources` in `src-tauri/tauri.conf.json`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
