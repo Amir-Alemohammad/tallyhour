@@ -24,11 +24,7 @@ impl DetailMapper {
             rows: rows
                 .iter()
                 .take(limit)
-                .filter_map(|row| {
-                    entries
-                        .get(&row.entry_id)
-                        .map(|e| Self::row(row, e, mapper))
-                })
+                .filter_map(|row| Self::row(row, entries, mapper))
                 .collect(),
             total_count: rows.len() as u32,
             count_label: DisplayText::entries(rows.len()),
@@ -37,10 +33,17 @@ impl DetailMapper {
     }
 
     /// Description and tags come from the entry view, so they read as in the edit dialog.
-    fn row(row: &ReportRow, entry: &TimeEntry, mapper: &EntryViewMapper) -> DetailRowView {
-        let view = mapper.map(entry);
+    fn row(
+        row: &ReportRow,
+        entries: &HashMap<EntryId, &TimeEntry>,
+        mapper: &EntryViewMapper,
+    ) -> Option<DetailRowView> {
+        // Rows are built from the same entries, so each one is found.
+        let entry = entries.get(&row.entry_id);
+        debug_assert!(entry.is_some(), "a report row without its entry");
+        let view = mapper.map(entry?);
         let muted = view.description.is_empty();
-        DetailRowView {
+        Some(DetailRowView {
             date: DateLabels::day(row.date),
             description: if muted {
                 NO_DESCRIPTION.to_string()
@@ -51,6 +54,6 @@ impl DetailMapper {
             tags: view.tag_names.join(TAG_SEPARATOR),
             duration: DurationFormat::hm(row.minutes),
             entry: view,
-        }
+        })
     }
 }

@@ -4,10 +4,20 @@ use std::path::{Path, PathBuf};
 
 use chrono::{Datelike, NaiveDate};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use tallyhour_core::types::entry::TimeEntry;
+use tallyhour_core::types::entry::{EntryDraft, TimeEntry};
 use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
 use tallyhour_core::types::project::Project;
+use tallyhour_core::types::report::GroupBy;
 use tallyhour_core::types::tag::Tag;
+use tallyhour_core::types::Settings;
+use tallyhour_core::zone::FixedOffsetZone;
+use tallyhour_lib::services::ReportService;
+use tallyhour_lib::types::{BillableChoice, ReportFilterInput, ReportQuery};
+use tallyhour_store::database::Database;
+use tallyhour_store::repos::entries::EntryRepo;
+use tallyhour_store::repos::projects::ProjectRepo;
+use tallyhour_store::repos::settings::SettingsRepo;
+use tallyhour_store::repos::tags::TagRepo;
 
 static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
 
@@ -293,44 +303,95 @@ pub fn column(label: &str) -> tallyhour_core::types::report::WeekColumn {
 }
 
 /// A report request over `start`..`end` (`YYYY-MM-DD`): no filter, grouped by project, 50 detail rows.
-pub fn query(start: &str, end: &str) -> tallyhour_lib::types::ReportQuery {
-    tallyhour_lib::types::ReportQuery {
+pub fn query(start: &str, end: &str) -> ReportQuery {
+    ReportQuery {
         period: period_input(start, end),
-        filter: tallyhour_lib::types::ReportFilterInput {
+        filter: ReportFilterInput {
             project_id: None,
             tag_id: None,
-            billable: tallyhour_lib::types::BillableChoice::Any,
+            billable: BillableChoice::Any,
         },
-        group_by: tallyhour_core::types::report::GroupBy::Project,
+        group_by: GroupBy::Project,
         detail_limit: 50,
     }
 }
 
-pub fn only_project(id: i64) -> tallyhour_lib::types::ReportFilterInput {
-    tallyhour_lib::types::ReportFilterInput {
-        project_id: Some(id),
-        tag_id: None,
-        billable: tallyhour_lib::types::BillableChoice::Any,
+pub fn filter_input(
+    project_id: Option<i64>,
+    tag_id: Option<i64>,
+    billable: BillableChoice,
+) -> ReportFilterInput {
+    ReportFilterInput {
+        project_id,
+        tag_id,
+        billable,
     }
 }
 
-/// Stores a billable finished entry of `minutes` starting at `start_ms`.
-pub fn finished_entry(
-    db: &tallyhour_store::database::Database,
-    description: &str,
-    project: Option<i64>,
-    tag_ids: &[i64],
-    start_ms: i64,
-    minutes: i64,
-) {
-    tallyhour_store::repos::entries::EntryRepo::new(db)
-        .create(&tallyhour_core::types::entry::EntryDraft {
-            description: description.to_string(),
-            project_id: project.map(ProjectId),
-            billable: true,
-            tag_ids: tag_ids.iter().copied().map(TagId).collect(),
-            start_utc_ms: start_ms,
-            end_utc_ms: Some(start_ms + minutes * 60_000),
-        })
-        .unwrap();
+pub fn only_project(id: i64) -> ReportFilterInput {
+    ReportFilterInput {
+        project_id: Some(id),
+        tag_id: None,
+        billable: BillableChoice::Any,
+    }
+}
+
+/// A migrated database with saved settings, read in UTC+3:30.
+pub struct ReportStore {
+    pub db: Database,
+    pub zone: FixedOffsetZone,
+}
+
+impl ReportStore {
+    pub fn new(settings: &Settings) -> ReportStore {
+        let db = migrated();
+        SettingsRepo::new(&db).save(settings).unwrap();
+        ReportStore {
+            db,
+            zone: FixedOffsetZone::new(210),
+        }
+    }
+
+    pub fn service(&self) -> ReportService<'_> {
+        ReportService::new(&self.db, &self.zone)
+    }
+
+    pub fn project(&self, name: &str) -> i64 {
+        ProjectRepo::new(&self.db)
+            .create(name, "#4C8DFF", true, None)
+            .unwrap()
+            .id
+            .0
+    }
+
+    pub fn archive(&self, project: i64) {
+        ProjectRepo::new(&self.db)
+            .set_archived(ProjectId(project), true)
+            .unwrap();
+    }
+
+    pub fn tag(&self, name: &str) -> i64 {
+        TagRepo::new(&self.db).create(name).unwrap().id.0
+    }
+
+    /// Stores a billable finished entry of `minutes` starting at `start_ms`.
+    pub fn entry(
+        &self,
+        description: &str,
+        project: Option<i64>,
+        tag_ids: &[i64],
+        start_ms: i64,
+        minutes: i64,
+    ) {
+        EntryRepo::new(&self.db)
+            .create(&EntryDraft {
+                description: description.to_string(),
+                project_id: project.map(ProjectId),
+                billable: true,
+                tag_ids: tag_ids.iter().copied().map(TagId).collect(),
+                start_utc_ms: start_ms,
+                end_utc_ms: Some(start_ms + minutes * 60_000),
+            })
+            .unwrap();
+    }
 }

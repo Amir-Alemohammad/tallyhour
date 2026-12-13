@@ -1,44 +1,19 @@
 mod support;
 
-use support::{finished_entry, migrated, monthly, only_project, query, utc};
+use support::{filter_input, monthly, only_project, query, utc, ReportStore};
+use tallyhour_core::types::ids::{ProjectId, TagId};
+use tallyhour_core::types::report::{BillableFilter, ProjectFilter, TagFilter};
 use tallyhour_core::types::{Rounding, Settings};
-use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_lib::errors::AppError;
-use tallyhour_lib::services::ReportService;
-use tallyhour_lib::types::ReportQuery;
-use tallyhour_store::database::Database;
-use tallyhour_store::repos::projects::ProjectRepo;
-use tallyhour_store::repos::settings::SettingsRepo;
-use tallyhour_store::repos::tags::TagRepo;
-
-fn zone() -> FixedOffsetZone {
-    FixedOffsetZone::new(210)
-}
-
-fn database(settings: &Settings) -> Database {
-    let db = migrated();
-    SettingsRepo::new(&db).save(settings).unwrap();
-    db
-}
-
-fn project(db: &Database, name: &str) -> i64 {
-    ProjectRepo::new(db)
-        .create(name, "#4C8DFF", true, None)
-        .unwrap()
-        .id
-        .0
-}
-
-fn tag(db: &Database, name: &str) -> i64 {
-    TagRepo::new(db).create(name).unwrap().id.0
-}
+use tallyhour_lib::services::ReportQueryParser;
+use tallyhour_lib::types::{BillableChoice, ReportQuery};
 
 #[test]
 fn november_matches_the_spec_example() {
-    let db = database(&monthly());
-    finished_entry(&db, "work", None, &[], utc(2026, 11, 2, 8, 0), 9045);
-    let zone = zone();
-    let v = ReportService::new(&db, &zone)
+    let store = ReportStore::new(&monthly());
+    store.entry("work", None, &[], utc(2026, 11, 2, 8, 0), 9045);
+    let v = store
+        .service()
         .report(&query("2026-11-01", "2026-11-30"))
         .unwrap();
     assert_eq!(
@@ -62,16 +37,15 @@ fn november_matches_the_spec_example() {
 
 #[test]
 fn filters_recalculate_worked_against_full_required() {
-    let db = database(&monthly());
-    let platform = project(&db, "Platform API");
-    finished_entry(&db, "a", Some(platform), &[], utc(2026, 11, 2, 8, 0), 120);
-    finished_entry(&db, "b", None, &[], utc(2026, 11, 3, 8, 0), 60);
-    let zone = zone();
+    let store = ReportStore::new(&monthly());
+    let platform = store.project("Platform API");
+    store.entry("a", Some(platform), &[], utc(2026, 11, 2, 8, 0), 120);
+    store.entry("b", None, &[], utc(2026, 11, 3, 8, 0), 60);
     let request = ReportQuery {
         filter: only_project(platform),
         ..query("2026-11-01", "2026-11-30")
     };
-    let v = ReportService::new(&db, &zone).report(&request).unwrap();
+    let v = store.service().report(&request).unwrap();
     assert_eq!(
         (v.kpis.worked.hours.as_str(), v.kpis.required.hours.as_str()),
         ("2", "145")
@@ -82,23 +56,21 @@ fn filters_recalculate_worked_against_full_required() {
 
 #[test]
 fn detail_pages_newest_first_with_rounded_durations() {
-    let db = database(&Settings {
+    let store = ReportStore::new(&Settings {
         rounding: Rounding::Min15,
         ..monthly()
     });
-    let (team, backend) = (tag(&db, "team"), tag(&db, "backend"));
-    finished_entry(
-        &db,
+    let (team, backend) = (store.tag("team"), store.tag("backend"));
+    store.entry(
         "deploy",
         None,
         &[team, backend],
         utc(2026, 11, 2, 8, 0),
         473,
     );
-    finished_entry(&db, "review", None, &[], utc(2026, 11, 3, 8, 0), 60);
-    finished_entry(&db, "", None, &[], utc(2026, 11, 4, 8, 0), 60);
-    let zone = zone();
-    let service = ReportService::new(&db, &zone);
+    store.entry("review", None, &[], utc(2026, 11, 3, 8, 0), 60);
+    store.entry("", None, &[], utc(2026, 11, 4, 8, 0), 60);
+    let service = store.service();
     let v = service
         .report(&ReportQuery {
             detail_limit: 2,
@@ -139,11 +111,11 @@ fn detail_pages_newest_first_with_rounded_durations() {
 
 #[test]
 fn a_limit_of_zero_still_shows_one_row() {
-    let db = database(&monthly());
-    finished_entry(&db, "a", None, &[], utc(2026, 11, 2, 8, 0), 60);
-    finished_entry(&db, "b", None, &[], utc(2026, 11, 3, 8, 0), 60);
-    let zone = zone();
-    let v = ReportService::new(&db, &zone)
+    let store = ReportStore::new(&monthly());
+    store.entry("a", None, &[], utc(2026, 11, 2, 8, 0), 60);
+    store.entry("b", None, &[], utc(2026, 11, 3, 8, 0), 60);
+    let v = store
+        .service()
         .report(&ReportQuery {
             detail_limit: 0,
             ..query("2026-11-01", "2026-11-30")
@@ -154,26 +126,16 @@ fn a_limit_of_zero_still_shows_one_row() {
 
 #[test]
 fn options_show_period_hours_and_keep_the_active_filter() {
-    let db = database(&monthly());
-    project(&db, "Idle");
-    let old = project(&db, "Old");
-    let platform = project(&db, "Platform API");
-    let backend = tag(&db, "backend");
-    tag(&db, "team");
-    finished_entry(&db, "o", Some(old), &[], utc(2026, 10, 5, 8, 0), 60);
-    ProjectRepo::new(&db)
-        .set_archived(tallyhour_core::types::ids::ProjectId(old), true)
-        .unwrap();
-    finished_entry(
-        &db,
-        "p",
-        Some(platform),
-        &[backend],
-        utc(2026, 11, 2, 8, 0),
-        120,
-    );
-    let zone = zone();
-    let service = ReportService::new(&db, &zone);
+    let store = ReportStore::new(&monthly());
+    store.project("Idle");
+    let old = store.project("Old");
+    let platform = store.project("Platform API");
+    let backend = store.tag("backend");
+    store.tag("team");
+    store.entry("o", Some(old), &[], utc(2026, 10, 5, 8, 0), 60);
+    store.archive(old);
+    store.entry("p", Some(platform), &[backend], utc(2026, 11, 2, 8, 0), 120);
+    let service = store.service();
     let v = service.report(&query("2026-11-01", "2026-11-30")).unwrap();
     let names: Vec<(&str, &str)> = v
         .options
@@ -202,11 +164,11 @@ fn options_show_period_hours_and_keep_the_active_filter() {
 
 #[test]
 fn local_dates_decide_the_period() {
-    let db = database(&monthly());
-    finished_entry(&db, "in", None, &[], utc(2026, 10, 31, 21, 0), 60);
-    finished_entry(&db, "out", None, &[], utc(2026, 11, 30, 21, 0), 60);
-    let zone = zone();
-    let v = ReportService::new(&db, &zone)
+    let store = ReportStore::new(&monthly());
+    store.entry("in", None, &[], utc(2026, 10, 31, 21, 0), 60);
+    store.entry("out", None, &[], utc(2026, 11, 30, 21, 0), 60);
+    let v = store
+        .service()
         .report(&query("2026-11-01", "2026-11-30"))
         .unwrap();
     assert_eq!((v.entry_count, v.total_hours.as_str()), (1, "1:00"));
@@ -215,9 +177,9 @@ fn local_dates_decide_the_period() {
 
 #[test]
 fn a_year_is_monthly_in_the_chart_and_weekly_by_week() {
-    let db = database(&monthly());
-    let zone = zone();
-    let v = ReportService::new(&db, &zone)
+    let store = ReportStore::new(&monthly());
+    let v = store
+        .service()
         .report(&query("2026-01-01", "2026-12-31"))
         .unwrap();
     assert_eq!(
@@ -232,12 +194,25 @@ fn a_year_is_monthly_in_the_chart_and_weekly_by_week() {
 
 #[test]
 fn a_bad_period_is_invalid_input() {
-    let db = database(&monthly());
-    let zone = zone();
+    let store = ReportStore::new(&monthly());
     assert_eq!(
-        ReportService::new(&db, &zone)
+        store
+            .service()
             .report(&query("2026-11-30", "2026-11-01"))
             .unwrap_err(),
         AppError::InvalidInput("Pick a valid period".into())
     );
+}
+
+#[test]
+fn filter_input_maps_project_tag_and_billable_choices() {
+    let yes = ReportQueryParser::filter(&filter_input(Some(7), Some(9), BillableChoice::Yes));
+    assert_eq!(yes.project, ProjectFilter::Only(ProjectId(7)));
+    assert_eq!(yes.tag, TagFilter::Only(TagId(9)));
+    assert_eq!(yes.billable, BillableFilter::Yes);
+    let no = ReportQueryParser::filter(&filter_input(None, None, BillableChoice::No));
+    assert_eq!((no.project, no.tag), (ProjectFilter::Any, TagFilter::Any));
+    assert_eq!(no.billable, BillableFilter::No);
+    let any = ReportQueryParser::filter(&filter_input(None, None, BillableChoice::Any));
+    assert_eq!(any.billable, BillableFilter::Any);
 }
