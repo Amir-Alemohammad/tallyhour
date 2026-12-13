@@ -13,7 +13,9 @@ use tallyhour_core::types::Settings;
 use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_export::types::{ExportFormat, ExportOptions, ReportKind};
 use tallyhour_lib::services::{ExportService, ReportService};
+use tallyhour_lib::types::BlockSpan;
 use tallyhour_lib::types::{BillableChoice, ExportRequest, ReportFilterInput, ReportQuery};
+use tallyhour_lib::views::CalendarWindow;
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
 use tallyhour_store::repos::projects::ProjectRepo;
@@ -430,5 +432,41 @@ pub fn export_request(
             entries: false,
             signature: true,
         },
+    }
+}
+
+/// Fixtures for the calendar layout tests.
+pub struct CalendarSupport;
+
+impl CalendarSupport {
+    /// A local wall-clock time on `date`.
+    pub fn at(date: NaiveDate, h: u32, m: u32) -> chrono::NaiveDateTime {
+        date.and_hms_opt(h, m, 0).unwrap()
+    }
+
+    /// The span of an entry on December 8, 2026 from `start` to `end`, each
+    /// `(day-of-December, hour, minute)`.
+    pub fn span(start: (u32, u32, u32), end: (u32, u32, u32)) -> BlockSpan {
+        CalendarWindow::span(
+            d(2026, 12, 8),
+            Self::at(d(2026, 12, start.0), start.1, start.2),
+            Self::at(d(2026, 12, end.0), end.1, end.2),
+        )
+    }
+
+    pub fn block_span(
+        top: i64,
+        height: i64,
+        visible: i64,
+        cut_top: bool,
+        cut_bottom: bool,
+    ) -> BlockSpan {
+        BlockSpan {
+            top,
+            height,
+            visible,
+            cut_top,
+            cut_bottom,
+        }
     }
 }

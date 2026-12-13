@@ -82,3 +82,12 @@ pub const EXPORT_EXISTS_SUFFIX: &str = " already exists";
 pub const PREVIEW_ENTRY_ROWS: usize = 14;
 pub const PREVIEW_MORE_PREFIX: &str = "… and ";
 pub const PREVIEW_MORE_SUFFIX: &str = " more entries";
+
+// Calendar
+pub const CALENDAR_FIRST_HOUR: i64 = 7;
+pub const CALENDAR_END_HOUR: i64 = 20;
+pub const CALENDAR_MIN_BLOCK_MINUTES: i64 = 30;
+pub const CALENDAR_TIME_SEPARATOR: &str = "–";
+pub const CALENDAR_RUNNING_PREFIX: &str = "running · ";
+pub const CALENDAR_RUNNING_END: &str = "now";
+pub const MAX_WEEK_OFFSET: i32 = 10_000;

@@ -5,6 +5,7 @@ pub const NO_DESCRIPTION_LABEL: &str = "(no description)";
 pub const DEFAULT_REQUIRED_HOURS: u32 = 145;
 pub const CHART_DAILY_MAX_DAYS: i64 = 62;
 pub const MINUTES_PER_HOUR: i64 = 60;
+pub const MINUTES_PER_DAY: i64 = 24 * MINUTES_PER_HOUR;
 pub const THOUSANDS_GROUP: usize = 3;
 pub const DEFAULT_IDLE_MINUTES: u32 = 10;
 pub const DEFAULT_REMINDER_HOUR: u32 = 9;

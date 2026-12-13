@@ -1,6 +1,8 @@
 //! Data types exchanged with the UI (exported to TypeScript).
 
 mod app_error_payload;
+mod block_span;
+mod calendar_week_view;
 mod chart_view;
 mod day_group_view;
 mod detail_page;
@@ -38,6 +40,10 @@ mod week_total;
 mod weekly_view;
 
 pub use app_error_payload::AppErrorPayload;
+pub use block_span::BlockSpan;
+pub use calendar_week_view::{
+    CalendarBlockView, CalendarDayView, CalendarWeekView, HourSlotView, LiveGrowth,
+};
 pub use chart_view::{ChartBarView, ChartView};
 pub use day_group_view::DayGroupView;
 pub use detail_page::{DetailPage, DetailRowView};

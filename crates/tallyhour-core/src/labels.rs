@@ -26,8 +26,14 @@ impl DateLabels {
 
     /// `Tue, Nov 3`.
     pub fn weekday_day(date: NaiveDate) -> String {
-        let weekday = WEEKDAY_ABBREVIATIONS[date.weekday().num_days_from_monday() as usize];
+        let weekday = Self::weekday(date);
         format!("{weekday}, {}", Self::day(date))
+    }
+
+    /// `Mon 7`.
+    pub fn weekday_number(date: NaiveDate) -> String {
+        let weekday = Self::weekday(date);
+        format!("{weekday} {}", date.day())
     }
 
     /// `Nov 3, 2026`.
@@ -38,6 +44,10 @@ impl DateLabels {
     /// `Nov 2026`.
     pub fn month_year(date: NaiveDate) -> String {
         format!("{} {}", Self::month(date), date.year())
+    }
+
+    fn weekday(date: NaiveDate) -> &'static str {
+        WEEKDAY_ABBREVIATIONS[date.weekday().num_days_from_monday() as usize]
     }
 
     fn month(date: NaiveDate) -> &'static str {
