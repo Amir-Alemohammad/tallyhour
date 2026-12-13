@@ -61,6 +61,32 @@ describe("ImportStore", () => {
     expect(onimported).not.toHaveBeenCalled();
   });
 
+  it("a refused commit fetches the preview again in the same order", async () => {
+    await store.pick();
+    const nothingNew = DataFixture.importPreview({
+      import_label: "Nothing new to import",
+      can_import: false,
+    });
+    api.preview.mockResolvedValue(nothingNew);
+    api.commit.mockRejectedValue({ code: "invalid_input", message: "Nothing new to import" });
+    await store.confirm();
+    expect(api.preview).toHaveBeenCalledExactlyOnceWith("month_first");
+    expect(get(store.preview)).toEqual(nothingNew);
+    expect(get(toasts.current)?.text).toBe("Nothing new to import");
+    expect(get(store.busy)).toBe(false);
+  });
+
+  it("a failed refresh after a failed commit keeps the commit's toast and the old preview", async () => {
+    await store.pick();
+    const shown = get(store.preview);
+    api.commit.mockRejectedValue({ code: "invalid_input", message: "Nothing new to import" });
+    api.preview.mockRejectedValue({ code: "invalid_input", message: "Pick the file again" });
+    await store.confirm();
+    expect(api.preview).toHaveBeenCalledTimes(1);
+    expect(get(store.preview)).toBe(shown);
+    expect(get(toasts.current)?.text).toBe("Nothing new to import");
+  });
+
   it("cancel clears the preview and the staged file", async () => {
     await store.pick();
     await store.cancel();
