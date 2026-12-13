@@ -1,0 +1,21 @@
+import { IDLE_PREVIEW_MINUTES, IDLE_TEXT } from "../constants/idle";
+import { MS_PER_MINUTE } from "../constants/time";
+import type { EntryView } from "../types/generated/EntryView";
+import type { IdlePromptView } from "../types/generated/IdlePromptView";
+import { TimeText } from "./TimeText";
+
+/**
+ * The Settings preview's idle prompt. Rust builds the real one; this duplicates its copy rules
+ * for the preview only (the same sanctioned duplicate as ruling F12).
+ */
+export class IdleSample {
+  static preview(nowMs: number, running: EntryView | null): IdlePromptView {
+    return {
+      entry_id: running?.id ?? 0,
+      away_minutes: IDLE_PREVIEW_MINUTES,
+      away_label: IDLE_TEXT.previewAway,
+      since_label: TimeText.clock(new Date(nowMs - IDLE_PREVIEW_MINUTES * MS_PER_MINUTE)),
+      project_name: running?.project_name ?? IDLE_TEXT.previewProject,
+    };
+  }
+}

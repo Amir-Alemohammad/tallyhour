@@ -1,10 +1,13 @@
 import type { COMMANDS } from "../constants/commands";
+import type { EVENTS } from "../constants/events";
 import type { CalendarWeekView } from "./generated/CalendarWeekView";
 import type { EntryFields } from "./generated/EntryFields";
 import type { EntryView } from "./generated/EntryView";
 import type { ExportPreview } from "./generated/ExportPreview";
 import type { ExportRequest } from "./generated/ExportRequest";
 import type { ExportSaved } from "./generated/ExportSaved";
+import type { IdleChoice } from "./generated/IdleChoice";
+import type { IdlePromptView } from "./generated/IdlePromptView";
 import type { MonthOverrideView } from "./generated/MonthOverrideView";
 import type { PeriodInput } from "./generated/PeriodInput";
 import type { PeriodView } from "./generated/PeriodView";
@@ -25,6 +28,8 @@ import type { ThemeChoice } from "./generated/ThemeChoice";
 import type { WeekTotal } from "./generated/WeekTotal";
 
 export type CommandName = (typeof COMMANDS)[keyof typeof COMMANDS];
+
+export type EventName = (typeof EVENTS)[keyof typeof EVENTS];
 
 export interface TrackerApi {
   getRunning(): Promise<EntryView | null>;
@@ -92,4 +97,17 @@ export interface ExportApi {
 
 export interface CalendarApi {
   week(offset: number): Promise<CalendarWeekView>;
+}
+
+export interface IdleApi {
+  pending(): Promise<IdlePromptView | null>;
+  resolve(choice: IdleChoice): Promise<EntryView | null>;
+}
+
+export interface EventsApi {
+  listen<T>(name: EventName, handler: (payload: T) => void): Promise<() => void>;
+}
+
+export interface AppControlApi {
+  quit(): Promise<void>;
 }

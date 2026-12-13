@@ -37,4 +37,7 @@ export const COMMANDS = {
   shiftPeriod: "shift_period",
   exportPreview: "export_preview",
   exportFile: "export_file",
+  pendingIdle: "pending_idle",
+  resolveIdle: "resolve_idle",
+  quitApp: "quit_app",
 } as const;
