@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::{Datelike, NaiveDate};
+use chrono::{Datelike, NaiveDate, NaiveDateTime};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tallyhour_core::types::entry::{EntryDraft, TimeEntry};
 use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
@@ -13,8 +13,9 @@ use tallyhour_core::types::Settings;
 use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_export::types::{ExportFormat, ExportOptions, ReportKind};
 use tallyhour_lib::services::{ExportService, ReportService};
-use tallyhour_lib::types::BlockSpan;
-use tallyhour_lib::types::{BillableChoice, ExportRequest, ReportFilterInput, ReportQuery};
+use tallyhour_lib::types::{
+    BillableChoice, BlockSpan, ExportRequest, ReportFilterInput, ReportQuery,
+};
 use tallyhour_lib::views::CalendarWindow;
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
@@ -440,7 +441,7 @@ pub struct CalendarSupport;
 
 impl CalendarSupport {
     /// A local wall-clock time on `date`.
-    pub fn at(date: NaiveDate, h: u32, m: u32) -> chrono::NaiveDateTime {
+    pub fn at(date: NaiveDate, h: u32, m: u32) -> NaiveDateTime {
         date.and_hms_opt(h, m, 0).unwrap()
     }
 

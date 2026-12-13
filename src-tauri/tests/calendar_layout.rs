@@ -79,3 +79,23 @@ fn growth_is_bounded_by_the_window_end() {
         }
     );
 }
+
+#[test]
+fn window_edges_are_cut_only_when_the_entry_crosses_them() {
+    assert_eq!(
+        C::span((8, 19, 0), (8, 20, 0)),
+        C::block_span(720, 60, 60, false, false)
+    );
+    assert_eq!(
+        C::span((8, 20, 0), (8, 20, 30)),
+        C::block_span(750, 30, 0, false, true)
+    );
+    assert_eq!(
+        C::span((8, 6, 30), (8, 7, 0)),
+        C::block_span(0, 30, 0, true, false)
+    );
+    assert_eq!(
+        C::span((8, 21, 0), (8, 21, 30)),
+        C::block_span(750, 30, 0, false, true)
+    );
+}

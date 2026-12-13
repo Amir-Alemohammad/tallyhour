@@ -2,13 +2,14 @@ use chrono::{Datelike, NaiveDate, NaiveTime, Timelike};
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal::Decimal;
 use rust_xlsxwriter::{ExcelDateTime, Format, Worksheet, XlsxError};
+use tallyhour_core::constants::{MINUTES_PER_DAY, MINUTES_PER_HOUR};
 use tallyhour_core::money::MoneyFormat;
 use tallyhour_core::types::Currency;
 
 use crate::cell_text::CellText;
 use crate::constants::{
-    MINUTES_PER_DAY, MINUTES_PER_HOUR, XLSX_DATE_FORMAT, XLSX_DECIMAL_FORMAT, XLSX_DURATION_FORMAT,
-    XLSX_INTEGER_FORMAT, XLSX_SHARE_FORMAT, XLSX_TIME_FORMAT,
+    XLSX_DATE_FORMAT, XLSX_DECIMAL_FORMAT, XLSX_DURATION_FORMAT, XLSX_INTEGER_FORMAT,
+    XLSX_SHARE_FORMAT, XLSX_TIME_FORMAT,
 };
 use crate::types::Cell;
 
@@ -94,7 +95,7 @@ impl XlsxFormats {
             Cell::DecimalHours(minutes) => sheet.write_number_with_format(
                 row,
                 col,
-                *minutes as f64 / MINUTES_PER_HOUR,
+                *minutes as f64 / MINUTES_PER_HOUR as f64,
                 &style(Self::decimal()),
             )?,
             Cell::Share(share) => sheet.write_number_with_format(
@@ -130,7 +131,7 @@ impl XlsxFormats {
 
     /// Minutes as the fraction of days a `[h]:mm` cell holds.
     fn days(minutes: i64) -> f64 {
-        minutes as f64 / MINUTES_PER_DAY
+        minutes as f64 / MINUTES_PER_DAY as f64
     }
 
     /// The only `Decimal` to `f64` conversion of the XLSX writer.
