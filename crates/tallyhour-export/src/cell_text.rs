@@ -9,7 +9,7 @@ use crate::constants::{
     DATE_ISO_FORMAT, EMPTY_TEXT, END_DAY_MARKER_PREFIX, END_DAY_MARKER_SUFFIX, NO, PERCENT_SIGN,
     TIME_HM_FORMAT, YES,
 };
-use crate::types::Cell;
+use crate::types::{Cell, Row, RowStyle};
 
 /// The one place cells become text.
 pub struct CellText;
@@ -22,6 +22,15 @@ impl CellText {
             Cell::Money(amount, currency) => MoneyFormat::format(*amount, *currency),
             Cell::Date(date) => DateLabels::day(*date),
             other => Self::common(other).unwrap_or_default(),
+        }
+    }
+
+    /// A cell of a printed row (PDF and preview): an empty cell of a total row only pads it
+    /// and prints blank; every other cell prints as `display`.
+    pub fn printed(row: &Row, cell: &Cell) -> String {
+        match cell {
+            Cell::Text(text) if text.is_empty() && row.style == RowStyle::Total => String::new(),
+            other => Self::display(other),
         }
     }
 

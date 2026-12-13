@@ -35,6 +35,8 @@ pub const SIGNATURE_LINE_Y: f32 = 30.0;
 pub const SIGNATURE_LABEL_Y: f32 = 42.0;
 
 pub const FOOTER_Y: f32 = PAGE_HEIGHT - MARGIN + 18.0;
+/// Space kept between the footer text and the page number.
+pub const FOOTER_GAP: f32 = 12.0;
 
 pub const INK_TEXT: [u8; 3] = [0x1B, 0x1F, 0x22];
 pub const INK_MUTED: [u8; 3] = [0x4D, 0x56, 0x5C];

@@ -4,7 +4,7 @@ use crate::constants::{
     ROW_BASELINE, ROW_HEIGHT,
 };
 use crate::pdf::{PageFlow, TextFit};
-use crate::types::{Align, Cell, Column, FontWeight, Ink, Row, RowStyle, Table, TextStyle};
+use crate::types::{Align, Column, FontWeight, Ink, Row, RowStyle, Table, TextStyle};
 
 /// Places a printed table row by row, breaking pages and repeating the header row.
 pub struct TableLayout;
@@ -60,22 +60,21 @@ impl TableLayout {
         }
         let style = Self::style(weight, Ink::Text);
         for ((column, span), cell) in columns.iter().zip(spans).zip(&row.cells) {
-            if !Self::is_filler(row, cell) {
-                Self::cell(flow, &CellText::display(cell), style, *span, column.align);
-            }
+            Self::cell(
+                flow,
+                &CellText::printed(row, cell),
+                style,
+                *span,
+                column.align,
+            );
         }
         flow.advance(ROW_HEIGHT);
-    }
-
-    /// An empty cell of a total row only pads it; elsewhere an empty text prints as `—`.
-    fn is_filler(row: &Row, cell: &Cell) -> bool {
-        row.style == RowStyle::Total && matches!(cell, Cell::Text(text) if text.is_empty())
     }
 
     /// One cell cut to its column minus padding; right-aligned text ends at the padding.
     fn cell(flow: &mut PageFlow, text: &str, style: TextStyle, span: (f32, f32), align: Align) {
         let (left, width) = span;
-        if width <= 0.0 {
+        if width <= 0.0 || text.is_empty() {
             return;
         }
         let fitted = TextFit::fit(

@@ -6,7 +6,7 @@ use tallyhour_core::types::report::{BillableFilter, GroupBy};
 use tallyhour_core::types::{Currency, PayMode, Rounding, Settings};
 use tallyhour_export::cell_text::CellText;
 use tallyhour_export::document::{DocumentBuilder, SummaryTable};
-use tallyhour_export::types::{AppliedFilters, Cell, ExportOptions, ReportKind, SectionKind};
+use tallyhour_export::types::{AppliedFilters, Cell, ExportOptions, ReportKind, Row, SectionKind};
 
 #[test]
 fn statement_shows_the_working_for_the_spec_example() {
@@ -403,4 +403,23 @@ fn sheets_start_with_the_summary_and_follow_the_section_order() {
         names(ReportKind::Weekly, without_salary),
         ["Summary", "Projects", "Weekly"]
     );
+}
+
+#[test]
+fn printed_cells_blank_only_the_filler_of_total_rows() {
+    let blank = Cell::Text(String::new());
+    let total = Row::total(vec![
+        Cell::Text("Total".into()),
+        blank.clone(),
+        Cell::Minutes(90),
+    ]);
+    let printed: Vec<String> = total
+        .cells
+        .iter()
+        .map(|cell| CellText::printed(&total, cell))
+        .collect();
+    assert_eq!(printed, ["Total", "", "1:30"]);
+    let normal = Row::normal(vec![blank.clone(), Cell::Minutes(90)]);
+    assert_eq!(CellText::printed(&normal, &blank), "—");
+    assert_eq!(CellText::printed(&normal, &normal.cells[1]), "1:30");
 }

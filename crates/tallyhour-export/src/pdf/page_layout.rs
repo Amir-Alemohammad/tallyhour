@@ -1,8 +1,8 @@
 use crate::constants::{
-    BODY_SIZE, CONTENT_WIDTH, FILTERS_PREFIX, HEADER_LINE_HEIGHT, HEADER_RIGHT_SHARE,
-    MANAGER_PREFIX, MARGIN, PAGE_WIDTH, ROW_HEIGHT, SECTION_GAP, SECTION_TITLE_HEIGHT,
-    SIGNATURE_EMPLOYEE, SIGNATURE_GAP, SIGNATURE_HEIGHT, SIGNATURE_LABEL_Y, SIGNATURE_LINE_Y,
-    SIGNATURE_MANAGER, SMALL_SIZE, TITLE_LINE_HEIGHT, TITLE_SIZE,
+    BODY_SIZE, CONTENT_WIDTH, FILTERS_PREFIX, HEADER_KEEP_HEIGHT, HEADER_LINE_HEIGHT,
+    HEADER_RIGHT_SHARE, MANAGER_PREFIX, MARGIN, PAGE_WIDTH, ROW_HEIGHT, SECTION_GAP,
+    SECTION_TITLE_HEIGHT, SIGNATURE_EMPLOYEE, SIGNATURE_GAP, SIGNATURE_HEIGHT, SIGNATURE_LABEL_Y,
+    SIGNATURE_LINE_Y, SIGNATURE_MANAGER, SMALL_SIZE, TITLE_LINE_HEIGHT, TITLE_SIZE,
 };
 use crate::pdf::{PageFlow, PdfFonts, TableLayout, TextFit};
 use crate::types::{Align, ExportDocument, FontWeight, Ink, LaidPage, Section, TextStyle};
@@ -80,7 +80,7 @@ impl PageLayout {
 
     fn section(flow: &mut PageFlow, section: &Section) {
         if let Some(title) = &section.print_title {
-            flow.ensure(SECTION_TITLE_HEIGHT + ROW_HEIGHT);
+            flow.ensure(SECTION_TITLE_HEIGHT + Self::first_lines(section));
             let baseline = flow.y() + SMALL_SIZE;
             let style = TextStyle {
                 size: SMALL_SIZE,
@@ -93,6 +93,15 @@ impl PageLayout {
         }
         TableLayout::place(flow, &section.printed(), section.print_header);
         flow.advance(SECTION_GAP);
+    }
+
+    /// The table lines a print title is kept with: the header and first row, or the first row.
+    fn first_lines(section: &Section) -> f32 {
+        if section.print_header {
+            HEADER_KEEP_HEIGHT
+        } else {
+            ROW_HEIGHT
+        }
     }
 
     /// Two signature lines side by side with their labels under them, never split across pages.

@@ -55,6 +55,11 @@ impl Fixture {
 
     /// `n` one-hour entries across November: entry `i` starts on day `1 + i % 30` at 08:00.
     pub fn many_entries(n: i64) -> Fixture {
+        Self::many_entries_grouped(n, GroupBy::Project)
+    }
+
+    /// `many_entries`, grouped by `group_by`; by description every entry is its own group.
+    pub fn many_entries_grouped(n: i64, group_by: GroupBy) -> Fixture {
         let entries = (1..=n)
             .map(|i| {
                 let day = 1 + (i % 30) as u32;
@@ -68,7 +73,7 @@ impl Fixture {
                 )
             })
             .collect();
-        Self::with(Self::spec_settings(), entries)
+        Self::grouped(Self::spec_settings(), entries, group_by)
     }
 
     pub fn empty() -> Fixture {

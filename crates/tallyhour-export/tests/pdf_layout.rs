@@ -1,9 +1,13 @@
 mod support;
 
+use std::collections::BTreeSet;
+
 use skrifa::{FontRef, MetadataProvider};
 use support::{utc, Fixture, LaidText};
-use tallyhour_export::pdf::PdfFonts;
-use tallyhour_export::types::{FontWeight, ReportKind};
+use tallyhour_core::types::report::GroupBy;
+use tallyhour_export::document::DocumentBuilder;
+use tallyhour_export::pdf::{PageLayout, PdfFonts, TextFit};
+use tallyhour_export::types::{FontWeight, Ink, ReportKind};
 
 const PAGE_HEIGHT: f32 = 841.89;
 const BOTTOM: f32 = PAGE_HEIGHT - 48.0;
@@ -72,14 +76,74 @@ fn every_entry_is_printed_once_in_order() {
         ReportKind::Detailed,
         Fixture::defaults(),
     );
-    let printed: Vec<&str> = pages
+    let printed: Vec<String> = pages
         .iter()
         .flat_map(|page| page.texts.iter())
         .filter(|t| t.text.starts_with("Entry "))
-        .map(|t| t.text.as_str())
+        .map(|t| t.text.clone())
         .collect();
-    assert_eq!(printed.len(), 120);
-    assert!(printed.contains(&"Entry 120"));
+    let mut ids: Vec<i64> = (1..=120).collect();
+    ids.sort_by_key(|i| (1 + i % 30, *i));
+    let expected: Vec<String> = ids.iter().map(|i| format!("Entry {i}")).collect();
+    assert_eq!(printed, expected);
+    let unique: BTreeSet<&String> = printed.iter().collect();
+    assert_eq!(unique.len(), 120);
+}
+
+#[test]
+fn no_page_ends_with_a_table_header() {
+    for n in 1..=70 {
+        let pages = Fixture::layout(
+            &Fixture::many_entries_grouped(n, GroupBy::Description),
+            ReportKind::Detailed,
+            Fixture::all_options(),
+        );
+        for (index, page) in pages.iter().enumerate() {
+            let body: Vec<_> = page.texts.iter().filter(|t| t.y <= BOTTOM).collect();
+            let last = body.iter().map(|t| t.y).fold(f32::MIN, f32::max);
+            let header_last = body.iter().any(|t| {
+                t.y == last && t.weight == FontWeight::Bold && t.ink == Ink::Muted && t.size == 9.0
+            });
+            assert!(
+                !header_last,
+                "{n} entries: page {} ends with a header",
+                index + 1
+            );
+        }
+    }
+}
+
+#[test]
+fn text_narrower_than_the_ellipsis_is_empty() {
+    let fonts = PdfFonts::load().unwrap();
+    let ellipsis = fonts.width("…", 9.0, FontWeight::Regular);
+    assert_eq!(
+        TextFit::fit(&fonts, "Hello", 9.0, FontWeight::Regular, ellipsis - 0.1),
+        ""
+    );
+    assert_eq!(
+        TextFit::fit(&fonts, "Hello", 9.0, FontWeight::Regular, ellipsis),
+        "…"
+    );
+}
+
+#[test]
+fn a_long_footer_stops_before_the_page_number() {
+    let fonts = PdfFonts::load().unwrap();
+    let f = Fixture::spec();
+    let mut doc = DocumentBuilder::build(&f.input(ReportKind::Salary, Fixture::defaults()));
+    doc.footer = "Made with Tallyhour · ".repeat(20);
+    let pages = PageLayout::lay_out(&doc, &fonts);
+    let footer = pages[0]
+        .texts
+        .iter()
+        .find(|t| t.text.starts_with("Made with"))
+        .unwrap();
+    let (_, number) = LaidText::find(&pages, "Page 1 of 1").unwrap();
+    assert!(footer.text.ends_with('…'));
+    assert!(footer.x + fonts.width(&footer.text, footer.size, footer.weight) < number.x);
+    let right = number.x + fonts.width(&number.text, number.size, number.weight);
+    assert!((right - (595.28 - 48.0)).abs() < 0.01);
 }
 
 #[test]

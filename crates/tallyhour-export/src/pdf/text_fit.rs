@@ -7,7 +7,7 @@ pub struct TextFit;
 
 impl TextFit {
     /// The text unchanged when it fits, else its longest prefix of whole chars plus `…` that fits.
-    /// Line breaks become spaces.
+    /// Line breaks become spaces; nothing is left when even `…` does not fit.
     pub fn fit(
         fonts: &PdfFonts,
         text: &str,
@@ -20,6 +20,9 @@ impl TextFit {
             return line;
         }
         let room = max_width - fonts.width(&ELLIPSIS.to_string(), size, weight);
+        if room < 0.0 {
+            return String::new();
+        }
         let mut used = 0.0;
         let mut cut: String = line
             .chars()

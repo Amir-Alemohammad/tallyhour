@@ -1,7 +1,8 @@
 use crate::constants::{
-    CONTENT_BOTTOM, FOOTER_Y, MARGIN, PAGE_NUMBER_OF, PAGE_NUMBER_PREFIX, PAGE_WIDTH, SMALL_SIZE,
+    CONTENT_BOTTOM, FOOTER_GAP, FOOTER_Y, MARGIN, PAGE_NUMBER_OF, PAGE_NUMBER_PREFIX, PAGE_WIDTH,
+    SMALL_SIZE,
 };
-use crate::pdf::PdfFonts;
+use crate::pdf::{PdfFonts, TextFit};
 use crate::types::{FontWeight, Ink, LaidPage, PlacedRule, PlacedText, TextStyle};
 
 /// The pages laid out so far and the cursor `y`, the top of the next free line on the last page.
@@ -49,15 +50,16 @@ impl<'a> PageFlow<'a> {
 
     /// Places `text` so that it ends at `right`.
     pub fn text_right(&mut self, right: f32, y: f32, style: TextStyle, text: String) {
-        let width = self.fonts.width(&text, style.size, style.weight);
-        self.text(right - width, y, style, text);
+        let x = Self::right_aligned(self.fonts, right, style, &text);
+        self.text(x, y, style, text);
     }
 
     pub fn rule(&mut self, x1: f32, x2: f32, y: f32, ink: Ink) {
         self.page().rules.push(PlacedRule { x1, x2, y, ink });
     }
 
-    /// The pages, each with `footer` on the left and `Page {n} of {m}` on the right.
+    /// The pages, each with `footer` on the left, cut short of the page number, and
+    /// `Page {n} of {m}` on the right.
     pub fn finish(mut self, footer: &str) -> Vec<LaidPage> {
         let style = TextStyle {
             size: SMALL_SIZE,
@@ -71,12 +73,19 @@ impl<'a> PageFlow<'a> {
                 "{PAGE_NUMBER_PREFIX} {} {PAGE_NUMBER_OF} {count}",
                 index + 1
             );
-            let x = PAGE_WIDTH - MARGIN - fonts.width(&number, style.size, style.weight);
+            let x = Self::right_aligned(fonts, PAGE_WIDTH - MARGIN, style, &number);
+            let room = x - MARGIN - FOOTER_GAP;
+            let fitted = TextFit::fit(fonts, footer, style.size, style.weight, room);
             page.texts
-                .push(PlacedText::new(MARGIN, FOOTER_Y, style, footer.to_string()));
+                .push(PlacedText::new(MARGIN, FOOTER_Y, style, fitted));
             page.texts.push(PlacedText::new(x, FOOTER_Y, style, number));
         }
         self.pages
+    }
+
+    /// The left edge that makes `text` end at `right`.
+    fn right_aligned(fonts: &PdfFonts, right: f32, style: TextStyle, text: &str) -> f32 {
+        right - fonts.width(text, style.size, style.weight)
     }
 
     fn page(&mut self) -> &mut LaidPage {
