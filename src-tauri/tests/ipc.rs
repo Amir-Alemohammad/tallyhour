@@ -2,11 +2,13 @@ mod support;
 
 use serde_json::json;
 use support::{tempdir, Ipc};
-use tallyhour_core::types::SettingsField;
+use tallyhour_core::period::PeriodPresets;
+use tallyhour_core::types::{PresetKind, SettingsField};
 use tallyhour_lib::paths::AppPaths;
+use tallyhour_lib::types::Now;
 use tallyhour_lib::types::{
-    EntryView, ProjectView, ProjectsPage, RecentEntries, SettingsForm, SettingsSaveResult,
-    TagRowView, TagView,
+    EntryView, MonthOverrideView, ProjectView, ProjectsPage, RecentEntries, SalaryPreview,
+    SettingsForm, SettingsSaveResult, TagRowView, TagView,
 };
 
 // The real command layer through Tauri's mock runtime, on a database file.
@@ -78,4 +80,26 @@ fn settings_commands_and_database_path() {
     assert_eq!(result.error.unwrap().field, SettingsField::RequiredHours);
     let path: String = ipc.call("get_database_path", json!({}));
     assert!(path.ends_with("tallyhour.db"));
+}
+
+#[test]
+fn month_override_and_salary_preview_commands() {
+    let dir = tempdir();
+    let ipc = Ipc::open(&AppPaths::resolve(dir.path(), None));
+    let set: Vec<MonthOverrideView> = ipc.call(
+        "set_month_override",
+        json!({ "year_month": "2026-11", "hours": "120" }),
+    );
+    let listed: Vec<MonthOverrideView> = ipc.call("list_month_overrides", json!({}));
+    assert_eq!(listed, set);
+    assert_eq!(
+        (listed[0].year_month.as_str(), listed[0].hours),
+        ("2026-11", 120)
+    );
+    let preview: SalaryPreview = ipc.call("salary_preview", json!({}));
+    let last_month = PeriodPresets::resolve(PresetKind::LastMonth, Now::system().today);
+    assert_eq!(preview.period_label, last_month.label());
+    let removed: Vec<MonthOverrideView> =
+        ipc.call("remove_month_override", json!({ "year_month": "2026-11" }));
+    assert!(removed.is_empty());
 }

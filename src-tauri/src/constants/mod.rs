@@ -34,3 +34,5 @@ pub const MAX_ESTIMATE_HOURS: u32 = 100_000;
 pub const FULL_PERCENT: i64 = 100;
 pub const AMOUNT_NOT_A_NUMBER: &str = "Enter a number like 2600 or 18.50";
 pub const REMINDER_BAD_TIME: &str = "Use a time like 09:30";
+pub const PICK_A_MONTH: &str = "Pick a month";
+pub const OVERRIDE_HOURS_RANGE: &str = "Enter whole hours from 0 to 744";

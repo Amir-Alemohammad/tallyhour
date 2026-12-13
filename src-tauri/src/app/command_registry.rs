@@ -1,6 +1,6 @@
 use tauri::{Builder, Runtime};
 
-use crate::commands::{catalog, entries, projects, settings, tags, timer};
+use crate::commands::{catalog, entries, month_overrides, projects, salary, settings, tags, timer};
 
 /// The one list of commands the UI can invoke.
 pub struct CommandRegistry;
@@ -36,6 +36,10 @@ impl CommandRegistry {
             projects::delete_project,
             tags::list_tag_rows,
             tags::delete_tag,
+            month_overrides::list_month_overrides,
+            month_overrides::set_month_override,
+            month_overrides::remove_month_override,
+            salary::salary_preview,
         ])
     }
 }
