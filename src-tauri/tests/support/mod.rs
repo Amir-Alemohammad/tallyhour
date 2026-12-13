@@ -291,3 +291,46 @@ pub fn column(label: &str) -> tallyhour_core::types::report::WeekColumn {
         label: label.to_string(),
     }
 }
+
+/// A report request over `start`..`end` (`YYYY-MM-DD`): no filter, grouped by project, 50 detail rows.
+pub fn query(start: &str, end: &str) -> tallyhour_lib::types::ReportQuery {
+    tallyhour_lib::types::ReportQuery {
+        period: period_input(start, end),
+        filter: tallyhour_lib::types::ReportFilterInput {
+            project_id: None,
+            tag_id: None,
+            billable: tallyhour_lib::types::BillableChoice::Any,
+        },
+        group_by: tallyhour_core::types::report::GroupBy::Project,
+        detail_limit: 50,
+    }
+}
+
+pub fn only_project(id: i64) -> tallyhour_lib::types::ReportFilterInput {
+    tallyhour_lib::types::ReportFilterInput {
+        project_id: Some(id),
+        tag_id: None,
+        billable: tallyhour_lib::types::BillableChoice::Any,
+    }
+}
+
+/// Stores a billable finished entry of `minutes` starting at `start_ms`.
+pub fn finished_entry(
+    db: &tallyhour_store::database::Database,
+    description: &str,
+    project: Option<i64>,
+    tag_ids: &[i64],
+    start_ms: i64,
+    minutes: i64,
+) {
+    tallyhour_store::repos::entries::EntryRepo::new(db)
+        .create(&tallyhour_core::types::entry::EntryDraft {
+            description: description.to_string(),
+            project_id: project.map(ProjectId),
+            billable: true,
+            tag_ids: tag_ids.iter().copied().map(TagId).collect(),
+            start_utc_ms: start_ms,
+            end_utc_ms: Some(start_ms + minutes * 60_000),
+        })
+        .unwrap();
+}

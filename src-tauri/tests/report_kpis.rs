@@ -229,3 +229,18 @@ fn a_difference_that_rounds_to_zero_reads_as_extra() {
     );
     assert_eq!(k.difference_note, "Paid at 1×");
 }
+
+#[test]
+fn a_sub_minute_shortfall_counts_as_met_like_its_extra_label() {
+    // One day of 145h over 21 working days is 414.29 min; 414 min falls 0.29 min short.
+    let day = Period::new(d(2026, 11, 2), d(2026, 11, 2)).unwrap();
+    let k = kpis(&monthly(), day, 414);
+    assert_eq!(
+        (
+            k.met,
+            k.difference_label.as_str(),
+            k.difference.hours.as_str()
+        ),
+        (true, "Extra hours", "0")
+    );
+}

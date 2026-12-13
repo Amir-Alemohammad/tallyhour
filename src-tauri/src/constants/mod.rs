@@ -77,3 +77,5 @@ pub const NOTE_PAID_AT_PREFIX: &str = "Paid at ";
 pub const NOTE_SALARY_OVERTIME_AT_PREFIX: &str = "Monthly salary, overtime at ";
 /// Between a month's required hours and its kind: `145h · default`.
 pub const REQUIRED_NOTE_HOURS_SEPARATOR: &str = "h · ";
+pub const NO_DESCRIPTION: &str = "(no description)";
+pub const TAG_SEPARATOR: &str = ", ";

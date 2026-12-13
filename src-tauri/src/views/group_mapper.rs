@@ -14,6 +14,7 @@ pub struct GroupMapper;
 impl GroupMapper {
     /// One row per group; `values` runs parallel to `groups`.
     pub fn rows(groups: &[Group], values: &[Decimal], currency: Currency) -> Vec<GroupView> {
+        debug_assert_eq!(groups.len(), values.len(), "a value for every group");
         groups
             .iter()
             .zip(values)

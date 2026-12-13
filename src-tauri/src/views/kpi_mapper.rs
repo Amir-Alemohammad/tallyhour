@@ -28,7 +28,7 @@ impl KpiMapper {
             worked: Self::duration(worked, ""),
             worked_note: Self::worked_note(report, percent),
             progress_percent: percent.map_or(0, |p| p.min(WHOLE_PERCENT)),
-            met: worked >= pay.required_minutes,
+            met: extra,
             required: Self::duration(pay.required_minutes, ""),
             required_note: note,
             difference_label: Self::difference_label(extra).to_string(),
