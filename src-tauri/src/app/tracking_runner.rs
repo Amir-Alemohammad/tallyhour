@@ -50,9 +50,14 @@ impl TrackingRunner {
                 return;
             }
         };
-        // After the snapshot: a restore bumps the epoch under the database lock, so a snapshot
-        // of restored data always comes with the bumped epoch.
-        self.forget_replaced_data();
+        // Checked after the snapshot. A restore bumps the epoch under the database lock, so a
+        // snapshot of restored data always comes with the bumped epoch. A restore that lands
+        // just after the snapshot was read also shows as a bump, with a snapshot of the old
+        // data; so a changed epoch skips the rest of this tick either way, and the next tick
+        // reads the restored data with fresh state.
+        if self.forget_replaced_data() {
+            return;
+        }
         if self.parts.inbox.expire_unless(snapshot.running.as_ref()) {
             self.parts.ui.timer_changed();
         }
@@ -69,11 +74,12 @@ impl TrackingRunner {
 
     /// After a restore, starts over: the idle watch, the long-timer warning, the start
     /// reminder, the idle fallback, the cached tray model and a waiting idle prompt all
-    /// described the old data. A dropped prompt is signalled, so the window closes it.
-    fn forget_replaced_data(&mut self) {
+    /// described the old data. A dropped prompt is signalled, so the window closes it. True
+    /// when the epoch moved.
+    fn forget_replaced_data(&mut self) -> bool {
         let epoch = self.parts.epoch.current();
         if epoch == self.epoch {
-            return;
+            return false;
         }
         self.epoch = epoch;
         self.tracking = TrackingLoop::default();
@@ -81,6 +87,7 @@ impl TrackingRunner {
         if self.parts.inbox.clear() {
             self.parts.ui.timer_changed();
         }
+        true
     }
 
     /// Ticks every `TICK_MS` on the clock, on its own named thread, for the life of the app.

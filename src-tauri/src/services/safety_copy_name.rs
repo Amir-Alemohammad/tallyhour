@@ -14,7 +14,7 @@ impl SafetyCopyName {
     pub fn beside(db_path: &Path, local: NaiveDateTime, attempt: u32) -> PathBuf {
         let stem = local.format(SAFETY_COPY_STEM);
         let name = match attempt {
-            0 | 1 => format!("{stem}{SAFETY_COPY_EXTENSION}"),
+            1 => format!("{stem}{SAFETY_COPY_EXTENSION}"),
             n => format!("{stem}-{n}{SAFETY_COPY_EXTENSION}"),
         };
         match db_path.parent() {

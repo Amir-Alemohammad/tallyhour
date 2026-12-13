@@ -263,14 +263,16 @@ fn a_restore_forgets_the_long_timer_warning_and_redraws_the_tray() {
     DataReset::new(&rig.inbox).after_restore(&rig.ui);
     rig.epoch.bump();
     assert_eq!(rig.ui.timer_changes(), 1);
-    rig.runner.step(t + 2_000);
+    rig.runner.step(t + 2_000); // sees the restore: forgets, and skips this tick
+    assert_eq!(rig.notifier.sent().len(), 1);
+    rig.runner.step(t + 3_000);
     assert_eq!(rig.notifier.sent().len(), 2); // the restored entry warns again
     let redrawn = &rig.tray.changes()[rig.tray.changes().len() - drawn..];
     assert!(matches!(
         redrawn[0],
         TrayChange::Menu(TrayMenu::Tracking { .. })
     ));
-    rig.runner.step(t + 3_000);
+    rig.runner.step(t + 4_000);
     assert_eq!(rig.notifier.sent().len(), 2); // and only once
 }
 
@@ -286,11 +288,13 @@ fn a_restore_forgets_the_away_stretch_and_the_waiting_prompt() {
     DataReset::new(&rig.inbox).after_restore(&rig.ui);
     rig.epoch.bump();
     assert!(rig.inbox.pending().is_none());
+    rig.runner.step(t + 700_000); // sees the restore and skips this tick
     rig.idle.set(Some(600_000));
     rig.runner.step(t + 720_000);
     rig.epoch.bump(); // another restore while the user was away
     rig.idle.set(Some(2_000));
-    rig.runner.step(t + 840_000);
+    rig.runner.step(t + 840_000); // skipped
+    rig.runner.step(t + 841_000);
     assert_eq!(rig.ui.prompts().len(), 1); // nothing asked about the stretch before the restore
     assert!(rig.inbox.pending().is_none());
 }
@@ -333,4 +337,23 @@ fn the_runner_drops_a_waiting_prompt_when_the_data_is_replaced() {
     rig.runner.step(t + 121_000);
     assert!(rig.inbox.pending().is_none());
     assert_eq!(rig.ui.timer_changes(), 1);
+}
+
+#[test]
+fn a_restore_landing_just_after_the_snapshot_read_skips_the_old_snapshot() {
+    let t = RunnerRig::mon_0930();
+    let mut rig = RunnerRig::new(Some(RunnerRig::spec_hours_old(12)));
+    rig.snapshots.restore_during_next_read(&rig.epoch); // serves the entry the restore removed
+    rig.runner.step(t);
+    assert!(rig.notifier.sent().is_empty());
+    assert!(rig.tray.changes().is_empty());
+    rig.run(None); // the restored data has no running entry
+    rig.runner.step(t + 1_000);
+    assert_eq!(
+        rig.notifier.sent(),
+        vec![NoticeFactory::start(
+            NaiveTime::from_hms_opt(9, 30, 0).unwrap()
+        )]
+    ); // only the start reminder: no warning about the removed entry
+    assert_eq!(rig.tray.changes()[0], TrayChange::Menu(TrayMenu::Idle));
 }
