@@ -1,5 +1,5 @@
 use tallyhour_core::constants::MILLIS_PER_HOUR;
-use tallyhour_lib::types::{EntryView, IdlePeriod};
+use tallyhour_lib::types::{EntryKey, EntryView, IdlePeriod};
 
 use super::{tray_fixture::TrayFixture, utc};
 
@@ -31,8 +31,7 @@ impl IdleFixture {
     /// The period the watch reports for `entry`.
     pub fn period_of(entry: &EntryView, since_ms: i64, back_ms: i64) -> IdlePeriod {
         IdlePeriod {
-            entry_id: entry.id,
-            entry_start_ms: entry.start_utc_ms,
+            entry: EntryKey::of_view(entry),
             since_ms,
             back_ms,
         }
@@ -40,11 +39,6 @@ impl IdleFixture {
 
     /// The period the watch reports for entry 7.
     pub fn period(since_ms: i64, back_ms: i64) -> IdlePeriod {
-        IdlePeriod {
-            entry_id: Self::ENTRY_ID,
-            entry_start_ms: Self::entry().start_utc_ms,
-            since_ms,
-            back_ms,
-        }
+        Self::period_of(&Self::entry(), since_ms, back_ms)
     }
 }

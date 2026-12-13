@@ -5,7 +5,7 @@ use support::tray_fixture::TrayFixture;
 use support::utc;
 use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_lib::services::IdleInbox;
-use tallyhour_lib::types::{IdleChoice, IdlePeriod};
+use tallyhour_lib::types::{EntryKey, IdleChoice, IdlePeriod};
 use tallyhour_lib::views::IdlePromptMapper;
 
 #[test]
@@ -136,7 +136,7 @@ fn a_reused_id_with_another_start_is_refused_and_writes_nothing() {
     let desk = IdleDesk::new();
     let stale = IdleDesk::period((10, 0), (10, 20));
     let other = desk.restart(IdleDesk::at(10, 30));
-    assert_eq!(other.id, stale.entry_id);
+    assert_eq!(other.id, stale.entry.id);
     for choice in [IdleChoice::Keep, IdleChoice::Trim, IdleChoice::Stop] {
         let error = desk
             .service()
@@ -219,7 +219,10 @@ fn stop_keeps_an_entry_with_half_a_minute_of_work() {
 fn a_stale_period_is_refused_and_writes_nothing() {
     let desk = IdleDesk::new();
     let other = IdlePeriod {
-        entry_id: 999,
+        entry: EntryKey {
+            id: 999,
+            start_ms: IdleDesk::at(9, 0),
+        },
         ..IdleDesk::period((10, 0), (10, 20))
     };
     for period in [None, Some(other)] {

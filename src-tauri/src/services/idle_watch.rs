@@ -1,6 +1,6 @@
 use tallyhour_core::constants::MILLIS_PER_MINUTE;
 
-use crate::types::{EntryView, IdlePeriod};
+use crate::types::{EntryKey, EntryView, IdlePeriod};
 
 /// Detects when the user was away from a running timer, including through sleep.
 ///
@@ -8,9 +8,8 @@ use crate::types::{EntryView, IdlePeriod};
 /// A forward clock jump looks like a sleep gap and is asked about; the user decides.
 #[derive(Debug, Default)]
 pub struct IdleWatch {
-    /// The entry (id and start, as ids are reused after a discard) and the instant its
-    /// away stretch began.
-    away: Option<(i64, i64, i64)>,
+    /// The entry and the instant its away stretch began.
+    away: Option<(EntryKey, i64)>,
     last_tick_ms: Option<i64>,
 }
 
@@ -54,14 +53,12 @@ impl IdleWatch {
         entry: &EntryView,
         threshold_ms: i64,
     ) -> Option<IdlePeriod> {
-        if self
-            .away
-            .is_some_and(|(id, start, _)| id != entry.id || start != entry.start_utc_ms)
-        {
+        let key = EntryKey::of_view(entry);
+        if self.away.is_some_and(|(away_key, _)| away_key != key) {
             self.away = None;
         }
         let idle = idle_ms.map(Self::clamped);
-        self.mark_away(entry, self.earliest_since(now_ms, idle, threshold_ms));
+        self.mark_away(key, self.earliest_since(now_ms, idle, threshold_ms));
         if idle.is_some_and(|idle| idle >= threshold_ms) {
             return None;
         }
@@ -82,10 +79,10 @@ impl IdleWatch {
         }
     }
 
-    fn mark_away(&mut self, entry: &EntryView, since: Option<i64>) {
+    fn mark_away(&mut self, entry: EntryKey, since: Option<i64>) {
         let Some(since) = since else { return };
-        let earliest = self.away.map_or(since, |(_, _, known)| known.min(since));
-        self.away = Some((entry.id, entry.start_utc_ms, earliest));
+        let earliest = self.away.map_or(since, |(_, known)| known.min(since));
+        self.away = Some((entry, earliest));
     }
 
     /// Ends the away stretch, if any, and reports it when it was long enough.
@@ -95,14 +92,13 @@ impl IdleWatch {
         idle: Option<i64>,
         threshold_ms: i64,
     ) -> Option<IdlePeriod> {
-        let (entry_id, entry_start_ms, since_ms) = self.away.take()?;
+        let (entry, since_ms) = self.away.take()?;
         let period = IdlePeriod {
-            entry_id,
-            entry_start_ms,
+            entry,
             since_ms,
             back_ms: now_ms - idle.unwrap_or(0),
         }
-        .within(entry_start_ms);
+        .within(entry.start_ms);
         (period.length_ms() >= threshold_ms).then_some(period)
     }
 

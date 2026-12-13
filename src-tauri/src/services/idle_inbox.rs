@@ -1,6 +1,6 @@
 use std::sync::{Mutex, MutexGuard};
 
-use crate::types::{EntryView, IdlePeriod, IdlePromptView};
+use crate::types::{EntryKey, EntryView, IdlePeriod, IdlePromptView};
 
 /// Holds the one idle prompt waiting for the user's answer, shared by the tracking loop and
 /// the commands. A poisoned lock is treated as an empty inbox.
@@ -38,7 +38,7 @@ impl IdleInbox {
     pub fn expire_unless(&self, running: Option<&EntryView>) -> bool {
         let mut slot = self.slot();
         let stale = slot.as_ref().is_some_and(|(period, _)| {
-            !running.is_some_and(|entry| period.is_about(entry.id, entry.start_utc_ms))
+            !running.is_some_and(|entry| period.is_about(EntryKey::of_view(entry)))
         });
         if stale {
             *slot = None;

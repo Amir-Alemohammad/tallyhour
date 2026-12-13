@@ -1,6 +1,6 @@
 use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_lib::services::{IdleService, TimerService};
-use tallyhour_lib::types::{EntryFields, EntryView, IdlePeriod};
+use tallyhour_lib::types::{EntryFields, EntryKey, EntryView, IdlePeriod};
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
 use tallyhour_store::repos::projects::ProjectRepo;
@@ -52,8 +52,10 @@ impl IdleDesk {
     /// The away period of the running entry between two instants.
     pub fn span(since_ms: i64, back_ms: i64) -> IdlePeriod {
         IdlePeriod {
-            entry_id: 1,
-            entry_start_ms: Self::at(9, 0),
+            entry: EntryKey {
+                id: 1,
+                start_ms: Self::at(9, 0),
+            },
             since_ms,
             back_ms,
         }

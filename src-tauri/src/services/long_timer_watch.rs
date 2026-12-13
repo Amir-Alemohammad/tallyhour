@@ -2,7 +2,7 @@ use tallyhour_core::constants::MILLIS_PER_HOUR;
 use tallyhour_core::duration::DurationFormat;
 use tallyhour_core::types::TrackingSettings;
 
-use crate::types::EntryView;
+use crate::types::{EntryKey, EntryView};
 
 /// Decides when to warn that a timer has run too long: once per entry.
 ///
@@ -10,8 +10,8 @@ use crate::types::EntryView;
 /// again for an entry already over the limit.
 #[derive(Debug, Default)]
 pub struct LongTimerWatch {
-    /// The entry already warned about: its id and start, as ids are reused after a discard.
-    warned: Option<(i64, i64)>,
+    /// The entry already warned about.
+    warned: Option<EntryKey>,
 }
 
 impl LongTimerWatch {
@@ -23,7 +23,7 @@ impl LongTimerWatch {
         tracking: &TrackingSettings,
     ) -> Option<i64> {
         let entry = running.filter(|_| tracking.long_timer_warning)?;
-        let key = (entry.id, entry.start_utc_ms);
+        let key = EntryKey::of_view(entry);
         let elapsed_ms = now_ms - entry.start_utc_ms;
         if self.warned == Some(key)
             || elapsed_ms < i64::from(tracking.long_timer_hours) * MILLIS_PER_HOUR

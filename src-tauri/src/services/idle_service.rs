@@ -8,7 +8,7 @@ use super::timer_service::TimerService;
 use super::view_factory::ViewFactory;
 use crate::constants::IDLE_PROMPT_STALE;
 use crate::errors::AppError;
-use crate::types::{EntryFields, EntryView, IdleChoice, IdlePeriod};
+use crate::types::{EntryFields, EntryKey, EntryView, IdleChoice, IdlePeriod};
 
 /// Carries out the user's answer to an idle prompt on the running entry.
 pub struct IdleService<'a> {
@@ -51,7 +51,7 @@ impl<'a> IdleService<'a> {
     /// The same entry by id and start (ids are reused after a discard), and the user came
     /// back after it started.
     fn is_about(period: &IdlePeriod, running: &TimeEntry) -> bool {
-        period.is_about(running.id.0, running.start_utc_ms) && period.back_ms > running.start_utc_ms
+        period.is_about(EntryKey::of_entry(running)) && period.back_ms > running.start_utc_ms
     }
 
     /// Moves the start forward by the time away, never past now and never back (removing

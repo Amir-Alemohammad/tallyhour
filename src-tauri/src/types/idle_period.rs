@@ -1,10 +1,10 @@
+use super::EntryKey;
+
 /// A stretch of a running entry during which the user was away.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct IdlePeriod {
-    pub entry_id: i64,
-    /// The start of that entry when the period was seen: with the id, it tells the entry
-    /// apart from a later one that reused the id.
-    pub entry_start_ms: i64,
+    /// The entry the period is about, as it was when the period was seen.
+    pub entry: EntryKey,
     pub since_ms: i64,
     pub back_ms: i64,
 }
@@ -18,10 +18,9 @@ impl IdlePeriod {
         }
     }
 
-    /// True for the entry with this id and start: ids are reused after a discard, so the id
-    /// alone could name a later entry.
-    pub fn is_about(&self, entry_id: i64, entry_start_ms: i64) -> bool {
-        self.entry_id == entry_id && self.entry_start_ms == entry_start_ms
+    /// True for the entry with this key (id and start).
+    pub fn is_about(&self, entry: EntryKey) -> bool {
+        self.entry == entry
     }
 
     pub fn length_ms(&self) -> i64 {

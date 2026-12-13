@@ -13,7 +13,7 @@ impl IdlePromptMapper {
     pub fn view(period: &IdlePeriod, running: &EntryView, zone: &dyn LocalZone) -> IdlePromptView {
         let away_minutes = DurationFormat::minutes_of(period.length_ms());
         IdlePromptView {
-            entry_id: period.entry_id,
+            entry_id: period.entry.id,
             away_minutes,
             away_label: Self::away_label(away_minutes),
             since_label: Self::since_label(period, zone),

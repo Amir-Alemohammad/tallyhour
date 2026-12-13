@@ -9,9 +9,9 @@ use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_export::types::ExportOptionKey;
 use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::types::{
-    CalendarWeekView, EntryView, ExportPreview, IdlePeriod, IdlePromptView, MonthOverrideView, Now,
-    PeriodView, PresetView, ProjectView, ProjectsPage, RecentEntries, ReportView, SalaryPreview,
-    SettingsForm, SettingsSaveResult, TagRowView, TagView,
+    CalendarWeekView, EntryKey, EntryView, ExportPreview, IdlePeriod, IdlePromptView,
+    MonthOverrideView, Now, PeriodView, PresetView, ProjectView, ProjectsPage, RecentEntries,
+    ReportView, SalaryPreview, SettingsForm, SettingsSaveResult, TagRowView, TagView,
 };
 use tallyhour_lib::views::IdlePromptMapper;
 
@@ -202,8 +202,7 @@ fn idle_commands_answer_a_waiting_prompt_once() {
         json!({ "description": "Spec", "project_id": null, "tag_ids": [], "billable": true });
     let started: EntryView = ipc.call("start_timer", json!({ "fields": fields }));
     let period = IdlePeriod {
-        entry_id: started.id,
-        entry_start_ms: started.start_utc_ms,
+        entry: EntryKey::of_view(&started),
         since_ms: started.start_utc_ms,
         back_ms: started.start_utc_ms + 1,
     };
