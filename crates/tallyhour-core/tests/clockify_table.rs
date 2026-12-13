@@ -84,3 +84,11 @@ fn counts_lines_in_an_lf_file_with_a_quoted_break_and_a_blank_line() {
     assert_eq!(lines, vec![2, 3, 6]);
     assert_eq!(table.records[1].description, "Line one\nline two");
 }
+
+#[test]
+fn counts_lines_in_a_crlf_file_with_a_quoted_break_and_a_blank_line() {
+    let table = ClockifyTable::read(ClockifyFixture::CRLF_QUOTED_BLANK).unwrap();
+    let lines: Vec<u64> = table.records.iter().map(|record| record.line).collect();
+    assert_eq!(lines, vec![2, 3, 6]);
+    assert_eq!(table.records[1].description, "Line one\r\nline two");
+}

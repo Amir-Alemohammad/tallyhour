@@ -24,11 +24,17 @@ fn parses_dates_in_each_order() {
         ClockifyValues::date("2026-11-03", YearFirst),
         Some(d(2026, 11, 3))
     );
+    assert_eq!(
+        ClockifyValues::date("29/02/2024", DayFirst),
+        Some(d(2024, 2, 29))
+    );
     for (text, order) in [
         ("11/03/26", MonthFirst),
         ("31/02/2026", DayFirst),
         ("11/03/2026", YearFirst),
         ("11/03-2026", MonthFirst),
+        ("2026/11-03", YearFirst),
+        ("29/02/2025", DayFirst),
         ("", DayFirst),
     ] {
         assert_eq!(ClockifyValues::date(text, order), None, "{text}");
@@ -110,4 +116,19 @@ fn a_date_impossible_in_every_order_is_not_evidence() {
         DateOrderDetector::detect(&table),
         Ok(DateDetection::Known(DayFirst))
     );
+}
+
+#[test]
+fn refuses_a_year_first_date_mixed_with_any_other_order() {
+    for bytes in [
+        ClockifyFixture::ISO_WITH_DAY_FIRST,
+        ClockifyFixture::ISO_WITH_MONTH_FIRST,
+        ClockifyFixture::ISO_WITH_EITHER_ORDER,
+    ] {
+        let table = ClockifyTable::read(bytes).unwrap();
+        assert_eq!(
+            DateOrderDetector::detect(&table),
+            Err(ClockifyError::MixedDateOrders)
+        );
+    }
 }

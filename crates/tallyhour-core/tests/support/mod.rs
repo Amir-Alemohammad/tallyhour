@@ -1,13 +1,16 @@
 #![allow(dead_code)]
 
 use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime};
+use tallyhour_core::clockify::{ClockifyRows, ClockifyTable};
 use tallyhour_core::constants::MILLIS_PER_MINUTE;
+use tallyhour_core::types::clockify::{DateOrder, RowsRead};
 use tallyhour_core::types::entry::TimeEntry;
 use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
 use tallyhour_core::types::project::Project;
 use tallyhour_core::types::report::ReportRow;
 use tallyhour_core::types::tag::Tag;
 use tallyhour_core::types::YearMonth;
+use tallyhour_core::zone::{FixedOffsetZone, LocalZone};
 
 pub fn d(y: i32, m: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, day).unwrap()
@@ -35,6 +38,14 @@ pub fn projects() -> Vec<Project> {
     ]
 }
 
+/// An archived project, which still counts as existing for an import.
+pub fn archived(id: i64, name: &str) -> Project {
+    Project {
+        archived: true,
+        ..project(id, name, "#4C8DFF")
+    }
+}
+
 fn project(id: i64, name: &str, color: &str) -> Project {
     Project {
         id: ProjectId(id),
@@ -50,7 +61,7 @@ pub fn tags() -> Vec<Tag> {
     vec![tag(1, "backend"), tag(2, "team")]
 }
 
-fn tag(id: i64, name: &str) -> Tag {
+pub fn tag(id: i64, name: &str) -> Tag {
     Tag {
         id: TagId(id),
         name: name.to_string(),
@@ -190,6 +201,35 @@ pub fn november_entries() -> Vec<TimeEntry> {
     entries
 }
 
+/// The UTC zone (`FixedOffsetZone::new` is not `const`, so this is a function).
+pub fn utc_zone() -> FixedOffsetZone {
+    FixedOffsetZone::new(0)
+}
+
+/// A test zone that is UTC, except that the local hour from 2026-03-29 02:00 to
+/// 03:00 is skipped, as on a spring-forward night.
+pub struct GapZone;
+
+impl GapZone {
+    fn in_gap(local: NaiveDateTime) -> bool {
+        local.date() == d(2026, 3, 29) && (t(2, 0, 0)..t(3, 0, 0)).contains(&local.time())
+    }
+}
+
+impl LocalZone for GapZone {
+    fn local(&self, utc_ms: i64) -> NaiveDateTime {
+        utc_zone().local(utc_ms)
+    }
+
+    fn utc_ms(&self, local: NaiveDateTime) -> Option<i64> {
+        if Self::in_gap(local) {
+            None
+        } else {
+            utc_zone().utc_ms(local)
+        }
+    }
+}
+
 /// The checked-in Clockify report files, one shared copy of each.
 pub struct ClockifyFixture;
 
@@ -206,9 +246,25 @@ impl ClockifyFixture {
     pub const HEADER_ONLY: &'static [u8] = include_bytes!("../fixtures/clockify/header_only.csv");
     pub const LF_QUOTED_BLANK: &'static [u8] =
         include_bytes!("../fixtures/clockify/lf_quoted_blank.csv");
+    pub const CRLF_QUOTED_BLANK: &'static [u8] =
+        include_bytes!("../fixtures/clockify/crlf_quoted_blank.csv");
+    pub const SKIP_REASONS: &'static [u8] = include_bytes!("../fixtures/clockify/skip_reasons.csv");
+    pub const DST_GAP: &'static [u8] = include_bytes!("../fixtures/clockify/dst_gap.csv");
+    pub const PLAN_ROWS: &'static [u8] = include_bytes!("../fixtures/clockify/plan_rows.csv");
+    pub const ISO_WITH_DAY_FIRST: &'static [u8] =
+        b"Start Date,Start Time,End Date,End Time\n2026-11-03,09:00,25/11/2026,10:00\n";
+    pub const ISO_WITH_MONTH_FIRST: &'static [u8] =
+        b"Start Date,Start Time,End Date,End Time\n2026-11-03,09:00,11/25/2026,10:00\n";
+    pub const ISO_WITH_EITHER_ORDER: &'static [u8] =
+        b"Start Date,Start Time,End Date,End Time\n2026-11-03,09:00,03/04/2026,10:00\n";
     pub const EMPTY: &'static [u8] = b"";
     pub const LOOSE_HEADERS: &'static [u8] =
         b" start date ,START TIME,End Date,end time\n11/03/2026,09:00,11/03/2026,10:00\n";
     pub const NOT_UTF8: &'static [u8] =
         b"Start Date,Start Time,End Date,End Time\n\xff\xfe,1,2,3\n";
+
+    /// The rows of a fixture file read in one date order and zone.
+    pub fn rows(bytes: &[u8], order: DateOrder, zone: &dyn LocalZone) -> RowsRead {
+        ClockifyRows::read(&ClockifyTable::read(bytes).unwrap(), order, zone)
+    }
 }

@@ -1,3 +1,4 @@
+use chrono::NaiveDate;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -54,4 +55,47 @@ pub enum DateDetection {
 pub enum ClockStyle {
     H24,
     H12,
+}
+
+/// A Clockify row read into UTC, ready to plan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportRow {
+    pub line: u64,
+    /// `None` when the Project cell is empty.
+    pub project: Option<String>,
+    pub description: String,
+    pub tags: Vec<String>,
+    pub billable: bool,
+    pub start_utc_ms: i64,
+    pub end_utc_ms: i64,
+    /// The local start date as written in the file.
+    pub start_date: NaiveDate,
+}
+
+/// Why a row was not imported.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SkipReason {
+    BadDate,
+    BadTime,
+    NoEnd,
+    EndNotAfterStart,
+    SkippedLocalTime,
+    BadBillable,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SkippedRow {
+    pub line: u64,
+    pub reason: SkipReason,
+}
+
+/// Every record of a file, as a row or a skip.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RowsRead {
+    pub rows: Vec<ImportRow>,
+    pub skipped: Vec<SkippedRow>,
+    /// `H12` if any time in the file had AM/PM.
+    pub clock: ClockStyle,
+    /// Every non-blank record of the file.
+    pub row_count: usize,
 }
