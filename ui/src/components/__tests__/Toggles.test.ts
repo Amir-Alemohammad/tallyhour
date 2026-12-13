@@ -25,4 +25,9 @@ describe("toggles", () => {
     await user.click(box);
     expect(onchange).toHaveBeenLastCalledWith(false);
   });
+
+  it("Checkbox can be disabled", () => {
+    const { getByLabelText } = render(Checkbox, { label: "Locked", checked: true, disabled: true });
+    expect(getByLabelText("Locked")).toBeDisabled();
+  });
 });

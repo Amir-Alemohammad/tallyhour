@@ -1,5 +1,5 @@
 import type { ExportPreview } from "../types/generated/ExportPreview";
-import type { PagePreview } from "../types/generated/PagePreview";
+import type { PagePreview as PagePreviewModel } from "../types/generated/PagePreview";
 import type { PreviewColumn } from "../types/generated/PreviewColumn";
 import type { PreviewRow } from "../types/generated/PreviewRow";
 
@@ -15,7 +15,7 @@ export class ExportFixture {
     };
   }
 
-  static page(): PagePreview {
+  static page(): PagePreviewModel {
     return {
       title: "Salary statement",
       period_label: "Nov 1 – Nov 30, 2026",

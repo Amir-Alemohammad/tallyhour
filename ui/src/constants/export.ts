@@ -1,5 +1,6 @@
 import type { FormatOption, KindOption } from "../types/export";
 import type { ExportFormat } from "../types/generated/ExportFormat";
+import type { ExportOptionKey } from "../types/generated/ExportOptionKey";
 import type { ExportOptions } from "../types/generated/ExportOptions";
 import type { ReportKind } from "../types/generated/ReportKind";
 
@@ -16,6 +17,9 @@ export const KIND_OPTIONS: KindOption[] = [
   { value: "detailed", label: "Detailed" },
   { value: "weekly", label: "Weekly" },
 ];
+
+/** The option checkboxes in dialog order. */
+export const OPTION_KEYS: ExportOptionKey[] = ["salary", "groups", "entries", "signature"];
 
 export const DEFAULT_FORMAT: ExportFormat = "pdf";
 export const DEFAULT_KIND: ReportKind = "salary";
@@ -38,5 +42,6 @@ export const EXPORT_TEXT = {
   entriesOption: "Every time entry",
   signatureOption: "Signature lines (PDF)",
   filtersLine: "Uses the filters set in Reports. File:",
+  /** Plan copy: the mockup says `Save PDF` for the PDF; all four formats read `Download {format}`. */
   download: (formatLabel: string) => `Download ${formatLabel}`,
 } as const;

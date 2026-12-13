@@ -6,6 +6,7 @@ describe("ReportsCopy", () => {
     expect(ReportsCopy.groupTitle("project")).toBe("By project");
     expect(ReportsCopy.groupTitle("description")).toBe("By description");
     expect(ReportsCopy.groupColumn("project")).toBe("Project");
+    expect(ReportsCopy.groupNoun("description")).toBe("description");
   });
 
   it("carries the values into the notes", () => {

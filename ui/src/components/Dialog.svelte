@@ -1,18 +1,21 @@
 <script lang="ts">
   import { untrack, type Snippet } from "svelte";
-  import IconButton from "./IconButton.svelte";
+  import DialogHead from "./DialogHead.svelte";
 
   let {
     open,
     title,
     onclose,
     maxWidth = "540px",
+    flush = false,
     children,
   }: {
     open: boolean;
     title: string;
     onclose: () => void;
     maxWidth?: string;
+    /** No padding, gap or built-in head: the content brings its own `DialogHead`. */
+    flush?: boolean;
     children: Snippet;
   } = $props();
 
@@ -36,6 +39,7 @@
     <div
       bind:this={card}
       class="card dialog"
+      class:flush
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -43,10 +47,9 @@
       style:max-width={maxWidth}
       {onkeydown}
     >
-      <div class="head">
-        <h2 class="h">{title}</h2>
-        <IconButton label="Close" icon="close" onclick={onclose} />
-      </div>
+      {#if !flush}
+        <DialogHead {title} {onclose} />
+      {/if}
       {@render children()}
     </div>
   </div>
@@ -64,12 +67,9 @@
   .dialog:focus {
     outline: none;
   }
-  .head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  h2 {
-    font-size: 20px;
+  .dialog.flush {
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
   }
 </style>

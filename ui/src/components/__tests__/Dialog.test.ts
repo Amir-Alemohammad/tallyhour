@@ -43,4 +43,18 @@ describe("Dialog", () => {
     await user.keyboard("{Escape}");
     expect(onclose).toHaveBeenCalledOnce();
   });
+
+  it("flush drops the built-in head and padding; Escape still closes", async () => {
+    const onclose = vi.fn();
+    const { getByRole, queryByRole } = render(DialogHarness, {
+      open: true,
+      title: "Flush",
+      onclose,
+      flush: true,
+    });
+    expect(queryByRole("button", { name: "Close" })).toBeNull();
+    expect(getByRole("dialog", { name: "Flush" })).toHaveClass("flush");
+    await user.keyboard("{Escape}");
+    expect(onclose).toHaveBeenCalledOnce();
+  });
 });

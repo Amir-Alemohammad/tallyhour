@@ -1,0 +1,138 @@
+<script lang="ts">
+  import type { PagePreview as PagePreviewModel } from "../../types/generated/PagePreview";
+
+  let { page }: { page: PagePreviewModel } = $props();
+</script>
+
+<!-- A paper page: fixed colors, not theme variables. -->
+<article class="page">
+  <div class="top">
+    <div>
+      <div class="title">{page.title}</div>
+      <div class="period">{page.period_label}</div>
+      {#if page.filters}<div class="period">{page.filters}</div>{/if}
+    </div>
+    <div class="who">
+      {#if page.employee}<div>{page.employee}</div>{/if}
+      {#if page.manager_line}<div>{page.manager_line}</div>{/if}
+    </div>
+  </div>
+  {#each page.tables as table, index (index)}
+    <div class="block">
+      {#if table.title}<div class="caption">{table.title}</div>{/if}
+      <table class="pt">
+        {#if table.header}
+          <thead>
+            <tr>
+              {#each table.columns as column (column.header)}
+                <th scope="col" class:right={column.right} style:width="{column.width}%">
+                  {column.header}
+                </th>
+              {/each}
+            </tr>
+          </thead>
+        {/if}
+        <tbody>
+          {#each table.rows as row, rowIndex (rowIndex)}
+            <tr class:strong={row.strong}>
+              {#each row.cells as cell, cellIndex (cellIndex)}
+                <td class:right={table.columns[cellIndex]?.right}>{cell}</td>
+              {/each}
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+      {#if table.note}<div class="note">{table.note}</div>{/if}
+    </div>
+  {/each}
+  {#if page.signature.length > 0}
+    <div class="signature">
+      {#each page.signature as label (label)}
+        <div class="sign">{label}</div>
+      {/each}
+    </div>
+  {/if}
+  <div class="footer">{page.footer}</div>
+</article>
+
+<style>
+  .page {
+    width: 100%;
+    max-width: 440px;
+    box-sizing: border-box;
+    background: #ffffff;
+    color: #1b1f22;
+    border-radius: 4px;
+    padding: 26px 26px 22px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    font-size: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-self: flex-start;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .title {
+    font-family: var(--fontHead);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .period {
+    color: #4d565c;
+    margin-top: 2px;
+  }
+  .who {
+    text-align: right;
+    color: #4d565c;
+  }
+  .caption {
+    font-size: 9px;
+    font-weight: 700;
+    color: #4d565c;
+    margin-bottom: 4px;
+  }
+  .pt {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: clip;
+    font-size: 10px;
+    color: #1b1f22;
+  }
+  .pt th,
+  .pt td {
+    padding: 4px 6px;
+    border-bottom: 1px solid #d9dcdf;
+    text-align: left;
+  }
+  .pt .right {
+    text-align: right;
+  }
+  .pt tr.strong td {
+    font-weight: 700;
+  }
+  .note {
+    color: #6b747a;
+    margin-top: 4px;
+  }
+  .signature {
+    display: flex;
+    gap: 20px;
+    margin-top: 14px;
+  }
+  .sign {
+    flex: 1;
+    border-top: 1px solid #8a9298;
+    padding-top: 4px;
+    color: #4d565c;
+  }
+  .footer {
+    color: #6b747a;
+    font-size: 9px;
+  }
+</style>

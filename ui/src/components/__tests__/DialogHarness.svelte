@@ -7,7 +7,14 @@
     title,
     onclose,
     withPicker = false,
-  }: { open: boolean; title: string; onclose: () => void; withPicker?: boolean } = $props();
+    flush = false,
+  }: {
+    open: boolean;
+    title: string;
+    onclose: () => void;
+    withPicker?: boolean;
+    flush?: boolean;
+  } = $props();
 
   let picked = $state("a");
   const items = [
@@ -16,7 +23,7 @@
   ];
 </script>
 
-<Dialog {open} {title} {onclose}>
+<Dialog {open} {title} {onclose} {flush}>
   {#if withPicker}
     <Picker {items} value={picked} onpick={(v) => (picked = v)} ariaLabel="Project" />
   {:else}

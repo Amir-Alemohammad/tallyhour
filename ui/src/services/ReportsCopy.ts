@@ -11,6 +11,11 @@ export class ReportsCopy {
     return ReportsCopy.groupLabel(by);
   }
 
+  /** The lowercase noun of the grouping, as in "Hours by project". */
+  static groupNoun(by: GroupBy): string {
+    return ReportsCopy.groupLabel(by).toLowerCase();
+  }
+
   static valueNote(rate: string): string {
     return REPORTS_COPY.valueNote(rate);
   }
