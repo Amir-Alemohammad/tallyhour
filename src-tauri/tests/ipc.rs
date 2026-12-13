@@ -5,10 +5,10 @@ use support::{tempdir, Ipc};
 use tallyhour_core::period::PeriodPresets;
 use tallyhour_core::types::{PresetKind, SettingsField};
 use tallyhour_lib::paths::AppPaths;
-use tallyhour_lib::types::Now;
 use tallyhour_lib::types::{
-    EntryView, MonthOverrideView, ProjectView, ProjectsPage, RecentEntries, SalaryPreview,
-    SettingsForm, SettingsSaveResult, TagRowView, TagView,
+    EntryView, MonthOverrideView, Now, PeriodView, PresetView, ProjectView, ProjectsPage,
+    RecentEntries, ReportView, SalaryPreview, SettingsForm, SettingsSaveResult, TagRowView,
+    TagView,
 };
 
 // The real command layer through Tauri's mock runtime, on a database file.
@@ -102,4 +102,38 @@ fn month_override_and_salary_preview_commands() {
     let removed: Vec<MonthOverrideView> =
         ipc.call("remove_month_override", json!({ "year_month": "2026-11" }));
     assert!(removed.is_empty());
+}
+
+#[test]
+fn report_commands_round_trip() {
+    let dir = tempdir();
+    let ipc = Ipc::open(&AppPaths::resolve(dir.path(), None));
+    let _: EntryView = ipc.call("create_entry", json!({ "fields": { "description": "x", "project_id": null, "tag_ids": [], "billable": true }, "span": { "date": "2026-11-02", "from": "09:00", "to": "17:00" } }));
+    let nov = json!({ "start": "2026-11-01", "end": "2026-11-30" });
+    let filter = json!({ "project_id": null, "tag_id": null, "billable": "any" });
+    let view: ReportView = ipc.call("get_report", json!({ "query": { "period": nov, "filter": filter, "group_by": "project", "detail_limit": 50 } }));
+    assert_eq!(
+        (
+            view.kpis.worked.hours.as_str(),
+            view.detail.rows[0].entry.description.as_str()
+        ),
+        ("8", "x")
+    );
+    let presets: Vec<PresetView> = ipc.call("report_presets", json!({}));
+    assert_eq!((presets.len(), presets[5].kind), (9, PresetKind::LastMonth));
+    let shifted: PeriodView = ipc.call("shift_period", json!({ "period": nov, "direction": -1 }));
+    assert_eq!(
+        (shifted.start.as_str(), shifted.end.as_str()),
+        ("2026-10-01", "2026-10-31")
+    );
+    let refused = ipc.call_error("get_report", json!({ "query": { "period": { "start": "2026-11-30", "end": "2026-11-01" }, "filter": filter, "group_by": "project", "detail_limit": 50 } }));
+    assert_eq!(
+        (refused.code.as_str(), refused.message.as_str()),
+        ("invalid_input", "Pick a valid period")
+    );
+    let preview: SalaryPreview = ipc.call("salary_preview", json!({ "period": nov }));
+    assert_eq!(
+        (preview.period_label.as_str(), preview.worked.as_str()),
+        ("Nov 1 – Nov 30, 2026", "8:00")
+    );
 }

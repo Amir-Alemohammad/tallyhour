@@ -4,6 +4,7 @@ pub mod catalog;
 pub mod entries;
 pub mod month_overrides;
 pub mod projects;
+pub mod reports;
 pub mod salary;
 pub mod settings;
 pub mod tags;
