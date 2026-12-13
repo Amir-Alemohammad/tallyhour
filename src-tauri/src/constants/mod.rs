@@ -20,3 +20,4 @@ pub const POISONED_DB_LOCK: &str = "the database lock was poisoned by an earlier
 pub const TODAY_PREFIX: &str = "Today · ";
 pub const TIME_RANGE_SEPARATOR: &str = " – ";
 pub const MAX_RECENT_DAYS: u32 = 3660;
+pub const RUNNING_ENTRY_SPAN: &str = "Stop the timer before changing its times";

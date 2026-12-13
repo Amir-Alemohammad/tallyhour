@@ -87,3 +87,28 @@ pub fn entry(
         end_utc_ms: end_ms,
     }
 }
+
+/// An in-memory database with every migration applied.
+pub fn migrated() -> tallyhour_store::database::Database {
+    let mut db = tallyhour_store::database::Database::open_in_memory().unwrap();
+    db.migrate().unwrap();
+    db
+}
+
+/// Billable fields with no project and no tags.
+pub fn fields(description: &str) -> tallyhour_lib::types::EntryFields {
+    tallyhour_lib::types::EntryFields {
+        description: description.to_string(),
+        project_id: None,
+        tag_ids: Vec::new(),
+        billable: true,
+    }
+}
+
+pub fn span(date: &str, from: &str, to: &str) -> tallyhour_lib::types::SpanInput {
+    tallyhour_lib::types::SpanInput {
+        date: date.to_string(),
+        from: from.to_string(),
+        to: to.to_string(),
+    }
+}

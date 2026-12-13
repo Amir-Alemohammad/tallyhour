@@ -2,6 +2,7 @@ pub mod app;
 pub mod constants;
 pub mod errors;
 pub mod paths;
+pub mod services;
 pub mod types;
 pub mod views;
 

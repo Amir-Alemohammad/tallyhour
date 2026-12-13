@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::types::EntryView;
 use tallyhour_core::types::entry::{EntryDraft, TimeEntry};
 use tallyhour_core::types::ids::{ProjectId, TagId};
 
@@ -32,6 +33,16 @@ impl EntryFields {
             project_id: entry.project_id.map(|id| id.0),
             tag_ids: entry.tag_ids.iter().map(|id| id.0).collect(),
             billable: entry.billable,
+        }
+    }
+
+    /// The editable fields of a view, as the UI sends them back (Undo, edit dialog).
+    pub fn of_view(view: &EntryView) -> EntryFields {
+        EntryFields {
+            description: view.description.clone(),
+            project_id: view.project_id,
+            tag_ids: view.tag_ids.clone(),
+            billable: view.billable,
         }
     }
 }
