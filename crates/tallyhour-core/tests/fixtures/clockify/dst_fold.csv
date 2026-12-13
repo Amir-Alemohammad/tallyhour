@@ -1,0 +1,5 @@
+Project,Description,Tags,Billable,Start Date,Start Time,End Date,End Time
+,start in fold,,No,10/25/2026,01:30,10/25/2026,02:30
+,end in fold,,No,10/25/2026,00:30,10/25/2026,01:30
+,both in fold,,No,10/25/2026,01:10,10/25/2026,01:50
+,fold before a backwards end,,No,10/25/2026,01:30,10/25/2026,00:30

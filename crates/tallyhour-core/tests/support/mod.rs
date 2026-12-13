@@ -206,27 +206,63 @@ pub fn utc_zone() -> FixedOffsetZone {
     FixedOffsetZone::new(0)
 }
 
-/// A test zone that is UTC, except that the local hour from 2026-03-29 02:00 to
-/// 03:00 is skipped, as on a spring-forward night.
-pub struct GapZone;
+/// A test zone with one offset change at `switch_utc_ms`, like a DST night.
+pub struct TestZone {
+    switch_utc_ms: i64,
+    before_minutes: i64,
+    after_minutes: i64,
+}
 
-impl GapZone {
-    fn in_gap(local: NaiveDateTime) -> bool {
-        local.date() == d(2026, 3, 29) && (t(2, 0, 0)..t(3, 0, 0)).contains(&local.time())
+impl TestZone {
+    /// UTC, then UTC+1 from 2026-03-29 02:00 UTC: local 02:00 to 03:00 that
+    /// night does not exist (spring forward).
+    pub fn gap() -> TestZone {
+        TestZone {
+            switch_utc_ms: utc(2026, 3, 29, 2, 0),
+            before_minutes: 0,
+            after_minutes: 60,
+        }
+    }
+
+    /// UTC+1, then UTC from 2026-10-25 01:00 UTC: local 01:00 to 02:00 that
+    /// night happens twice (fall back).
+    pub fn fold() -> TestZone {
+        TestZone {
+            switch_utc_ms: utc(2026, 10, 25, 1, 0),
+            before_minutes: 60,
+            after_minutes: 0,
+        }
+    }
+
+    /// The instant `local` names before the switch, if it is before the switch.
+    fn before(&self, local: NaiveDateTime) -> Option<i64> {
+        let at = local.and_utc().timestamp_millis() - self.before_minutes * MILLIS_PER_MINUTE;
+        (at < self.switch_utc_ms).then_some(at)
+    }
+
+    /// The instant `local` names after the switch, if it is after the switch.
+    fn after(&self, local: NaiveDateTime) -> Option<i64> {
+        let at = local.and_utc().timestamp_millis() - self.after_minutes * MILLIS_PER_MINUTE;
+        (at >= self.switch_utc_ms).then_some(at)
     }
 }
 
-impl LocalZone for GapZone {
+impl LocalZone for TestZone {
     fn local(&self, utc_ms: i64) -> NaiveDateTime {
-        utc_zone().local(utc_ms)
+        let minutes = if utc_ms < self.switch_utc_ms {
+            self.before_minutes
+        } else {
+            self.after_minutes
+        };
+        utc_zone().local(utc_ms + minutes * MILLIS_PER_MINUTE)
     }
 
     fn utc_ms(&self, local: NaiveDateTime) -> Option<i64> {
-        if Self::in_gap(local) {
-            None
-        } else {
-            utc_zone().utc_ms(local)
-        }
+        self.before(local).or(self.after(local))
+    }
+
+    fn is_ambiguous(&self, local: NaiveDateTime) -> bool {
+        self.before(local).is_some() && self.after(local).is_some()
     }
 }
 
@@ -250,6 +286,7 @@ impl ClockifyFixture {
         include_bytes!("../fixtures/clockify/crlf_quoted_blank.csv");
     pub const SKIP_REASONS: &'static [u8] = include_bytes!("../fixtures/clockify/skip_reasons.csv");
     pub const DST_GAP: &'static [u8] = include_bytes!("../fixtures/clockify/dst_gap.csv");
+    pub const DST_FOLD: &'static [u8] = include_bytes!("../fixtures/clockify/dst_fold.csv");
     pub const PLAN_ROWS: &'static [u8] = include_bytes!("../fixtures/clockify/plan_rows.csv");
     pub const ISO_WITH_DAY_FIRST: &'static [u8] =
         b"Start Date,Start Time,End Date,End Time\n2026-11-03,09:00,25/11/2026,10:00\n";

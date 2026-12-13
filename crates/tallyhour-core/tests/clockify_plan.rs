@@ -2,7 +2,7 @@ mod support;
 
 use std::collections::HashSet;
 
-use support::{archived, d, tag, utc, utc_zone, ClockifyFixture, GapZone};
+use support::{archived, d, tag, utc, utc_zone, ClockifyFixture, TestZone};
 use tallyhour_core::clockify::ImportPlanner;
 use tallyhour_core::types::clockify::{ClockStyle, DateOrder, SkipReason, SkippedRow};
 use tallyhour_core::types::ids::{ProjectId, TagId};
@@ -79,8 +79,36 @@ fn skips_bad_rows_with_a_reason() {
 
 #[test]
 fn a_time_skipped_by_dst_is_reported() {
-    let read = ClockifyFixture::rows(ClockifyFixture::DST_GAP, MonthFirst, &GapZone);
+    let read = ClockifyFixture::rows(ClockifyFixture::DST_GAP, MonthFirst, &TestZone::gap());
     assert_eq!(read.skipped[0].reason, SkipReason::SkippedLocalTime);
+}
+
+#[test]
+fn a_row_with_one_end_in_a_repeated_hour_is_skipped() {
+    let read = ClockifyFixture::rows(ClockifyFixture::DST_FOLD, MonthFirst, &TestZone::fold());
+    let reasons: Vec<_> = read.skipped.iter().map(|s| (s.line, s.reason)).collect();
+    assert_eq!(
+        reasons,
+        vec![
+            (2, SkipReason::AmbiguousLocalTime),
+            (3, SkipReason::AmbiguousLocalTime),
+            (5, SkipReason::AmbiguousLocalTime)
+        ]
+    );
+}
+
+#[test]
+fn a_row_with_both_ends_in_a_repeated_hour_keeps_its_duration() {
+    let read = ClockifyFixture::rows(ClockifyFixture::DST_FOLD, MonthFirst, &TestZone::fold());
+    assert_eq!(read.rows.len(), 1);
+    assert_eq!(
+        (
+            read.rows[0].line,
+            read.rows[0].start_utc_ms,
+            read.rows[0].end_utc_ms
+        ),
+        (4, utc(2026, 10, 25, 0, 10), utc(2026, 10, 25, 0, 50))
+    );
 }
 
 #[test]

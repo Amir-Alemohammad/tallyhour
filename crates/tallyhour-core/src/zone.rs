@@ -10,6 +10,12 @@ pub trait LocalZone {
     /// The inverse of `local`. An ambiguous (fall-back) time maps to the earliest
     /// instant; a skipped (spring-forward) time gives `None`.
     fn utc_ms(&self, local: NaiveDateTime) -> Option<i64>;
+
+    /// Whether `local` names two instants (a fall-back hour). A zone without
+    /// offset changes never repeats an hour.
+    fn is_ambiguous(&self, _local: NaiveDateTime) -> bool {
+        false
+    }
 }
 
 /// The operating system's local time zone.
@@ -24,6 +30,13 @@ impl LocalZone for SystemZone {
 
     fn utc_ms(&self, local: NaiveDateTime) -> Option<i64> {
         Self::earliest_ms(Local.from_local_datetime(&local))
+    }
+
+    fn is_ambiguous(&self, local: NaiveDateTime) -> bool {
+        matches!(
+            Local.from_local_datetime(&local),
+            LocalResult::Ambiguous(..)
+        )
     }
 }
 

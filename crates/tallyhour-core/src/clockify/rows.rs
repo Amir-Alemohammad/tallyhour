@@ -36,7 +36,9 @@ impl<'a> ClockifyRows<'a> {
         }
     }
 
-    /// The checks run in a fixed order, so a row with several faults reports the first.
+    /// The checks run in a fixed order, so a row with several faults reports the
+    /// first: `NoEnd`, `BadDate`, `BadTime`, `BadBillable`, `SkippedLocalTime`,
+    /// `AmbiguousLocalTime`, `EndNotAfterStart`.
     fn row(&self, record: &ClockifyRecord) -> Result<ImportRow, SkipReason> {
         if record.end_date.is_empty() || record.end_time.is_empty() {
             return Err(SkipReason::NoEnd);
@@ -46,8 +48,11 @@ impl<'a> ClockifyRows<'a> {
         let start_time = Self::time(&record.start_time)?;
         let end_time = Self::time(&record.end_time)?;
         let billable = ClockifyValues::billable(&record.billable).ok_or(SkipReason::BadBillable)?;
-        let start_utc_ms = self.utc_ms(start_date.and_time(start_time))?;
-        let end_utc_ms = self.utc_ms(end_date.and_time(end_time))?;
+        let start = start_date.and_time(start_time);
+        let end = end_date.and_time(end_time);
+        let start_utc_ms = self.utc_ms(start)?;
+        let end_utc_ms = self.utc_ms(end)?;
+        self.one_end_repeated(start, end)?;
         if end_utc_ms <= start_utc_ms {
             return Err(SkipReason::EndNotAfterStart);
         }
@@ -75,6 +80,16 @@ impl<'a> ClockifyRows<'a> {
 
     fn utc_ms(&self, local: NaiveDateTime) -> Result<i64, SkipReason> {
         self.zone.utc_ms(local).ok_or(SkipReason::SkippedLocalTime)
+    }
+
+    /// Both ends in a repeated hour keep the earliest instants, so the length
+    /// holds; only one end there could add or lose an hour.
+    fn one_end_repeated(&self, start: NaiveDateTime, end: NaiveDateTime) -> Result<(), SkipReason> {
+        if self.zone.is_ambiguous(start) == self.zone.is_ambiguous(end) {
+            Ok(())
+        } else {
+            Err(SkipReason::AmbiguousLocalTime)
+        }
     }
 
     /// `H12` if any readable time in the file has AM/PM.
