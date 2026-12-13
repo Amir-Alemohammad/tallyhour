@@ -22,7 +22,9 @@ jobs:
       - uses: actions/setup-node@v4 # verify at execution: pin to an exact release or SHA
         with:
           node-version: 23.6.0
-      - run: node scripts/check-version.mjs --tag "${{ github.ref_name }}"
+      - run: node scripts/check-version.mjs --tag "$TAG"
+        env:
+          TAG: ${{ github.ref_name }}
 
   build:
     name: ${{ matrix.name }}
