@@ -53,3 +53,9 @@ pub const PAGE_NUMBER_OF: &str = "of";
 
 pub const NOTO_SANS_REGULAR: &[u8] = include_bytes!("../../assets/fonts/NotoSans-Regular.ttf");
 pub const NOTO_SANS_BOLD: &[u8] = include_bytes!("../../assets/fonts/NotoSans-Bold.ttf");
+
+/// Width of a table or signature rule, in points.
+pub const RULE_WIDTH: f32 = 0.75;
+pub const PDF_CREATOR: &str = "Tallyhour";
+pub const PDF_PAGE_SIZE_INVALID: &str = "the A4 page size is invalid";
+pub const PDF_RULE_INVALID: &str = "a rule has no length";
