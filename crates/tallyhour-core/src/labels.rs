@@ -1,8 +1,8 @@
 use chrono::{Datelike, NaiveDate};
 
-use crate::constants::{LABEL_RANGE_SEPARATOR, MONTH_ABBREVIATIONS};
+use crate::constants::{LABEL_RANGE_SEPARATOR, MONTH_ABBREVIATIONS, WEEKDAY_ABBREVIATIONS};
 
-/// Short date labels shared by the weekly matrix and the chart.
+/// Date labels shared by period titles, groups, the weekly matrix and the chart.
 pub struct DateLabels;
 
 impl DateLabels {
@@ -22,6 +22,17 @@ impl DateLabels {
             Self::day(end)
         };
         format!("{}{LABEL_RANGE_SEPARATOR}{end_label}", Self::day(start))
+    }
+
+    /// `Tue, Nov 3`.
+    pub fn weekday_day(date: NaiveDate) -> String {
+        let weekday = WEEKDAY_ABBREVIATIONS[date.weekday().num_days_from_monday() as usize];
+        format!("{weekday}, {}", Self::day(date))
+    }
+
+    /// `Nov 3, 2026`.
+    pub fn full_date(date: NaiveDate) -> String {
+        format!("{}, {}", Self::day(date), date.year())
     }
 
     /// `Nov 2026`.

@@ -16,9 +16,9 @@ impl WorkCalendar {
 
     /// Weekdays of `ym` that fall inside `period`.
     pub fn weekdays_in(period: &Period, ym: YearMonth) -> u32 {
-        let start = period.start.max(ym.first_day());
-        let end = period.end.min(ym.last_day());
-        Self::count_weekdays(start, end)
+        period
+            .within_month(ym)
+            .map_or(0, |part| Self::weekdays_in_period(&part))
     }
 
     pub fn weekdays_in_period(period: &Period) -> u32 {

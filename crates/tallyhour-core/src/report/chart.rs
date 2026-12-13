@@ -5,7 +5,7 @@ use rust_decimal::Decimal;
 
 use crate::calendar::WorkCalendar;
 use crate::constants::{CHART_DAILY_MAX_DAYS, CHART_HEADROOM_FACTOR, CHART_MIN_MAX_MINUTES};
-use crate::report::labels::DateLabels;
+use crate::labels::DateLabels;
 use crate::required::RequiredHours;
 use crate::types::report::{ChartBucket, ChartSeries, ReportRow};
 use crate::types::{Period, YearMonth};
@@ -70,7 +70,9 @@ impl ChartBuilder {
             .months()
             .into_iter()
             .map(|ym| {
-                let target = required.period_minutes(&Self::month_within(period, ym));
+                let target = period
+                    .within_month(ym)
+                    .map_or(Decimal::ZERO, |part| required.period_minutes(&part));
                 let worked = minutes.get(&ym).copied().unwrap_or(0);
                 Self::bucket(
                     DateLabels::month_year(ym.first_day()),
@@ -80,13 +82,6 @@ impl ChartBuilder {
                 )
             })
             .collect()
-    }
-
-    fn month_within(period: &Period, ym: YearMonth) -> Period {
-        Period {
-            start: period.start.max(ym.first_day()),
-            end: period.end.min(ym.last_day()),
-        }
     }
 
     fn bucket(label: String, minutes: i64, target: Decimal, weekend: bool) -> ChartBucket {

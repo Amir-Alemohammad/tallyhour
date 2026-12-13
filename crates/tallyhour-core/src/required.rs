@@ -4,7 +4,7 @@ use chrono::NaiveDate;
 use rust_decimal::Decimal;
 
 use crate::calendar::WorkCalendar;
-use crate::constants::MINUTES_PER_HOUR;
+use crate::constants::{MINUTES_PER_HOUR, REQUIRED_MINUTES_BOUNDED};
 use crate::types::{Period, Ratio, YearMonth};
 
 /// Required working time: a default monthly hour count with per-month overrides.
@@ -15,9 +15,6 @@ pub struct RequiredHours {
 }
 
 impl RequiredHours {
-    /// Hours are a `u32` and weekday counts at most 31, so these ratios stay far inside i128.
-    const BOUNDED: &'static str = "required-minutes arithmetic is bounded";
-
     pub fn new(default_hours: u32, overrides: BTreeMap<YearMonth, u32>) -> Self {
         Self {
             default_hours,
@@ -48,7 +45,7 @@ impl RequiredHours {
             .fold(Ratio::from_int(0), |total, ym| {
                 total
                     .checked_add(self.month_share(period, ym))
-                    .expect(Self::BOUNDED)
+                    .expect(REQUIRED_MINUTES_BOUNDED)
             })
     }
 
@@ -76,6 +73,6 @@ impl RequiredHours {
         Ratio::from_decimal(self.month_minutes(ym))
             .checked_mul(Ratio::from_int(i64::from(weekdays)))
             .and_then(|scaled| scaled.checked_div(Ratio::from_int(i64::from(month_weekdays))))
-            .expect(Self::BOUNDED)
+            .expect(REQUIRED_MINUTES_BOUNDED)
     }
 }

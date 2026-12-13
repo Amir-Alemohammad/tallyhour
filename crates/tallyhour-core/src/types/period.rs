@@ -154,6 +154,11 @@ impl Period {
         self.start <= date && date <= self.end
     }
 
+    /// The part of the period inside `ym`, or `None` when they do not overlap.
+    pub fn within_month(&self, ym: YearMonth) -> Option<Period> {
+        Period::new(self.start.max(ym.first_day()), self.end.min(ym.last_day())).ok()
+    }
+
     /// Every calendar month the period touches, in order.
     pub fn months(&self) -> Vec<YearMonth> {
         let last = YearMonth::of(self.end);

@@ -22,13 +22,20 @@ pub const MONTH_ABBREVIATIONS: [&str; 12] = [
 pub const LAST_DAYS_PRESET_LENGTH: i64 = 30;
 pub const PERIOD_LABEL_SEPARATOR: &str = " – ";
 pub const MAX_AMOUNT_DECIMAL_PLACES: u32 = 4;
-pub const MAX_DECIMAL_PLACES: u32 = 28;
+/// The largest scale `Ratio::round_to_decimal` accepts (`Decimal`'s maximum).
+pub const RATIO_MAX_ROUNDING_SCALE: u32 = 28;
+pub const DECIMAL_BASE: i128 = 10;
+/// Hours are a `u32` and weekday counts at most 31, so required-minute ratios stay far inside i128.
+pub const REQUIRED_MINUTES_BOUNDED: &str = "required-minutes arithmetic is bounded";
+/// +-23:59, the widest offset `FixedOffsetZone` accepts.
+pub const MAX_ZONE_OFFSET_MINUTES: i32 = 24 * 60 - 1;
 pub const DAYS_PER_WEEK: i64 = 7;
 pub const MILLIS_PER_MINUTE: i64 = 60_000;
 pub const MILLIS_PER_MINUTE_HALF: i64 = MILLIS_PER_MINUTE / 2;
 pub const WEEKDAY_ABBREVIATIONS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 pub const NO_PROJECT_KEY: &str = "-";
 pub const LABEL_RANGE_SEPARATOR: &str = "–";
+// 1.3
 pub const CHART_HEADROOM_FACTOR: rust_decimal::Decimal =
     rust_decimal::Decimal::from_parts(13, 0, 0, false, 1);
 pub const CHART_MIN_MAX_MINUTES: i64 = 60;

@@ -1,9 +1,8 @@
 use chrono::{Datelike, Duration, NaiveDate};
 
 use crate::calendar::WorkCalendar;
-use crate::constants::{
-    DAYS_PER_WEEK, LAST_DAYS_PRESET_LENGTH, MONTH_ABBREVIATIONS, PERIOD_LABEL_SEPARATOR,
-};
+use crate::constants::{DAYS_PER_WEEK, LAST_DAYS_PRESET_LENGTH, PERIOD_LABEL_SEPARATOR};
+use crate::labels::DateLabels;
 use crate::types::{Period, PresetKind, YearMonth};
 
 pub struct PeriodPresets;
@@ -85,37 +84,25 @@ impl Period {
     /// Human label such as `Nov 1 – Nov 30, 2026`.
     pub fn label(&self) -> String {
         if self.start == self.end {
-            return Self::full_date(self.start);
+            return DateLabels::full_date(self.start);
         }
         if self.start.year() == self.end.year() {
             return format!(
                 "{}{}{}",
-                Self::month_day(self.start),
+                DateLabels::day(self.start),
                 PERIOD_LABEL_SEPARATOR,
-                Self::full_date(self.end)
+                DateLabels::full_date(self.end)
             );
         }
         format!(
             "{}{}{}",
-            Self::full_date(self.start),
+            DateLabels::full_date(self.start),
             PERIOD_LABEL_SEPARATOR,
-            Self::full_date(self.end)
+            DateLabels::full_date(self.end)
         )
     }
 
     fn is_whole_months(&self) -> bool {
         self.start.day() == 1 && self.end == YearMonth::of(self.end).last_day()
-    }
-
-    fn month_day(date: NaiveDate) -> String {
-        format!(
-            "{} {}",
-            MONTH_ABBREVIATIONS[date.month0() as usize],
-            date.day()
-        )
-    }
-
-    fn full_date(date: NaiveDate) -> String {
-        format!("{}, {}", Self::month_day(date), date.year())
     }
 }

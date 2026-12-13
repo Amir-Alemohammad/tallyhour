@@ -1,5 +1,6 @@
 use chrono::{FixedOffset, Local, NaiveDateTime};
 
+use crate::constants::MAX_ZONE_OFFSET_MINUTES;
 use crate::utc_instant::UtcInstant;
 
 /// Converts UTC epoch milliseconds into a local wall-clock time.
@@ -24,11 +25,9 @@ pub struct FixedOffsetZone {
 }
 
 impl FixedOffsetZone {
-    const MAX_OFFSET_MINUTES: i32 = 24 * 60 - 1;
-
     /// Offsets beyond +-24h are clamped to +-23:59 rather than rejected.
     pub fn new(offset_minutes: i32) -> FixedOffsetZone {
-        let minutes = offset_minutes.clamp(-Self::MAX_OFFSET_MINUTES, Self::MAX_OFFSET_MINUTES);
+        let minutes = offset_minutes.clamp(-MAX_ZONE_OFFSET_MINUTES, MAX_ZONE_OFFSET_MINUTES);
         let offset = FixedOffset::east_opt(minutes * 60).expect("clamped offset is in range");
         FixedOffsetZone { offset }
     }

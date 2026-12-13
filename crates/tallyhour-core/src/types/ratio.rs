@@ -1,9 +1,7 @@
 use rust_decimal::Decimal;
 
-use crate::constants::MAX_DECIMAL_PLACES;
+use crate::constants::{DECIMAL_BASE, RATIO_MAX_ROUNDING_SCALE};
 use crate::types::CoreError;
-
-const DECIMAL_BASE: i128 = 10;
 
 /// An exact fraction of two `i128`s, always normalized (gcd 1, denominator > 0).
 /// Every operation is checked: overflow and division by zero are errors, never panics.
@@ -90,7 +88,7 @@ impl Ratio {
 
     /// Rounds half away from zero to `dp` decimals using integer arithmetic only.
     pub fn round_to_decimal(&self, dp: u32) -> Result<Decimal, CoreError> {
-        if dp > MAX_DECIMAL_PLACES {
+        if dp > RATIO_MAX_ROUNDING_SCALE {
             return Err(CoreError::ArithmeticOverflow);
         }
         let scaled = self

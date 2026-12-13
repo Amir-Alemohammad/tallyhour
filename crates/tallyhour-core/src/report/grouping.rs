@@ -1,11 +1,9 @@
 use std::collections::HashMap;
 
-use chrono::Datelike;
 use rust_decimal::Decimal;
 
-use crate::constants::{
-    MONTH_ABBREVIATIONS, NO_DESCRIPTION_LABEL, NO_PROJECT_KEY, NO_TAG_LABEL, WEEKDAY_ABBREVIATIONS,
-};
+use crate::constants::{NO_DESCRIPTION_LABEL, NO_PROJECT_KEY, NO_TAG_LABEL};
+use crate::labels::DateLabels;
 use crate::types::report::{Group, GroupBy, ReportRow};
 
 /// Sums report rows into the groups shown in tables and exports.
@@ -85,10 +83,12 @@ impl Grouper {
     }
 
     fn day_seed(row: &ReportRow) -> Group {
-        let weekday = WEEKDAY_ABBREVIATIONS[row.date.weekday().num_days_from_monday() as usize];
-        let month = MONTH_ABBREVIATIONS[row.date.month0() as usize];
-        let name = format!("{weekday}, {month} {}", row.date.day());
-        Self::seed(row.date.format("%Y-%m-%d").to_string(), name, None, None)
+        Self::seed(
+            row.date.format("%Y-%m-%d").to_string(),
+            DateLabels::weekday_day(row.date),
+            None,
+            None,
+        )
     }
 
     fn description_seed(row: &ReportRow) -> Group {

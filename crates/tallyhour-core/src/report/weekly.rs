@@ -2,8 +2,8 @@ use chrono::Duration;
 
 use crate::calendar::WorkCalendar;
 use crate::constants::DAYS_PER_WEEK;
+use crate::labels::DateLabels;
 use crate::report::grouping::Grouper;
-use crate::report::labels::DateLabels;
 use crate::types::report::{Group, GroupBy, ReportRow, WeekColumn, WeeklyMatrix, WeeklyRow};
 use crate::types::Period;
 

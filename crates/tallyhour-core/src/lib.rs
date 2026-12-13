@@ -1,6 +1,7 @@
 pub mod calendar;
 pub mod constants;
 pub mod duration;
+pub mod labels;
 pub mod money;
 pub mod pay;
 pub mod period;
