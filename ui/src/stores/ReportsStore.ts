@@ -106,8 +106,12 @@ export class ReportsStore {
       detail_limit: this.detailLimit,
     };
     await this.errors.run(async () => {
-      const view = await this.api.getReport(query);
-      if (request === this.requestCount) this.viewState.set(view);
+      try {
+        const view = await this.api.getReport(query);
+        if (request === this.requestCount) this.viewState.set(view);
+      } catch (failure) {
+        if (request === this.requestCount) throw failure;
+      }
     });
   }
 }

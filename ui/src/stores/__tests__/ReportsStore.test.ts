@@ -13,10 +13,11 @@ describe("ReportsStore", () => {
   const nov = { start: "2026-11-01", end: "2026-11-30" };
   let api: FakeReportsApi;
   let reports: ReportsStore;
+  let toasts: ToastStore;
 
   beforeEach(() => {
     api = new FakeReportsApi();
-    const toasts = new ToastStore();
+    toasts = new ToastStore();
     reports = new ReportsStore(api, new ReportPeriodStore(api, toasts), toasts);
   });
 
@@ -62,6 +63,7 @@ describe("ReportsStore", () => {
     releaseSlow(ReportFixture.view({ total_hours: "old" }));
     await slow;
     expect(get(reports.view)?.total_hours).toBe("new");
+    expect(get(reports.view)).toEqual(ReportFixture.view({ total_hours: "new" }));
   });
 
   it("two quick shifts end two periods back and show the last answer", async () => {
@@ -85,6 +87,20 @@ describe("ReportsStore", () => {
     expect(api.getReport).toHaveBeenLastCalledWith(
       expect.objectContaining({ period: { start: "2026-09-01", end: "2026-09-30" } }),
     );
+  });
+
+  it("a stale request that fails stays silent; the latest one that fails toasts", async () => {
+    await reports.load();
+    let failSlow!: (e: unknown) => void;
+    api.getReport.mockImplementationOnce(() => new Promise((_, r) => (failSlow = r)));
+    const slow = reports.setGroupBy("tag");
+    await reports.setGroupBy("day");
+    failSlow({ code: "invalid_input", message: "Old failure" });
+    await slow;
+    expect(get(toasts.current)).toBeNull();
+    api.getReport.mockRejectedValueOnce({ code: "invalid_input", message: "New failure" });
+    await reports.setGroupBy("tag");
+    expect(get(toasts.current)?.text).toBe("New failure");
   });
 
   it("reload does nothing before the first load", async () => {

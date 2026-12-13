@@ -14,6 +14,8 @@ export class ReportPeriodStore {
   private readonly presetList = writable<PresetView[]>([]);
   private readonly errors: ErrorReporter;
   /** Shifts run one after another, so each starts from the period the last one produced. */
+  /** Bumped by every explicit choice, so a shift still in flight can tell it is stale. */
+  private choiceCount = 0;
   private shiftQueue: Promise<unknown> = Promise.resolve();
 
   readonly period: Readable<PeriodInput | null> = { subscribe: this.periodState.subscribe };
@@ -37,6 +39,11 @@ export class ReportPeriodStore {
   }
 
   choose(period: PeriodInput, preset: PresetChoice): void {
+    this.choiceCount++;
+    this.apply(period, preset);
+  }
+
+  private apply(period: PeriodInput, preset: PresetChoice): void {
     this.periodState.set(period);
     this.presetState.set(preset);
   }
@@ -50,9 +57,10 @@ export class ReportPeriodStore {
   private async shiftNow(direction: ShiftDirection): Promise<boolean> {
     const current = get(this.periodState);
     if (current === null) return false;
+    const choice = this.choiceCount;
     const shifted = await this.errors.run(() => this.api.shiftPeriod(current, direction));
-    if (shifted === null) return false;
-    this.choose({ start: shifted.start, end: shifted.end }, "custom");
+    if (shifted === null || choice !== this.choiceCount) return false;
+    this.apply({ start: shifted.start, end: shifted.end }, "custom");
     return true;
   }
 }

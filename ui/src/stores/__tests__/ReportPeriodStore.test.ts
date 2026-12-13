@@ -1,5 +1,5 @@
 import { get } from "svelte/store";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ReportPeriodStore } from "../ReportPeriodStore";
 import { ToastStore } from "../ToastStore";
 import type { PeriodView } from "../../types/generated/PeriodView";
@@ -9,6 +9,7 @@ describe("ReportPeriodStore", () => {
   const week = { start: "2026-12-07", end: "2026-12-13" };
   let api: FakeReportsApi;
   let store: ReportPeriodStore;
+  let toasts: ToastStore;
 
   beforeEach(() => {
     api = new FakeReportsApi();
@@ -61,12 +62,26 @@ describe("ReportPeriodStore", () => {
   });
 
   it("a failed shift toasts, returns false and keeps the period", async () => {
-    const toasts = new ToastStore();
+    toasts = new ToastStore();
     store = new ReportPeriodStore(api, toasts);
     await store.load();
     api.shiftPeriod.mockRejectedValueOnce({ code: "invalid_input", message: "Bad period" });
     expect(await store.shift(1)).toBe(false);
     expect(get(store.period)).toEqual({ start: "2026-11-01", end: "2026-11-30" });
     expect(get(store.preset)).toBe("lastMonth");
+    expect(get(toasts.current)?.text).toBe("Bad period");
+  });
+
+  it("a shift that resolves after an explicit choice does not overwrite it", async () => {
+    await store.load();
+    let release!: (v: PeriodView) => void;
+    api.shiftPeriod.mockImplementationOnce(() => new Promise((r) => (release = r)));
+    const shifting = store.shift(-1);
+    await vi.waitFor(() => expect(api.shiftPeriod).toHaveBeenCalledTimes(1));
+    store.choose(week, "thisWeek");
+    release({ start: "2026-10-01", end: "2026-10-31", label: "Oct 1 – Oct 31, 2026" });
+    expect(await shifting).toBe(false);
+    expect(get(store.period)).toEqual(week);
+    expect(get(store.preset)).toBe("thisWeek");
   });
 });

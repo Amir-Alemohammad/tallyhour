@@ -1,8 +1,13 @@
-import type { BillableChoice } from "../types/generated/BillableChoice";
 import type { GroupBy } from "../types/generated/GroupBy";
 import type { PresetKind } from "../types/generated/PresetKind";
 import type { ReportFilterInput } from "../types/generated/ReportFilterInput";
-import type { PresetChoice, ReportTab } from "../types/reports";
+import type {
+  BillableOption,
+  GroupByOption,
+  PresetChoice,
+  ReportTab,
+  ReportTabOption,
+} from "../types/reports";
 
 export const DETAIL_PAGE_SIZE = 50;
 export const DEFAULT_PRESET: PresetKind = "lastMonth";
@@ -19,7 +24,6 @@ export const REPORTS_TEXT = {
   export: "Export",
   exportSoon: "Export comes in the next version.",
   pickPeriod: "Pick a period",
-  customRange: "Custom range",
   invalidPeriod: "Pick a valid period",
   filterProject: "Filter by project",
   filterTag: "Filter by tag",
@@ -35,19 +39,19 @@ export const REPORTS_TEXT = {
   showMore: `Show ${DETAIL_PAGE_SIZE} more`,
 } as const;
 
-export const REPORT_TAB_OPTIONS: { value: ReportTab; label: string }[] = [
+export const REPORT_TAB_OPTIONS: ReportTabOption[] = [
   { value: "summary", label: "Summary" },
   { value: "detailed", label: "Detailed" },
   { value: "weekly", label: "Weekly" },
 ];
 
-export const BILLABLE_OPTIONS: { value: BillableChoice; label: string; short: string }[] = [
+export const BILLABLE_OPTIONS: BillableOption[] = [
   { value: "any", label: "Billable and not", short: "Any billing" },
   { value: "yes", label: "Billable only", short: "Billable" },
   { value: "no", label: "Non-billable only", short: "Non-billable" },
 ];
 
-export const GROUP_BY_OPTIONS: { value: GroupBy; label: string }[] = [
+export const GROUP_BY_OPTIONS: GroupByOption[] = [
   { value: "project", label: "Project" },
   { value: "tag", label: "Tag" },
   { value: "day", label: "Day" },
