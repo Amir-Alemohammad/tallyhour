@@ -50,8 +50,10 @@ export class TrackerStore {
   async load(): Promise<void> {
     await this.errors.run(async () => {
       const running = await this.api.getRunning();
+      const wasRunning = get(this.runningEntry) !== null;
       this.runningEntry.set(running);
       if (running) this.draftFields.set(EntryForm.fieldsOf(running));
+      else if (wasRunning) this.clearDescription();
       await this.fetchRecent();
     });
   }
@@ -102,7 +104,7 @@ export class TrackerStore {
       const saved = await this.api.stopTimer();
       this.runningEntry.set(null);
       if (saved) this.toasts.show(MESSAGES.saved(saved.duration_label, saved.project_name));
-      this.draftFields.update((draft) => ({ ...draft, description: "" }));
+      this.clearDescription();
       await this.refresh();
       this.onchange();
     });
@@ -150,7 +152,7 @@ export class TrackerStore {
       await this.errors.run(async () => {
         const added = await this.api.createEntry(get(this.draftFields), span);
         this.toasts.show(MESSAGES.added(added.duration_label));
-        this.draftFields.update((draft) => ({ ...draft, description: "" }));
+        this.clearDescription();
         await this.refresh();
         this.onchange();
       });
@@ -234,7 +236,12 @@ export class TrackerStore {
     await this.errors.run(async () => {
       const updated = await this.api.updateRunning(get(this.draftFields));
       if (updated) this.runningEntry.set(updated);
+      this.onchange();
     });
+  }
+
+  private clearDescription(): void {
+    this.draftFields.update((draft) => ({ ...draft, description: "" }));
   }
 
   private async fetchRecent(): Promise<void> {

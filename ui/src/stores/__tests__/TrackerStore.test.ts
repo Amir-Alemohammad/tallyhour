@@ -94,6 +94,41 @@ describe("TrackerStore", () => {
     );
   });
 
+  it("a committed edit of the running entry reloads the views", async () => {
+    await store.start();
+    onchange.mockClear();
+    await store.setDescription("Renamed");
+    expect(onchange).toHaveBeenCalledTimes(1);
+  });
+
+  it("a refused edit of the running entry does not reload the views", async () => {
+    await store.start();
+    onchange.mockClear();
+    api.updateRunning.mockRejectedValue({ code: "invalid_input", message: "No" });
+    await store.setDescription("Renamed");
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it("an idle edit does not reload the views", async () => {
+    await store.setDescription("Idle");
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it("load clears the description after the timer was stopped elsewhere", async () => {
+    api.getRunning.mockResolvedValue(view({ description: "Old work", end_utc_ms: null }));
+    await store.load();
+    api.getRunning.mockResolvedValue(null);
+    await store.load();
+    expect(get(store.running)).toBeNull();
+    expect(get(store.draft).description).toBe("");
+  });
+
+  it("load keeps the draft being typed while no timer ever ran", async () => {
+    await store.setDescription("Next task");
+    await store.load();
+    expect(get(store.draft).description).toBe("Next task");
+  });
+
   it("toggles tags and billable in the draft", async () => {
     await store.toggleTag(2);
     await store.toggleTag(3);
@@ -301,11 +336,11 @@ describe("TrackerStore", () => {
     expect(onchange).toHaveBeenCalledTimes(1);
   });
 
-  it("fires onchange after continueEntry, not while typing in the running entry", async () => {
+  it("fires onchange after continueEntry, and once more per committed edit", async () => {
     await store.continueEntry(view());
     expect(onchange).toHaveBeenCalledTimes(1);
-    await store.setDescription("typing");
-    expect(onchange).toHaveBeenCalledTimes(1);
+    await store.setDescription("committed");
+    expect(onchange).toHaveBeenCalledTimes(2);
   });
 
   it("does not fire onchange when stop fails", async () => {
