@@ -12,10 +12,10 @@ use tallyhour_core::types::tag::Tag;
 use tallyhour_core::types::{Period, Settings};
 use tallyhour_core::zone::{FixedOffsetZone, LocalZone};
 use tallyhour_export::types::{ExportFormat, ExportOptions, ReportKind};
-use tallyhour_lib::services::{ExportService, ReportService};
+use tallyhour_lib::services::{EntryService, ExportService, ReportService, TimerService};
 use tallyhour_lib::types::CalendarWeekView;
 use tallyhour_lib::types::{
-    BillableChoice, BlockSpan, ColumnSlot, ExportRequest, ReportFilterInput, ReportQuery,
+    BillableChoice, BlockSpan, ColumnSlot, ExportRequest, Now, ReportFilterInput, ReportQuery,
 };
 use tallyhour_lib::views::{CalendarWeekMapper, CalendarWindow, CatalogLookup, EntryViewMapper};
 use tallyhour_store::database::Database;
@@ -479,6 +479,32 @@ impl CalendarSupport {
     /// The test clock: Wednesday December 9, 2026 at 10:12 local (UTC+3:30).
     pub fn now() -> i64 {
         utc(2026, 12, 9, 6, 42)
+    }
+
+    /// The test clock as the services read it.
+    pub fn clock() -> Now {
+        Now {
+            utc_ms: Self::now(),
+            today: d(2026, 12, 9),
+        }
+    }
+
+    /// A migrated database holding "Spec" (Tue Dec 8 09:00-10:30), "Old" (Tue Dec 1 09:00-10:00)
+    /// and a running "Live" started at 09:12 on the test day, all in UTC+3:30.
+    pub fn seeded() -> Database {
+        let db = migrated();
+        let zone = FixedOffsetZone::new(210);
+        let entries = EntryService::new(&db, &zone);
+        entries
+            .create(&fields("Spec"), &span("2026-12-08", "09:00", "10:30"))
+            .unwrap();
+        entries
+            .create(&fields("Old"), &span("2026-12-01", "09:00", "10:00"))
+            .unwrap();
+        TimerService::new(&db, &zone)
+            .start(&fields("Live"), utc(2026, 12, 9, 5, 42))
+            .unwrap();
+        db
     }
 
     /// The week of Monday December 7, 2026 in UTC+3:30, today being Wednesday.

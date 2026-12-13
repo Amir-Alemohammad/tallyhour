@@ -7,9 +7,9 @@ use tallyhour_core::types::{PresetKind, SettingsField};
 use tallyhour_export::types::ExportOptionKey;
 use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::types::{
-    EntryView, ExportPreview, MonthOverrideView, Now, PeriodView, PresetView, ProjectView,
-    ProjectsPage, RecentEntries, ReportView, SalaryPreview, SettingsForm, SettingsSaveResult,
-    TagRowView, TagView,
+    CalendarWeekView, EntryView, ExportPreview, MonthOverrideView, Now, PeriodView, PresetView,
+    ProjectView, ProjectsPage, RecentEntries, ReportView, SalaryPreview, SettingsForm,
+    SettingsSaveResult, TagRowView, TagView,
 };
 
 // The real command layer through Tauri's mock runtime, on a database file.
@@ -162,4 +162,16 @@ fn export_preview_round_trips() {
         .text
         .unwrap()
         .starts_with("Project,Entries,Hours,Decimal hours,Share\nNo project,1,8:00,8.00,100.0%"));
+}
+
+#[test]
+fn calendar_week_command_round_trip() {
+    let dir = tempdir();
+    let ipc = Ipc::open(&AppPaths::resolve(dir.path(), None));
+    let w: CalendarWeekView = ipc.call("calendar_week", json!({ "offset": -1 }));
+    assert_eq!(
+        (w.offset, w.days.len(), w.hours.len(), w.window_minutes),
+        (-1, 7, 13, 780)
+    );
+    assert!(w.days[0].label.starts_with("Mon "));
 }

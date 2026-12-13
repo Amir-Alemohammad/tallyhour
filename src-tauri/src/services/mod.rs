@@ -1,5 +1,6 @@
 //! Application services: the use cases the commands call.
 
+mod calendar_service;
 mod catalog_service;
 mod checked_project_input;
 mod entries_in_period;
@@ -24,6 +25,7 @@ mod theme_service;
 mod timer_service;
 mod view_factory;
 
+pub use calendar_service::CalendarService;
 pub use catalog_service::CatalogService;
 pub use entries_in_period::EntriesInPeriod;
 pub use entry_service::EntryService;
