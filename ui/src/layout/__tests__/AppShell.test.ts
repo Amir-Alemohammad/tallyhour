@@ -1,0 +1,19 @@
+import { render } from "@testing-library/svelte";
+import { describe, expect, it } from "vitest";
+import { user } from "../../test/user";
+import AppShellHarness from "./AppShellHarness.svelte";
+
+describe("AppShell", () => {
+  it("shows the tracker snippet first", () => {
+    const { getByText } = render(AppShellHarness);
+    expect(getByText("Tracker body")).toBeInTheDocument();
+  });
+
+  it("shows the placeholder for screens not built yet", async () => {
+    const { getByRole, getByText, queryByText } = render(AppShellHarness);
+    await user.click(getByRole("button", { name: "Calendar" }));
+    expect(getByRole("heading", { name: "Calendar" })).toBeInTheDocument();
+    expect(getByText("Coming in a later version.")).toBeInTheDocument();
+    expect(queryByText("Tracker body")).toBeNull();
+  });
+});
