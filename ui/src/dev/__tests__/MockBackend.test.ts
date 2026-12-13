@@ -58,6 +58,20 @@ const sampleArgs: Partial<Record<CommandName, Record<string, unknown>>> = {
   remove_month_override: { year_month: "2026-11" },
 };
 
+/** Only November 2026 entries: 15 days of 10:03, so 150:45 worked ("now" is Dec 11). */
+function pricedBackend(): MockBackend {
+  const b = backend();
+  const recent = b.handle("list_recent", { days: 3660 }) as RecentEntries;
+  const ids = recent.days.flatMap((d) => d.entries.map((e) => e.id));
+  ids.push((b.handle("get_running", {}) as EntryView).id);
+  for (const id of ids) b.handle("delete_entry", { id });
+  for (let day = 2; day <= 16; day++) {
+    const date = `2026-11-${String(day).padStart(2, "0")}`;
+    b.handle("create_entry", { fields, span: { date, from: "09:00", to: "19:03" } });
+  }
+  return b;
+}
+
 const settingsForm = (b: MockBackend) => b.handle("get_settings", {}) as SettingsForm;
 
 describe("MockBackend", () => {
@@ -75,11 +89,15 @@ describe("MockBackend", () => {
   it("handles every command in COMMANDS", () => {
     const b = backend();
     for (const name of Object.values(COMMANDS)) {
+      let result: unknown;
+      let failure: unknown = null;
       try {
-        expect(b.handle(name, sampleArgs[name] ?? {}), name).not.toBeUndefined();
-      } catch (failure) {
-        expect(failure, name).toHaveProperty("code");
+        result = b.handle(name, sampleArgs[name] ?? {});
+      } catch (thrown) {
+        failure = thrown;
       }
+      if (failure === null) expect(result, name).not.toBeUndefined();
+      else expect(failure, name).toHaveProperty("code");
     }
   });
 
@@ -160,16 +178,38 @@ describe("MockBackend", () => {
   });
 
   it("prices overtime and formats money like the Rust preview", () => {
-    const b = backend();
+    const b = pricedBackend();
     const form = settingsForm(b);
+    const preview = () => b.handle("salary_preview", {}) as SalaryPreview;
+    expect(preview()).toMatchObject({
+      period_label: "Nov 1 – Nov 30, 2026",
+      worked: "150:45",
+      required: "145:00",
+      hourly_rate: "$17.93",
+      regular_label: "Salary for hours worked (up to required)",
+      regular_pay: "$2,600.00",
+      overtime_hours: "5:45",
+      overtime_factor: "1×",
+      overtime_pay: "$103.10",
+      total: "$2,703.10",
+    });
     b.handle("save_settings", {
-      form: { ...form, pay_mode: "hourly", amount: "10", currency: "IRT" },
+      form: { ...form, pay_mode: "hourly", currency: "EUR", amount: "1234.5", overtime: "1.5" },
     });
     b.handle("set_month_override", { year_month: "2026-11", hours: "0" });
-    const preview = b.handle("salary_preview", {}) as SalaryPreview;
-    expect(preview.regular_label).toBe("Regular pay");
-    expect(preview.regular_pay).toBe("0 IRT");
-    expect(preview.hourly_rate).toBe("10 IRT");
-    expect(preview.overtime_factor).toBe("1×");
+    expect(preview()).toMatchObject({
+      required: "0:00",
+      hourly_rate: "€1,234.50",
+      regular_label: "Regular pay",
+      regular_pay: "€0.00",
+      overtime_hours: "150:45",
+      overtime_factor: "1.5×",
+      overtime_pay: "€279,151.31",
+      total: "€279,151.31",
+    });
+    b.handle("save_settings", { form: { ...form, pay_mode: "hourly", amount: "10.005" } });
+    expect(preview().hourly_rate).toBe("$10.01");
+    b.handle("save_settings", { form: { ...form, currency: "IRT", amount: "10" } });
+    expect(preview().hourly_rate).toBe("10 IRT");
   });
 });
