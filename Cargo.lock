@@ -575,6 +575,8 @@ name = "tallyhour-store"
 version = "0.1.0"
 dependencies = [
  "rusqlite",
+ "rust_decimal",
+ "rust_decimal_macros",
  "serde_json",
  "tallyhour-core",
  "thiserror",

@@ -11,3 +11,6 @@ pub const MIGRATIONS: [(i64, &str); 1] = [(1, include_str!("../../migrations/000
 
 /// Column list matching `EntryRepo`'s row mapping.
 pub const ENTRY_COLUMNS: &str = "id, description, project_id, billable, start_utc, end_utc";
+
+/// Key of the single JSON settings row.
+pub const SETTINGS_KEY_APP: &str = "app";

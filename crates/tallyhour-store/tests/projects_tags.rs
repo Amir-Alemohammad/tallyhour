@@ -69,3 +69,12 @@ fn migrate_twice_is_a_no_op() {
     db.migrate().unwrap();
     db.migrate().unwrap();
 }
+
+#[test]
+fn deleting_a_missing_tag_is_not_found() {
+    let db = migrated();
+    assert!(matches!(
+        TagRepo::new(&db).delete(tallyhour_core::types::ids::TagId(999)),
+        Err(StoreError::NotFound)
+    ));
+}

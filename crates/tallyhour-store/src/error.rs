@@ -12,6 +12,8 @@ pub enum StoreError {
     ProjectHasEntries(i64),
     #[error("invalid entry: {0}")]
     InvalidEntry(String),
+    #[error("month override of {0} hours is out of range")]
+    InvalidOverride(u32),
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
     #[error("record not found")]
