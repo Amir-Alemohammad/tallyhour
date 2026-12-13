@@ -1,0 +1,73 @@
+# The release is created as a draft. Review the draft and the checks before you publish it.
+# A red check means do not publish it.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Tag matches the app version
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4 # verify at execution: pin to an exact release or SHA
+      - uses: actions/setup-node@v4 # verify at execution: pin to an exact release or SHA
+        with:
+          node-version: 23.6.0
+      - run: node scripts/check-version.mjs --tag "${{ github.ref_name }}"
+
+  build:
+    name: ${{ matrix.name }}
+    needs: version
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86_64
+            os: ubuntu-24.04
+            target: ""
+            args: --bundles deb,appimage
+          - name: macOS Apple Silicon
+            os: macos-15
+            target: aarch64-apple-darwin
+            args: --target aarch64-apple-darwin --bundles dmg
+          - name: macOS Intel
+            os: macos-15
+            target: x86_64-apple-darwin
+            args: --target x86_64-apple-darwin --bundles dmg
+    steps:
+      - uses: actions/checkout@v4 # verify at execution: pin to an exact release or SHA
+      - uses: ./.github/actions/setup-build
+      - name: Add the Rust target
+        if: matrix.target != ''
+        run: rustup target add ${{ matrix.target }}
+      - uses: tauri-apps/tauri-action@v0 # verify at execution: pin to an exact release or SHA; check the input names
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Tallyhour ${{ github.ref_name }}
+          releaseBody: 'Installers for Ubuntu (.deb and .AppImage, x86_64) and macOS (.dmg: aarch64 for Apple Silicon, x64 for Intel). The macOS builds are not signed by Apple; see "Install" in the README to open them. Changes: see CHANGELOG.md.'
+          releaseDraft: true
+          prerelease: false
+          tauriScript: pnpm tauri
+          args: ${{ matrix.args }}
+      - name: Check the Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          bash scripts/inspect-deb.sh target/release/bundle/deb/*.deb
+          bash scripts/inspect-appimage.sh target/release/bundle/appimage/*.AppImage
+      - name: Check the macOS app
+        if: runner.os == 'macOS'
+        run: bash scripts/inspect-licenses.sh "target/${{ matrix.target }}/release/bundle/macos/Tallyhour.app"
