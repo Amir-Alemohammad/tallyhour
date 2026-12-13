@@ -25,12 +25,12 @@ export class ImportStore {
 
   async pick(): Promise<void> {
     const picked = await this.guard.run(() => this.errors.run(() => this.api.pick()));
-    if (picked) this.previewState.set(picked);
+    if (!picked.skipped && picked.value) this.previewState.set(picked.value);
   }
 
   async chooseOrder(order: DateOrder): Promise<void> {
     const preview = await this.guard.run(() => this.errors.run(() => this.api.preview(order)));
-    if (preview) this.previewState.set(preview);
+    if (!preview.skipped && preview.value) this.previewState.set(preview.value);
   }
 
   async confirm(): Promise<void> {
@@ -39,8 +39,8 @@ export class ImportStore {
     const done = await this.guard.run(() =>
       this.errors.run(() => this.api.commit(preview.date_order)),
     );
-    if (done === null) return;
-    this.toasts.show(done.message);
+    if (done.skipped || done.value === null) return;
+    this.toasts.show(done.value.message);
     this.previewState.set(null);
     this.onimported();
   }

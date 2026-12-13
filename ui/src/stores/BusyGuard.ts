@@ -1,4 +1,5 @@
 import { get, writable, type Readable } from "svelte/store";
+import type { Guarded } from "../types/busy";
 
 /** One action at a time: a second `run` while one is in flight does not start. */
 export class BusyGuard {
@@ -10,12 +11,12 @@ export class BusyGuard {
     return get(this.state);
   }
 
-  /** Resolves to the action's result, or `null` when it did not run. */
-  async run<T>(action: () => Promise<T | null>): Promise<T | null> {
-    if (this.isBusy) return null;
+  /** Resolves to `{ skipped: true }` when another action runs, else to the action's value. */
+  async run<T>(action: () => Promise<T | null>): Promise<Guarded<T>> {
+    if (this.isBusy) return { skipped: true };
     this.state.set(true);
     try {
-      return await action();
+      return { skipped: false, value: await action() };
     } finally {
       this.state.set(false);
     }

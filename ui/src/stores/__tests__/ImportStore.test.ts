@@ -89,4 +89,36 @@ describe("ImportStore", () => {
     expect(get(toasts.current)?.text).toBe("That file has no rows");
     expect(get(store.preview)).toBeNull();
   });
+
+  it("a double confirm sends one commit", async () => {
+    await store.pick();
+    let release!: (v: ReturnType<typeof DataFixture.importDone>) => void;
+    api.commit.mockImplementationOnce(() => new Promise((r) => (release = r)));
+    const first = store.confirm();
+    await store.confirm();
+    release(DataFixture.importDone());
+    await first;
+    expect(api.commit).toHaveBeenCalledTimes(1);
+    expect(onimported).toHaveBeenCalledTimes(1);
+  });
+
+  it("choosing an order is ignored while another request runs", async () => {
+    api.pick.mockResolvedValue(DataFixture.askingPreview());
+    await store.pick();
+    let release!: (v: ImportPreview) => void;
+    api.preview.mockImplementationOnce(() => new Promise((r) => (release = r)));
+    const first = store.chooseOrder("day_first");
+    await store.chooseOrder("month_first");
+    release(DataFixture.importPreview());
+    await first;
+    expect(api.preview).toHaveBeenCalledTimes(1);
+    expect(api.preview).toHaveBeenCalledWith("day_first");
+  });
+
+  it("is not busy after a failed commit", async () => {
+    await store.pick();
+    api.commit.mockRejectedValue({ code: "invalid_input", message: "Nothing new to import" });
+    await store.confirm();
+    expect(get(store.busy)).toBe(false);
+  });
 });

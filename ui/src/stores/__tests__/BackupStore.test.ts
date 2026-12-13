@@ -78,4 +78,11 @@ describe("BackupStore", () => {
     expect(api.confirmRestore).toHaveBeenCalledTimes(1);
     expect(onrestored).toHaveBeenCalledTimes(1);
   });
+
+  it("is not busy after a failed restore", async () => {
+    await store.pickRestore();
+    api.confirmRestore.mockRejectedValue({ code: "invalid_input", message: "damaged" });
+    await store.confirmRestore();
+    expect(get(store.busy)).toBe(false);
+  });
 });

@@ -25,22 +25,23 @@ export class BackupStore {
 
   async save(): Promise<void> {
     const saved = await this.guard.run(() => this.errors.run(() => this.api.save()));
-    if (saved) this.toasts.show(MESSAGES.exportSaved(saved.file_name));
+    if (!saved.skipped && saved.value)
+      this.toasts.show(MESSAGES.exportSaved(saved.value.file_name));
   }
 
   async pickRestore(): Promise<void> {
     const picked = await this.guard.run(() => this.errors.run(() => this.api.pickRestore()));
-    if (picked) this.restoreState.set(picked);
+    if (!picked.skipped && picked.value) this.restoreState.set(picked.value);
   }
 
   /** Success or failure, the dialog closes: Rust has already cleared its staging. */
   async confirmRestore(): Promise<void> {
     if (get(this.restoreState) === null) return;
     const done = await this.guard.run(() => this.errors.run(() => this.api.confirmRestore()));
-    if (done === null && this.guard.isBusy) return;
+    if (done.skipped) return;
     this.restoreState.set(null);
-    if (done === null) return;
-    this.toasts.show(done.message);
+    if (done.value === null) return;
+    this.toasts.show(done.value.message);
     this.onrestored();
   }
 

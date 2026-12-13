@@ -9,6 +9,9 @@ export class DataSync {
   constructor(private readonly parts: Loadable[]) {}
 
   async refresh(): Promise<void> {
-    await Promise.all(this.parts.map((part) => part.load()));
+    const results = await Promise.allSettled(this.parts.map((part) => part.load()));
+    for (const result of results) {
+      if (result.status === "rejected") console.error(result.reason);
+    }
   }
 }
