@@ -55,7 +55,7 @@
     class:full={fullWidth}
     aria-haspopup="listbox"
     aria-expanded={open}
-    aria-label="{ariaLabel}: {prefix ? `${prefix} ` : ''}{current?.short ?? current?.label}"
+    aria-label="{ariaLabel}: {prefix ? `${prefix} ` : ''}{current?.short ?? current?.label ?? ''}"
     onclick={toggle}
   >
     {#if current?.color}<span class="dot" style:background={current.color}></span>{/if}
@@ -69,6 +69,7 @@
         class="search"
         aria-label="Search {ariaLabel}"
         placeholder="Search…"
+        data-autofocus
         bind:value={query}
       />
     {/if}

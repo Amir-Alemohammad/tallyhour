@@ -20,7 +20,11 @@
   let card = $state<HTMLElement>();
 
   $effect(() => {
-    if (open) card?.focus();
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const target = card?.querySelector<HTMLElement>("[data-autofocus]") ?? card;
+    target?.focus();
+    return () => opener?.focus();
   });
 
   function onkeydown(event: KeyboardEvent) {

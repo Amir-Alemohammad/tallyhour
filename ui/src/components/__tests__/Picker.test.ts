@@ -54,6 +54,35 @@ describe("Picker", () => {
     expect(outer).not.toHaveBeenCalled();
   });
 
+  it("returns focus to the trigger after Escape and after a pick", async () => {
+    const { getByRole } = render(Picker, {
+      items: ITEMS,
+      value: "",
+      onpick: vi.fn(),
+      ariaLabel: "Project",
+    });
+    const trigger = getByRole("button");
+    await user.click(trigger);
+    expect(trigger).not.toHaveFocus();
+    await user.keyboard("{Escape}");
+    expect(trigger).toHaveFocus();
+    await user.click(trigger);
+    await user.click(getByRole("option", { name: /Dashboard UI/ }));
+    expect(trigger).toHaveFocus();
+  });
+
+  it("focuses the search box on open", async () => {
+    const items = Array.from({ length: 7 }, (_, i) => ({ value: String(i), label: `Item ${i}` }));
+    const { getByRole, getByPlaceholderText } = render(Picker, {
+      items,
+      value: "0",
+      onpick: vi.fn(),
+      ariaLabel: "P",
+    });
+    await user.click(getByRole("button"));
+    expect(getByPlaceholderText("Search…")).toHaveFocus();
+  });
+
   it("closes when the scrim is clicked", async () => {
     const { getByRole, queryByRole, container } = render(Picker, {
       items: ITEMS,
