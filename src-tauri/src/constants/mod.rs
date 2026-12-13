@@ -73,3 +73,7 @@ pub const CHART_MAX_TICKS: usize = 5;
 /// Tick labels split the buckets into this many gaps.
 pub const CHART_TICK_GAPS: usize = 4;
 pub const SUBTITLE_SEPARATOR: &str = " · ";
+pub const NOTE_PAID_AT_PREFIX: &str = "Paid at ";
+pub const NOTE_SALARY_OVERTIME_AT_PREFIX: &str = "Monthly salary, overtime at ";
+/// Between a month's required hours and its kind: `145h · default`.
+pub const REQUIRED_NOTE_HOURS_SEPARATOR: &str = "h · ";

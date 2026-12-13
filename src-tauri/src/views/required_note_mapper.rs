@@ -3,8 +3,8 @@ use tallyhour_core::required::RequiredHours;
 use tallyhour_core::types::{Period, YearMonth};
 
 use crate::constants::{
-    REQUIRED_NOTE_DEFAULT, REQUIRED_NOTE_MONTHS_DIFFER, REQUIRED_NOTE_OVERRIDDEN,
-    REQUIRED_NOTE_SPREAD,
+    REQUIRED_NOTE_DEFAULT, REQUIRED_NOTE_HOURS_SEPARATOR, REQUIRED_NOTE_MONTHS_DIFFER,
+    REQUIRED_NOTE_OVERRIDDEN, REQUIRED_NOTE_SPREAD,
 };
 use crate::types::RequiredNote;
 
@@ -28,7 +28,7 @@ impl RequiredNoteMapper {
             REQUIRED_NOTE_DEFAULT
         };
         RequiredNote {
-            text: format!("{hours}h · {kind}"),
+            text: format!("{hours}{REQUIRED_NOTE_HOURS_SEPARATOR}{kind}"),
             month: Some(ym.to_string()),
             month_label: Some(DateLabels::month_year(ym.first_day())),
             hours,

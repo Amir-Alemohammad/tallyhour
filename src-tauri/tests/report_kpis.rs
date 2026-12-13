@@ -210,3 +210,22 @@ fn display_text_rules() {
     );
     assert_eq!(DisplayText::hm_rounded(dec!(414.2857)), "6:54");
 }
+
+#[test]
+fn a_difference_that_rounds_to_zero_reads_as_extra() {
+    let week = Period::new(d(2026, 11, 2), d(2026, 11, 6)).unwrap();
+    let k = kpis(&monthly(), week, 2071);
+    assert_eq!(
+        (k.difference_label.as_str(), k.difference_tone),
+        ("Extra hours", StatusTone::Warn)
+    );
+    assert_eq!(
+        k.difference,
+        DurationKpi {
+            sign: "+".into(),
+            hours: "0".into(),
+            minutes: None
+        }
+    );
+    assert_eq!(k.difference_note, "Paid at 1×");
+}

@@ -9,7 +9,8 @@ use tallyhour_core::types::{Currency, Overtime, PayMode, Settings};
 use super::DisplayText;
 use crate::constants::{
     LABEL_EXTRA_HOURS, LABEL_MISSING_HOURS, NOTE_DEDUCTED, NOTE_NOT_DEDUCTED, NOTE_NOT_PAID,
-    NOTE_SALARY_HOURLY, NOTE_SALARY_OVERTIME_UNPAID, SIGN_EXTRA, SIGN_MISSING, WHOLE_PERCENT,
+    NOTE_PAID_AT_PREFIX, NOTE_SALARY_HOURLY, NOTE_SALARY_OVERTIME_AT_PREFIX,
+    NOTE_SALARY_OVERTIME_UNPAID, SIGN_EXTRA, SIGN_MISSING, WHOLE_PERCENT,
 };
 use crate::types::{DurationKpi, MoneyKpi, ReportKpis, RequiredNote, StatusTone};
 
@@ -21,7 +22,8 @@ impl KpiMapper {
         let pay = &report.pay;
         let worked = Decimal::from(report.worked_minutes);
         let percent = Self::percent_of_required(worked, pay.required_minutes);
-        let extra = !pay.difference_minutes.is_sign_negative();
+        // Sign, label and tone follow the rounded minutes, so a sub-minute gap never reads "−0h Missing".
+        let extra = DisplayText::whole_minutes(pay.difference_minutes) >= 0;
         ReportKpis {
             worked: Self::duration(worked, ""),
             worked_note: Self::worked_note(report, percent),
@@ -99,7 +101,10 @@ impl KpiMapper {
         if extra {
             return match settings.overtime {
                 Overtime::Unpaid => NOTE_NOT_PAID.to_string(),
-                factor => format!("Paid at {}", PayLabels::overtime_factor(factor)),
+                factor => format!(
+                    "{NOTE_PAID_AT_PREFIX}{}",
+                    PayLabels::overtime_factor(factor)
+                ),
             };
         }
         let deducted = pay.mode == PayMode::Monthly && settings.deduct_missing;
@@ -117,7 +122,7 @@ impl KpiMapper {
             (PayMode::Monthly, Overtime::Unpaid) => NOTE_SALARY_OVERTIME_UNPAID.to_string(),
             (PayMode::Monthly, factor) => {
                 format!(
-                    "Monthly salary, overtime at {}",
+                    "{NOTE_SALARY_OVERTIME_AT_PREFIX}{}",
                     PayLabels::overtime_factor(factor)
                 )
             }
