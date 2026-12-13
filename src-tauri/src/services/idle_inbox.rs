@@ -25,7 +25,9 @@ impl IdleInbox {
     /// Holds the prompt `prompt` makes from its number and gives it back; `None`, and the
     /// waiting prompt stays as it was, when one is already open. The prompt is built before
     /// the lock is taken, so a refused one still uses up its number: numbers stay unique and
-    /// increasing, not consecutive.
+    /// increasing, not consecutive. Ids follow the order of `put` calls only because there
+    /// is a single producer, the tracking thread; with two, a slower one could store a lower
+    /// id after a higher one was already stored and answered.
     pub fn put(
         &self,
         period: IdlePeriod,
