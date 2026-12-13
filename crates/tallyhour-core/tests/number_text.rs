@@ -42,6 +42,13 @@ fn pay_difference_follows_rounded_minutes() {
 }
 
 #[test]
+fn pay_difference_keeps_its_sign_in_signed_minutes() {
+    assert_eq!(PayDifference::of_minutes(dec!(345)).signed_minutes(), 345);
+    assert_eq!(PayDifference::of_minutes(dec!(-45)).signed_minutes(), -45);
+    assert_eq!(PayDifference::of_minutes(dec!(-0.4)).signed_minutes(), 0);
+}
+
+#[test]
 fn plain_money_pads_decimals_without_grouping_or_symbol() {
     assert_eq!(MoneyFormat::plain(dec!(2600), Currency::Usd), "2600.00");
     assert_eq!(

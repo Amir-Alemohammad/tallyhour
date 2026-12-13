@@ -1,11 +1,12 @@
 mod support;
 
 use rust_decimal_macros::dec;
-use support::{utc, Fixture};
+use support::{utc, Fixture, TableText};
 use tallyhour_core::types::report::{BillableFilter, GroupBy};
 use tallyhour_core::types::{Currency, Settings};
+use tallyhour_export::cell_text::CellText;
 use tallyhour_export::document::DocumentBuilder;
-use tallyhour_export::types::{AppliedFilters, ExportOptions, ReportKind, SectionKind};
+use tallyhour_export::types::{AppliedFilters, ExportOptions, ReportKind, RowStyle, SectionKind};
 use tallyhour_export::writers::JsonWriter;
 
 #[test]
@@ -231,7 +232,17 @@ fn entries_are_oldest_first_in_the_table_order_and_carry_the_end_date() {
     assert_eq!(json_order, ["Early", "Overnight", "Late"]);
     let document = DocumentBuilder::build(&f.input(ReportKind::Detailed, Fixture::all_options()));
     let table = &document.section(SectionKind::Entries).unwrap().table;
-    assert_eq!(table.rows.len() - 1, json_order.len());
+    let description = TableText::headers(table)
+        .iter()
+        .position(|header| header == "Description")
+        .unwrap();
+    let table_order: Vec<String> = table
+        .rows
+        .iter()
+        .filter(|row| row.style == RowStyle::Normal)
+        .map(|row| CellText::plain(&row.cells[description]))
+        .collect();
+    assert_eq!(table_order, json_order);
 
     let overnight = &v["entries"][1];
     assert_eq!(

@@ -60,6 +60,7 @@ pub struct JsonTotals {
     pub required: String,
     /// Signed: negative when hours are missing.
     pub difference_minutes: i64,
+    /// Display text, for example `+5:45` or `−0:45` (U+2212); read `difference_minutes` for the value.
     pub difference: String,
 }
 
@@ -67,6 +68,7 @@ pub struct JsonTotals {
 #[derive(Debug, Serialize)]
 pub struct JsonPay {
     pub hourly_rate: String,
+    /// Display text naming how the regular pay was worked out.
     pub regular_label: &'static str,
     pub regular_pay: String,
     pub overtime_minutes: i64,
@@ -84,6 +86,7 @@ pub struct JsonGroups<'a> {
 #[derive(Debug, Serialize)]
 pub struct JsonGroupRow<'a> {
     pub key: &'a str,
+    /// Display name of the group (for example `No project`).
     pub name: &'a str,
     pub subtitle: Option<&'a str>,
     pub entries: u32,
@@ -116,7 +119,9 @@ pub struct JsonWeekRow<'a> {
     pub total: i64,
 }
 
+/// `date`, `start` and `end` are local wall-clock values in the user's time zone, not UTC.
 /// `end` is a local time of day; `end_date` is the local date it falls on.
+/// `duration` is display text; `minutes` is the value.
 #[derive(Debug, Serialize)]
 pub struct JsonEntry<'a> {
     pub date: NaiveDate,

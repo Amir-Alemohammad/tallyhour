@@ -85,11 +85,7 @@ impl JsonDocument {
             worked_decimal_hours: NumberText::decimal_hours(report.worked_minutes),
             required_minutes: required,
             required: DurationFormat::hm(required),
-            difference_minutes: if difference.extra {
-                difference.minutes
-            } else {
-                -difference.minutes
-            },
+            difference_minutes: difference.signed_minutes(),
             difference: difference.signed_hm(),
         }
     }

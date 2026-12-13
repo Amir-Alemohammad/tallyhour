@@ -34,6 +34,15 @@ impl PayDifference {
         }
     }
 
+    /// The minutes with their sign: negative when hours are missing.
+    pub fn signed_minutes(&self) -> i64 {
+        if self.extra {
+            self.minutes
+        } else {
+            -self.minutes
+        }
+    }
+
     /// `+5:45` or `−0:45`.
     pub fn signed_hm(&self) -> String {
         format!("{}{}", self.sign(), DurationFormat::hm(self.minutes))

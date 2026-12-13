@@ -46,12 +46,7 @@ impl StatementSection {
     }
 
     fn signed(difference: &PayDifference) -> Cell {
-        let minutes = if difference.extra {
-            difference.minutes
-        } else {
-            -difference.minutes
-        };
-        Cell::SignedMinutes(minutes)
+        Cell::SignedMinutes(difference.signed_minutes())
     }
 
     fn overtime_label(input: &StatementInput, pay: &PayBreakdown) -> String {
