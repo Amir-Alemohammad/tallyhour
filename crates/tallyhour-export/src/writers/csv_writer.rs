@@ -1,10 +1,11 @@
 use std::borrow::Cow;
+use std::fmt::Display;
 
 use csv::{Terminator, WriterBuilder};
 
 use crate::cell_text::CellText;
 use crate::constants::{
-    CSV_FORMULA_GUARD, CSV_FORMULA_TRIGGERS, CSV_MISSING_SECTION, CSV_RECORD_TERMINATOR,
+    CSV_BOM, CSV_FORMULA_GUARD, CSV_FORMULA_TRIGGERS, CSV_MISSING_SECTION, CSV_RECORD_TERMINATOR,
 };
 use crate::document::SummaryTable;
 use crate::types::{
@@ -19,7 +20,7 @@ impl CsvWriter {
         let table = Self::primary_table(doc)?;
         let mut writer = WriterBuilder::new()
             .terminator(Terminator::Any(CSV_RECORD_TERMINATOR))
-            .from_writer(Vec::new());
+            .from_writer(CSV_BOM.to_vec());
         writer
             .write_record(table.columns.iter().map(|column| column.header.as_str()))
             .map_err(Self::failure)?;
@@ -60,7 +61,7 @@ impl CsvWriter {
         }
     }
 
-    fn failure(error: impl std::fmt::Display) -> ExportError {
+    fn failure(error: impl Display) -> ExportError {
         ExportError::Csv(error.to_string())
     }
 }

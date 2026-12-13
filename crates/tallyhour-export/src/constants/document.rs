@@ -6,7 +6,6 @@ pub const DATE_ISO_FORMAT: &str = "%Y-%m-%d";
 pub const TIME_HM_FORMAT: &str = "%H:%M";
 pub const END_DAY_MARKER_PREFIX: &str = " (+";
 pub const END_DAY_MARKER_SUFFIX: &str = "d)";
-pub const MINUTES_PER_DAY: i64 = 1440;
 pub const COLUMN_ITEM: &str = "Item";
 pub const COLUMN_VALUE: &str = "Value";
 pub const ITEM_PRINT_WIDTH: u8 = 70;

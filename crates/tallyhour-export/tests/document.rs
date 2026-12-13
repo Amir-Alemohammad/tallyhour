@@ -355,4 +355,28 @@ fn tag_group_rows_may_over_count_but_the_total_is_the_report() {
         .map(|row| row[1].parse::<u32>().unwrap())
         .sum();
     assert_eq!(counted, 3);
+    assert_eq!(groups[0][..2], ["backend", "2"]);
+    assert_eq!(groups[1][..2], ["ops", "1"]);
+}
+
+#[test]
+fn end_marker_follows_the_real_end_date_when_rounding_is_on() {
+    let settings = Settings {
+        rounding: Rounding::Min15,
+        ..Fixture::spec_settings()
+    };
+    let f = Fixture::with(
+        settings,
+        vec![Fixture::entry(
+            1,
+            None,
+            &[],
+            "late",
+            utc(2026, 11, 2, 23, 40),
+            22,
+        )],
+    );
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Detailed, Fixture::defaults()));
+    let rows = TableText::plain(&doc.section(SectionKind::Entries).unwrap().table);
+    assert_eq!(rows[0][2], "00:02 (+1d)");
 }

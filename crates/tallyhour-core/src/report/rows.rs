@@ -49,6 +49,7 @@ impl<'a> ReportRows<'a> {
         let minutes = entry.minutes()?;
         let end_ms = entry.end_utc_ms?;
         let start = self.zone.local(entry.start_utc_ms);
+        let end = self.zone.local(end_ms);
         let project = self.project_of(entry);
         Some(ReportRow {
             entry_id: entry.id,
@@ -64,7 +65,8 @@ impl<'a> ReportRows<'a> {
             billable: entry.billable,
             date: start.date(),
             start: start.time(),
-            end: self.zone.local(end_ms).time(),
+            end: end.time(),
+            end_date: end.date(),
             minutes: self.rounding.apply(minutes),
         })
     }

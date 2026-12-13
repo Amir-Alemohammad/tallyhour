@@ -10,6 +10,7 @@ use tallyhour_core::types::report::{BillableFilter, GroupBy, Report, ReportFilte
 use tallyhour_core::types::tag::Tag;
 use tallyhour_core::types::{Currency, Overtime, PayMode, Period, Rounding, Settings};
 use tallyhour_core::zone::FixedOffsetZone;
+use tallyhour_export::constants::CSV_BOM;
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::types::{AppliedFilters, ExportOptions, ReportKind, StatementInput};
 use tallyhour_export::writers::CsvWriter;
@@ -144,7 +145,8 @@ impl Fixture {
     /// The CSV of a report kind with the UI default options, as text.
     pub fn csv(fixture: &Fixture, kind: ReportKind) -> String {
         let document = DocumentBuilder::build(&fixture.input(kind, Self::defaults()));
-        String::from_utf8(CsvWriter::write(&document).unwrap()).unwrap()
+        let bytes = CsvWriter::write(&document).unwrap();
+        String::from_utf8(bytes[CSV_BOM.len()..].to_vec()).unwrap()
     }
 
     pub fn all_options() -> ExportOptions {

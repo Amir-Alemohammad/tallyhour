@@ -146,6 +146,7 @@ fn report_row(
         date,
         start: NaiveTime::from_hms_opt(9, 0, 0).unwrap(),
         end: NaiveTime::from_hms_opt(10, 0, 0).unwrap(),
+        end_date: date,
         minutes,
     }
 }

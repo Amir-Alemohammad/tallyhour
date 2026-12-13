@@ -1,7 +1,9 @@
 mod support;
 
 use support::{utc, Fixture};
+use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::types::ReportKind;
+use tallyhour_export::writers::CsvWriter;
 
 #[test]
 fn summary_csv_header_matches_the_mockup() {
@@ -69,12 +71,16 @@ fn guard_covers_plus_and_at_but_not_other_cells() {
             Fixture::entry(1, None, &[], "+1 call", utc(2026, 11, 2, 8, 0), 60),
             Fixture::entry(2, None, &[], "@sam ping", utc(2026, 11, 3, 8, 0), 60),
             Fixture::entry(3, None, &[], "plain =x", utc(2026, 11, 4, 8, 0), 60),
+            Fixture::entry(4, None, &[], "\tTab", utc(2026, 11, 5, 8, 0), 60),
+            Fixture::entry(5, None, &[], "\rCR", utc(2026, 11, 6, 8, 0), 60),
         ],
     );
     let text = Fixture::csv(&f, ReportKind::Detailed);
     assert!(text.contains(",'+1 call,"));
     assert!(text.contains(",'@sam ping,"));
     assert!(text.contains(",plain =x,"));
+    assert!(text.contains(",'\tTab,"));
+    assert!(text.contains(",\"'\rCR\","));
     assert!(text.contains("2026-11-02,08:00,09:00,1:00,1.00,"));
 }
 
@@ -86,4 +92,11 @@ fn weekly_csv_and_an_empty_period() {
         Fixture::csv(&Fixture::empty(), ReportKind::Detailed),
         "Date,Start,End,Duration,Decimal hours,Project,Description,Tags,Billable\n"
     );
+}
+
+#[test]
+fn csv_starts_with_a_utf8_bom() {
+    let doc =
+        DocumentBuilder::build(&Fixture::spec().input(ReportKind::Summary, Fixture::defaults()));
+    assert_eq!(CsvWriter::write(&doc).unwrap()[..3], [0xEF, 0xBB, 0xBF]);
 }

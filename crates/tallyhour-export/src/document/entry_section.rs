@@ -1,11 +1,10 @@
-use chrono::Timelike;
 use tallyhour_core::types::report::ReportRow;
 
 use crate::constants::{
     COLUMN_BILLABLE, COLUMN_DATE, COLUMN_DECIMAL_HOURS, COLUMN_DESCRIPTION, COLUMN_DURATION,
     COLUMN_END, COLUMN_PROJECT, COLUMN_START, COLUMN_TAGS, DATE_PRINT_WIDTH,
-    DESCRIPTION_PRINT_WIDTH, DURATION_PRINT_WIDTH, MINUTES_PER_DAY, PROJECT_PRINT_WIDTH,
-    SHEET_ENTRIES, TAG_SEPARATOR, TOTAL_LABEL,
+    DESCRIPTION_PRINT_WIDTH, DURATION_PRINT_WIDTH, PROJECT_PRINT_WIDTH, SHEET_ENTRIES,
+    TAG_SEPARATOR, TOTAL_LABEL,
 };
 use crate::export_rows::ExportRows;
 use crate::types::{Align, Cell, Column, Row, Section, SectionKind, StatementInput, Table};
@@ -62,10 +61,9 @@ impl EntrySection {
 
     /// A plain time, or the time marked with the days after the start date it falls on.
     fn end_cell(entry: &ReportRow) -> Cell {
-        let start_minutes = i64::from(entry.start.num_seconds_from_midnight() / 60);
-        match (start_minutes + entry.minutes) / MINUTES_PER_DAY {
-            0 => Cell::Time(entry.end),
-            days => Cell::EndTime(entry.end, days as u32),
+        match u32::try_from((entry.end_date - entry.date).num_days()) {
+            Ok(days) if days > 0 => Cell::EndTime(entry.end, days),
+            _ => Cell::Time(entry.end),
         }
     }
 

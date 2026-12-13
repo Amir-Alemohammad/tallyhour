@@ -88,6 +88,8 @@ pub struct ReportRow {
     pub date: NaiveDate,
     pub start: NaiveTime,
     pub end: NaiveTime,
+    /// The local date of the real end, which can be after `date`.
+    pub end_date: NaiveDate,
     pub minutes: i64,
 }
 
