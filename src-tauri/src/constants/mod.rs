@@ -135,3 +135,19 @@ pub const TRACKING_THREAD_FAILED: &str = "could not start the tracking thread";
 pub const TRACKING_SNAPSHOT_FAILED: &str = "tracking: snapshot failed: ";
 /// Consecutive failed idle reads that reuse the last good reading; after that, no source.
 pub const IDLE_FAILED_READS_REUSED: u32 = 5;
+
+// Platform adapters
+pub const MUTTER_IDLE_BUS: &str = "org.gnome.Mutter.IdleMonitor";
+pub const MUTTER_IDLE_PATH: &str = "/org/gnome/Mutter/IdleMonitor/Core";
+pub const MUTTER_IDLE_INTERFACE: &str = "org.gnome.Mutter.IdleMonitor";
+pub const MUTTER_IDLE_METHOD: &str = "GetIdletime";
+/// D-Bus errors that mean this desktop has no idle monitor (as opposed to a passing failure).
+pub const MUTTER_MISSING_ERRORS: [&str; 4] = [
+    "org.freedesktop.DBus.Error.ServiceUnknown",
+    "org.freedesktop.DBus.Error.NameHasNoOwner",
+    "org.freedesktop.DBus.Error.UnknownObject",
+    "org.freedesktop.DBus.Error.UnknownMethod",
+];
+/// Logged once, before the error, when the idle time cannot be read from Mutter.
+pub const MUTTER_IDLE_FAILED: &str = "idle: cannot read the idle time from Mutter: ";
+pub const NOTIFICATION_FAILED: &str = "notification failed: ";
