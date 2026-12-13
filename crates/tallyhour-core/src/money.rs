@@ -1,8 +1,7 @@
 use rust_decimal::{Decimal, RoundingStrategy};
 
+use crate::constants::THOUSANDS_GROUP;
 use crate::types::Currency;
-
-const THOUSANDS_GROUP: usize = 3;
 
 pub struct MoneyFormat;
 
