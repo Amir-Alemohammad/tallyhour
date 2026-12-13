@@ -1,3 +1,4 @@
+use tallyhour_core::color::HexColor;
 use tallyhour_core::constants::MINUTES_PER_HOUR;
 
 use super::input_rules::InputRules;
@@ -18,7 +19,7 @@ pub(super) struct CheckedProjectInput<'i> {
 impl<'i> CheckedProjectInput<'i> {
     pub fn of(input: &'i ProjectInput) -> Result<CheckedProjectInput<'i>, AppError> {
         let name = InputRules::required(&input.name, EMPTY_PROJECT_NAME)?;
-        if !InputRules::hex_color(&input.color) {
+        if !HexColor::is_valid(&input.color) {
             return Err(AppError::InvalidInput(INVALID_PROJECT_COLOR.to_string()));
         }
         Ok(CheckedProjectInput {

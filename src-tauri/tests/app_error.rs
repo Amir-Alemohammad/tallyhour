@@ -10,6 +10,10 @@ fn store_errors_map_to_codes() {
         "duplicate_name"
     );
     assert_eq!(AppError::from(StoreError::NotFound).code(), "not_found");
+    assert!(matches!(
+        AppError::from(StoreError::InvalidBackup("This file is not a Tallyhour backup".into())),
+        AppError::InvalidInput(m) if m == "This file is not a Tallyhour backup"
+    ));
     assert_eq!(
         AppError::from(StoreError::Core(CoreError::InvalidSpan("x".into()))).code(),
         "invalid_input"

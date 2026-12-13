@@ -2,6 +2,8 @@ use rusqlite::ErrorCode;
 use tallyhour_core::types::error::CoreError;
 use thiserror::Error;
 
+use crate::constants::BACKUP_DAMAGED;
+
 #[derive(Debug, Error)]
 pub enum StoreError {
     #[error("database error: {0}")]
@@ -51,6 +53,23 @@ impl StoreError {
                 StoreError::ProjectHasEntries(project_id)
             }
             _ => StoreError::Sqlite(error),
+        }
+    }
+
+    /// The refusal for a backup whose rows cannot be restored.
+    pub fn damaged_backup() -> StoreError {
+        StoreError::InvalidBackup(BACKUP_DAMAGED.to_string())
+    }
+
+    /// Maps any constraint failure to `damaged_backup()`; other errors pass through.
+    pub fn damaged_if_constraint(self) -> StoreError {
+        match &self {
+            StoreError::Sqlite(rusqlite::Error::SqliteFailure(failure, _))
+                if failure.code == ErrorCode::ConstraintViolation =>
+            {
+                StoreError::damaged_backup()
+            }
+            _ => self,
         }
     }
 }

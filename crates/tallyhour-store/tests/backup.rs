@@ -13,7 +13,9 @@ use tallyhour_store::types::backup::{
 fn snapshots_every_table() {
     let db = migrated();
     BackupFixture::rich(&db);
-    let doc = BackupReader::new(&db).snapshot(1_765_620_900_000).unwrap();
+    let doc = BackupReader::new(&db)
+        .snapshot(BackupFixture::CREATED_AT_MS)
+        .unwrap();
     assert_eq!(
         (
             doc.app.as_str(),
@@ -22,7 +24,7 @@ fn snapshots_every_table() {
             doc.db_version,
             doc.created_at_utc_ms
         ),
-        ("tallyhour", "backup", 1, 1, 1_765_620_900_000)
+        ("tallyhour", "backup", 1, 1, BackupFixture::CREATED_AT_MS)
     );
     assert_eq!(
         doc.projects,
@@ -34,7 +36,7 @@ fn snapshots_every_table() {
                 billable_default: true,
                 estimate_minutes: None,
                 archived: false,
-                created_at: doc.projects[0].created_at,
+                created_at: 1_793_520_000_000,
             },
             BackupProject {
                 id: 2,
@@ -43,7 +45,7 @@ fn snapshots_every_table() {
                 billable_default: true,
                 estimate_minutes: Some(600),
                 archived: true,
-                created_at: doc.projects[1].created_at,
+                created_at: 1_793_523_600_000,
             },
         ]
     );
@@ -70,8 +72,8 @@ fn snapshots_every_table() {
                 billable: true,
                 start_utc: BackupFixture::FINISHED_START_MS,
                 end_utc: Some(BackupFixture::FINISHED_END_MS),
-                created_at: doc.entries[0].created_at,
-                updated_at: doc.entries[0].updated_at,
+                created_at: BackupFixture::FINISHED_END_MS,
+                updated_at: BackupFixture::FINISHED_END_MS,
                 tag_ids: vec![1, 2],
             },
             BackupEntry {
@@ -81,8 +83,8 @@ fn snapshots_every_table() {
                 billable: true,
                 start_utc: BackupFixture::RUNNING_START_MS,
                 end_utc: None,
-                created_at: doc.entries[1].created_at,
-                updated_at: doc.entries[1].updated_at,
+                created_at: BackupFixture::RUNNING_START_MS,
+                updated_at: BackupFixture::RUNNING_START_MS,
                 tag_ids: vec![],
             },
         ]
@@ -101,6 +103,7 @@ fn snapshots_every_table() {
             required_hours: 120,
         }]
     );
+    assert_eq!(doc, BackupFixture::document());
     assert_eq!(
         BackupJson::parse(&BackupJson::to_bytes(&doc).unwrap()).unwrap(),
         doc

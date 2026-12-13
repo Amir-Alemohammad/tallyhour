@@ -1,5 +1,7 @@
 pub const NO_PROJECT_LABEL: &str = "No project";
 pub const NO_PROJECT_COLOR: &str = "#8A949B";
+/// Hex digits after the `#` of a project color.
+pub const HEX_COLOR_DIGITS: usize = 6;
 pub const NO_TAG_LABEL: &str = "(no tag)";
 pub const NO_DESCRIPTION_LABEL: &str = "(no description)";
 pub const DEFAULT_REQUIRED_HOURS: u32 = 145;

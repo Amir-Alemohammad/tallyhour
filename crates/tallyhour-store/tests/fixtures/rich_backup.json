@@ -1,0 +1,76 @@
+{
+  "app": "tallyhour",
+  "kind": "backup",
+  "schema": 1,
+  "db_version": 1,
+  "created_at_utc_ms": 1797156900000,
+  "projects": [
+    {
+      "id": 1,
+      "name": "Platform API",
+      "color": "#4C8DFF",
+      "billable_default": true,
+      "estimate_minutes": null,
+      "archived": false,
+      "created_at": 1793520000000
+    },
+    {
+      "id": 2,
+      "name": "Old",
+      "color": "#8892A6",
+      "billable_default": true,
+      "estimate_minutes": 600,
+      "archived": true,
+      "created_at": 1793523600000
+    }
+  ],
+  "tags": [
+    {
+      "id": 1,
+      "name": "backend"
+    },
+    {
+      "id": 2,
+      "name": "team"
+    }
+  ],
+  "entries": [
+    {
+      "id": 1,
+      "description": "Spec review",
+      "project_id": 1,
+      "billable": true,
+      "start_utc": 1793610000000,
+      "end_utc": 1793613600000,
+      "created_at": 1793613600000,
+      "updated_at": 1793613600000,
+      "tag_ids": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": 2,
+      "description": "Deploy",
+      "project_id": null,
+      "billable": true,
+      "start_utc": 1797152400000,
+      "end_utc": null,
+      "created_at": 1797152400000,
+      "updated_at": 1797152400000,
+      "tag_ids": []
+    }
+  ],
+  "settings": [
+    {
+      "key": "app",
+      "value": "{\"pay_mode\":\"monthly\",\"currency\":\"USD\",\"amount\":\"0\",\"required_hours_default\":145,\"overtime\":\"1\",\"deduct_missing\":true,\"rounding\":\"off\",\"your_name\":\"\",\"manager_name\":\"\",\"tracking\":{\"idle_prompt\":true,\"idle_minutes\":10,\"start_reminder\":true,\"reminder_time\":\"09:30:00\",\"long_timer_warning\":true,\"long_timer_hours\":10,\"show_in_top_bar\":true},\"theme\":\"system\"}"
+    }
+  ],
+  "month_overrides": [
+    {
+      "year_month": "2026-12",
+      "required_hours": 120
+    }
+  ]
+}

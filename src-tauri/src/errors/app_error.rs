@@ -65,6 +65,7 @@ impl From<StoreError> for AppError {
             StoreError::ProjectHasEntries(_) => Self::ProjectHasEntries,
             StoreError::InvalidEntry(message) => Self::InvalidInput(message),
             StoreError::InvalidOverride(_) => Self::InvalidInput(error.to_string()),
+            StoreError::InvalidBackup(message) => Self::InvalidInput(message),
             StoreError::Core(core) => Self::from(core),
             StoreError::Sqlite(_) | StoreError::Serde(_) => Self::Database(error.to_string()),
             StoreError::Io(_) => Self::Io(error.to_string()),

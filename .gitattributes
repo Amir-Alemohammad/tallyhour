@@ -1,1 +1,2 @@
 crates/tallyhour-core/tests/fixtures/** -text
+crates/tallyhour-store/tests/fixtures/** -text

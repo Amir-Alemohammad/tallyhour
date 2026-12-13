@@ -4,18 +4,18 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use rusqlite::params_from_iter;
+use rust_decimal::Decimal;
 use tallyhour_core::types::clockify::ClockStyle;
 use tallyhour_core::types::entry::EntryDraft;
 use tallyhour_core::types::ids::{ProjectId, TagId};
 use tallyhour_core::types::import_plan::{CatalogRef, ImportPlan, PlannedEntry};
-use tallyhour_core::types::period::YearMonth;
 use tallyhour_core::types::Settings;
+use tallyhour_store::backup::json::BackupJson;
+use tallyhour_store::backup::restorer::Restorer;
 use tallyhour_store::database::Database;
-use tallyhour_store::repos::entries::EntryRepo;
-use tallyhour_store::repos::month_overrides::MonthOverrideRepo;
 use tallyhour_store::repos::projects::ProjectRepo;
-use tallyhour_store::repos::settings::SettingsRepo;
 use tallyhour_store::repos::tags::TagRepo;
+use tallyhour_store::types::backup::BackupDocument;
 
 pub fn migrated() -> Database {
     let mut db = Database::open_in_memory().unwrap();
@@ -32,49 +32,118 @@ pub fn seeded(db: &Database) -> (ProjectId, TagId) {
     (project.id, tag.id)
 }
 
-/// The one shared set of rows every backup test starts from.
+/// The one shared set of rows every backup test starts from, kept as the
+/// checked-in backup `tests/fixtures/rich_backup.json`.
 pub struct BackupFixture;
 
 impl BackupFixture {
     pub const FINISHED_START_MS: i64 = 1_793_610_000_000; // 2026-11-02 09:00 UTC
     pub const FINISHED_END_MS: i64 = 1_793_613_600_000; // 2026-11-02 10:00 UTC
     pub const RUNNING_START_MS: i64 = 1_797_152_400_000; // 2026-12-13 09:00 UTC
+    pub const CREATED_AT_MS: i64 = 1_797_156_900_000; // 2026-12-13 10:15 UTC
 
-    /// `seeded`, an archived project `Old` (estimate 600), tag `team`, a finished
-    /// entry tagged backend+team, a running entry, saved default settings and a
-    /// month override of 120 hours for 2026-12.
+    const RICH_JSON: &'static [u8] = include_bytes!("../fixtures/rich_backup.json");
+
+    /// Projects `Platform API` and archived `Old` (estimate 600), tags `backend`
+    /// and `team`, a finished entry tagged backend+team, a running entry,
+    /// default settings and a month override of 120 hours for 2026-12.
+    pub fn document() -> BackupDocument {
+        BackupJson::parse(Self::RICH_JSON).unwrap()
+    }
+
+    /// Replaces everything in `db` with `document()`.
     pub fn rich(db: &Database) {
-        let (api, backend) = seeded(db);
-        let old = ProjectRepo::new(db)
-            .create("Old", "#8892A6", true, Some(600))
-            .unwrap();
-        ProjectRepo::new(db).set_archived(old.id, true).unwrap();
-        let team = TagRepo::new(db).create("team").unwrap();
-        let entries = EntryRepo::new(db);
-        entries
-            .create(&EntryDraft {
-                project_id: Some(api),
-                tag_ids: vec![team.id, backend],
-                ..finished(
-                    "Spec review",
-                    Self::FINISHED_START_MS,
-                    Self::FINISHED_END_MS,
-                )
-            })
-            .unwrap();
-        entries
-            .start_timer(&draft("Deploy"), Self::RUNNING_START_MS)
-            .unwrap();
-        SettingsRepo::new(db).save(&Settings::default()).unwrap();
-        MonthOverrideRepo::new(db)
-            .set(
-                YearMonth {
-                    year: 2026,
-                    month: 12,
-                },
-                120,
-            )
-            .unwrap();
+        Restorer::new(db).replace_all(&Self::document()).unwrap();
+    }
+
+    /// `doc` with its creation time cleared, to compare two snapshots.
+    pub fn without_time(mut doc: BackupDocument) -> BackupDocument {
+        doc.created_at_utc_ms = 0;
+        doc
+    }
+}
+
+/// Copies of a good backup, each broken in one way a restore must refuse
+/// as damaged.
+pub struct DamagedBackup;
+
+impl DamagedBackup {
+    /// `(what is wrong, the broken copy)` for every refusal rule.
+    pub fn cases(good: &BackupDocument) -> Vec<(&'static str, BackupDocument)> {
+        let invalid_settings = serde_json::to_string(&Settings {
+            amount: Decimal::NEGATIVE_ONE,
+            ..Settings::default()
+        })
+        .unwrap();
+        vec![
+            ("schema 0", Self::with(good, |d| d.schema = 0)),
+            ("db_version 0", Self::with(good, |d| d.db_version = 0)),
+            ("db_version -1", Self::with(good, |d| d.db_version = -1)),
+            (
+                "missing project",
+                Self::with(good, |d| d.entries[0].project_id = Some(999)),
+            ),
+            (
+                "missing tag",
+                Self::with(good, |d| d.entries[0].tag_ids = vec![999]),
+            ),
+            (
+                "duplicate tag id",
+                Self::with(good, |d| d.entries[0].tag_ids = vec![1, 1]),
+            ),
+            (
+                "two running",
+                Self::with(good, |d| d.entries[0].end_utc = None),
+            ),
+            (
+                "end before start",
+                Self::with(good, |d| d.entries[0].end_utc = Some(0)),
+            ),
+            (
+                "duplicate entry id",
+                Self::with(good, |d| d.entries[1].id = 1),
+            ),
+            (
+                "settings not json",
+                Self::with(good, |d| d.settings[0].value = "not json".into()),
+            ),
+            (
+                "invalid settings",
+                Self::with(good, |d| d.settings[0].value = invalid_settings.clone()),
+            ),
+            (
+                "color not hex",
+                Self::with(good, |d| {
+                    d.projects[0].color = "red;background:url(x)".into()
+                }),
+            ),
+            (
+                "blank project name",
+                Self::with(good, |d| d.projects[0].name = "  ".into()),
+            ),
+            (
+                "blank tag name",
+                Self::with(good, |d| d.tags[0].name = "".into()),
+            ),
+            (
+                "same project name",
+                Self::with(good, |d| d.projects[1].name = "platform api".into()),
+            ),
+            (
+                "override too large",
+                Self::with(good, |d| d.month_overrides[0].required_hours = 745),
+            ),
+            (
+                "override month unreadable",
+                Self::with(good, |d| d.month_overrides[0].year_month = "2026-13".into()),
+            ),
+        ]
+    }
+
+    fn with(good: &BackupDocument, change: impl FnOnce(&mut BackupDocument)) -> BackupDocument {
+        let mut doc = good.clone();
+        change(&mut doc);
+        doc
     }
 }
 
