@@ -8,9 +8,14 @@ if [ "$#" -ne 1 ]; then
   exit 1
 fi
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+die() {
+  echo "FAIL: $1" >&2
+  exit 1
+}
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || die "cannot resolve the scripts directory"
 deb="$1"
-tmp="$(mktemp -d)"
+tmp="$(mktemp -d)" || die "cannot create a temp dir"
 trap 'rm -rf "$tmp"' EXIT
 
 failures=0
@@ -19,17 +24,25 @@ fail() {
   failures=1
 }
 
-package="$(dpkg-deb -f "$deb" Package)"
+package="$(dpkg-deb -f "$deb" Package)" || die "cannot read $deb with dpkg-deb"
 [ "$package" = "tallyhour" ] || fail "Package is '$package', expected tallyhour"
 
-depends="$(dpkg-deb -f "$deb" Depends || true)"
+depends="$(dpkg-deb -f "$deb" Depends)" || die "cannot read Depends from $deb"
 for lib in libayatana-appindicator3-1 libwebkit2gtk-4.1-0; do
-  [[ "$depends" == *"$lib"* ]] || fail "Depends lacks $lib"
+  found=0
+  while IFS= read -r entry; do
+    entry="${entry#"${entry%%[![:space:]]*}"}"
+    entry="${entry%%[[:space:]]*}"
+    [ "$entry" = "$lib" ] && found=1
+  done <<EOF
+$(printf '%s\n' "$depends" | tr ',' '\n')
+EOF
+  [ "$found" -eq 1 ] || fail "Depends lacks $lib"
 done
 
-dpkg-deb -x "$deb" "$tmp"
+dpkg-deb -x "$deb" "$tmp" || die "cannot extract $deb"
 
-[ -x "$tmp/usr/bin/tallyhour" ] || fail "usr/bin/tallyhour is missing or not executable"
+{ [ -f "$tmp/usr/bin/tallyhour" ] && [ -x "$tmp/usr/bin/tallyhour" ]; } || fail "usr/bin/tallyhour is missing or not executable"
 
 shopt -s nullglob
 desktops=("$tmp"/usr/share/applications/*.desktop)
@@ -37,7 +50,7 @@ if [ "${#desktops[@]}" -ne 1 ]; then
   fail "expected exactly one .desktop file, found ${#desktops[@]}"
 else
   for line in Exec=tallyhour Icon=tallyhour StartupWMClass=tallyhour; do
-    grep -qx "$line" "${desktops[0]}" || fail "desktop file lacks $line"
+    grep -qxF "$line" "${desktops[0]}" || fail "desktop file lacks $line"
   done
   if command -v desktop-file-validate >/dev/null; then
     desktop-file-validate "${desktops[0]}" || fail "desktop-file-validate rejected the desktop file"

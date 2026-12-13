@@ -16,14 +16,17 @@ trap 'rm -rf "$tmp"' EXIT
 
 pnpm tauri icon src-tauri/icons/app-icon.svg -o "$tmp" >/dev/null
 
-mapfile -t icons < <(node -e 'for (const i of require("./src-tauri/tauri.conf.json").bundle.icon) console.log(i)')
-if [ "${#icons[@]}" -eq 0 ]; then
+icon_list="$(node -e 'for (const i of require("./src-tauri/tauri.conf.json").bundle.icon) console.log(i)')" || {
+  echo "FAIL: could not read src-tauri/tauri.conf.json" >&2
+  exit 1
+}
+if [ -z "$icon_list" ]; then
   echo "FAIL: bundle.icon in src-tauri/tauri.conf.json is empty" >&2
   exit 1
 fi
 
 failures=0
-for icon in "${icons[@]}"; do
+while IFS= read -r icon; do
   name="$(basename "$icon")"
   if [ -f "$tmp/$name" ]; then
     cp "$tmp/$name" "src-tauri/icons/$name"
@@ -31,7 +34,9 @@ for icon in "${icons[@]}"; do
     echo "FAIL: tauri icon did not produce $name" >&2
     failures=1
   fi
-done
+done <<EOF
+$icon_list
+EOF
 
 if [ "$failures" -ne 0 ]; then
   exit 1
