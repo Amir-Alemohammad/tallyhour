@@ -24,6 +24,14 @@ impl Grouper {
         groups
     }
 
+    /// The keys of the groups `row` counts toward (several for tag grouping).
+    pub fn keys(row: &ReportRow, by: GroupBy) -> Vec<String> {
+        Self::seeds(row, by)
+            .into_iter()
+            .map(|seed| seed.key)
+            .collect()
+    }
+
     fn accumulate(rows: &[ReportRow], by: GroupBy) -> Vec<Group> {
         let mut index: HashMap<String, usize> = HashMap::new();
         let mut groups: Vec<Group> = Vec::new();

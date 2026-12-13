@@ -106,3 +106,43 @@ pub struct Group {
     /// This group's minutes divided by the total minutes of all rows.
     pub share: Decimal,
 }
+
+/// One Monday-to-Sunday column of the weekly matrix, clipped to the period.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WeekColumn {
+    pub start: NaiveDate,
+    pub end: NaiveDate,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WeeklyRow {
+    pub group: Group,
+    /// Minutes per column, in column order.
+    pub cells: Vec<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WeeklyMatrix {
+    pub columns: Vec<WeekColumn>,
+    pub rows: Vec<WeeklyRow>,
+    pub totals: Vec<i64>,
+    pub total: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChartBucket {
+    pub label: String,
+    pub minutes: i64,
+    pub target_minutes: Decimal,
+    pub weekend: bool,
+    pub met: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChartSeries {
+    pub daily: bool,
+    pub buckets: Vec<ChartBucket>,
+    pub target_line_minutes: Decimal,
+    pub max_minutes: Decimal,
+}

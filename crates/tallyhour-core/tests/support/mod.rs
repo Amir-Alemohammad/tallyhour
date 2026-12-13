@@ -144,3 +144,8 @@ fn report_row(
         minutes,
     }
 }
+
+/// November 2026, first to last day.
+pub fn nov() -> tallyhour_core::types::Period {
+    tallyhour_core::types::Period::new(d(2026, 11, 1), d(2026, 11, 30)).unwrap()
+}

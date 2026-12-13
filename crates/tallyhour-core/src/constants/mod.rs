@@ -23,3 +23,7 @@ pub const MILLIS_PER_MINUTE: i64 = 60_000;
 pub const MILLIS_PER_MINUTE_HALF: i64 = MILLIS_PER_MINUTE / 2;
 pub const WEEKDAY_ABBREVIATIONS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 pub const NO_PROJECT_KEY: &str = "-";
+pub const LABEL_RANGE_SEPARATOR: &str = "–";
+pub const CHART_HEADROOM_FACTOR: rust_decimal::Decimal =
+    rust_decimal::Decimal::from_parts(13, 0, 0, false, 1);
+pub const CHART_MIN_MAX_MINUTES: i64 = 60;
