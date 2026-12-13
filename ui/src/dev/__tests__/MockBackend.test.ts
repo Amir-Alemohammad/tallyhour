@@ -58,13 +58,21 @@ const sampleArgs: Partial<Record<CommandName, Record<string, unknown>>> = {
   remove_month_override: { year_month: "2026-11" },
 };
 
+const MAX_SEED_ENTRY_ID = 500;
+
 /** Only November 2026 entries: 15 days of 10:03, so 150:45 worked ("now" is Dec 11). */
 function pricedBackend(): MockBackend {
   const b = backend();
-  const recent = b.handle("list_recent", { days: 3660 }) as RecentEntries;
-  const ids = recent.days.flatMap((d) => d.entries.map((e) => e.id));
-  ids.push((b.handle("get_running", {}) as EntryView).id);
-  for (const id of ids) b.handle("delete_entry", { id });
+  // A fresh backend numbers its seed entries 1..n, so this clears every one (running included).
+  for (let id = 1; id <= MAX_SEED_ENTRY_ID; id++) {
+    try {
+      b.handle("delete_entry", { id });
+    } catch (failure) {
+      expect(failure).toHaveProperty("code", "not_found");
+    }
+  }
+  expect((b.handle("list_recent", { days: 3660 }) as RecentEntries).days).toEqual([]);
+  expect(b.handle("get_running", {})).toBeNull();
   for (let day = 2; day <= 16; day++) {
     const date = `2026-11-${String(day).padStart(2, "0")}`;
     b.handle("create_entry", { fields, span: { date, from: "09:00", to: "19:03" } });
@@ -209,7 +217,9 @@ describe("MockBackend", () => {
     });
     b.handle("save_settings", { form: { ...form, pay_mode: "hourly", amount: "10.005" } });
     expect(preview().hourly_rate).toBe("$10.01");
-    b.handle("save_settings", { form: { ...form, currency: "IRT", amount: "10" } });
+    b.handle("save_settings", {
+      form: { ...form, pay_mode: "hourly", currency: "IRT", amount: "10" },
+    });
     expect(preview().hourly_rate).toBe("10 IRT");
   });
 });
