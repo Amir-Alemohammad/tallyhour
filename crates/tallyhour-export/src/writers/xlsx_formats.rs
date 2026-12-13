@@ -77,13 +77,20 @@ impl XlsxFormats {
                 CellText::plain(cell),
                 &style(Format::new()),
             )?,
-            Cell::Minutes(minutes) | Cell::SignedMinutes(minutes) => sheet
-                .write_number_with_format(
-                    row,
-                    col,
-                    minutes.abs() as f64 / MINUTES_PER_DAY,
-                    &style(Self::duration()),
-                )?,
+            Cell::Minutes(minutes) => sheet.write_number_with_format(
+                row,
+                col,
+                Self::days(*minutes),
+                &style(Self::duration()),
+            )?,
+            // Excel cannot show a negative `[h]:mm` value (it prints `####`), and the row label
+            // (`Extra hours` / `Missing hours`) already carries the sign, so only the size is stored.
+            Cell::SignedMinutes(minutes) => sheet.write_number_with_format(
+                row,
+                col,
+                Self::days(minutes.abs()),
+                &style(Self::duration()),
+            )?,
             Cell::DecimalHours(minutes) => sheet.write_number_with_format(
                 row,
                 col,
@@ -119,6 +126,11 @@ impl XlsxFormats {
             )?,
         };
         Ok(())
+    }
+
+    /// Minutes as the fraction of days a `[h]:mm` cell holds.
+    fn days(minutes: i64) -> f64 {
+        minutes as f64 / MINUTES_PER_DAY
     }
 
     /// The only `Decimal` to `f64` conversion of the XLSX writer.

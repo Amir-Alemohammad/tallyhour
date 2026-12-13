@@ -158,3 +158,13 @@ fn times_are_cells_and_a_day_marked_end_is_text() {
     assert!(end.shared_string);
     assert_eq!(end.value, "02:00 (+1d)");
 }
+
+#[test]
+fn worked_hours_are_bound_to_the_hours_format() {
+    let bytes = Fixture::xlsx(&Fixture::spec(), ReportKind::Salary, Fixture::defaults());
+    let row = XlsxReader::find(&bytes, 1, "Worked hours").unwrap();
+    let at = format!("B{row}");
+    let worked = XlsxReader::cell(&bytes, 1, &at);
+    assert!((worked.value.parse::<f64>().unwrap() - 9045.0 / 1440.0).abs() < 1e-9);
+    assert_eq!(XlsxReader::number_format(&bytes, 1, &at), "[h]:mm");
+}

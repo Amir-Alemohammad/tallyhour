@@ -20,11 +20,7 @@ impl XlsxReader {
     /// `sheet` is 1-based, `at` an A1 reference such as `C2`.
     pub fn cell(bytes: &[u8], sheet: usize, at: &str) -> XlsxCell {
         let xml = Self::sheet_xml(bytes, sheet);
-        let open = format!("<c r=\"{at}\"");
-        let start = xml
-            .find(&open)
-            .unwrap_or_else(|| panic!("no cell {at} on sheet {sheet}"));
-        let rest = &xml[start..];
+        let rest = Self::cell_xml(&xml, sheet, at);
         let tag = &rest[..rest.find('>').unwrap()];
         let shared_string = tag.contains("t=\"s\"");
         let raw = Self::between(rest, "<v>", "</v>").unwrap_or_default();
@@ -51,12 +47,42 @@ impl XlsxReader {
         })
     }
 
+    /// The number format code a cell is bound to: its `s=` index into `cellXfs`, that entry's
+    /// `numFmtId`, then the `numFmt` with that id.
+    pub fn number_format(bytes: &[u8], sheet: usize, at: &str) -> String {
+        let xml = Self::sheet_xml(bytes, sheet);
+        let rest = Self::cell_xml(&xml, sheet, at);
+        let tag = &rest[..rest.find('>').unwrap()];
+        let style: usize = Self::between(tag, " s=\"", "\"")
+            .map(|index| index.parse().unwrap())
+            .unwrap_or_default();
+        let styles = Self::styles(bytes);
+        let cell_xfs = Self::between(&styles, "<cellXfs", "</cellXfs>").expect("no cellXfs");
+        let format_id = &Self::attribute_values(&cell_xfs, "<xf ", "numFmtId")[style];
+        let ids = Self::attribute_values(&styles, "<numFmt ", "numFmtId");
+        let codes = Self::attribute_values(&styles, "<numFmt ", "formatCode");
+        let index = ids
+            .iter()
+            .position(|id| id == format_id)
+            .unwrap_or_else(|| panic!("no custom numFmt {format_id} for {at}"));
+        codes[index].clone()
+    }
+
     pub fn styles(bytes: &[u8]) -> String {
         Self::part(bytes, "xl/styles.xml")
     }
 
     fn sheet_xml(bytes: &[u8], sheet: usize) -> String {
         Self::part(bytes, &format!("xl/worksheets/sheet{sheet}.xml"))
+    }
+
+    /// The sheet XML from the opening tag of cell `at` on.
+    fn cell_xml<'a>(xml: &'a str, sheet: usize, at: &str) -> &'a str {
+        let open = format!("<c r=\"{at}\"");
+        let start = xml
+            .find(&open)
+            .unwrap_or_else(|| panic!("no cell {at} on sheet {sheet}"));
+        &xml[start..]
     }
 
     fn shared_strings(bytes: &[u8]) -> Vec<String> {
