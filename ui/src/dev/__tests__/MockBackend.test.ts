@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COMMANDS } from "../../constants/commands";
 import { MOCK_IDLE_STALE } from "../../constants/mock";
+import { DateText } from "../../services/DateText";
 import { BlockClusters } from "../../test/BlockClusters";
 import { ExportFixture } from "../../test/ExportFixture";
 import type { CalendarWeekView } from "../../types/generated/CalendarWeekView";
@@ -22,6 +23,7 @@ import type { SettingsForm } from "../../types/generated/SettingsForm";
 import type { SettingsSaveResult } from "../../types/generated/SettingsSaveResult";
 import type { TagRowView } from "../../types/generated/TagRowView";
 import { MockBackend } from "../MockBackend";
+import { MockPeriods } from "../MockPeriods";
 
 type CommandName = (typeof COMMANDS)[keyof typeof COMMANDS];
 
@@ -174,6 +176,18 @@ describe("MockBackend", () => {
     const before = b.handle("calendar_week", { offset: -1 }) as CalendarWeekView;
     expect(before.label).not.toBe(week.label);
     expect(before.days.flatMap((d) => d.blocks).every((x) => x.live === null)).toBe(true);
+  });
+
+  it("labels the calendar week, flags today and lists the hour slots", () => {
+    const b = backend();
+    const week = b.handle("calendar_week", { offset: 0 }) as CalendarWeekView;
+    const today = DateText.iso(new Date(NOW));
+    expect(week.days.find((d) => d.today)?.date).toBe(today);
+    const [monday, sunday] = [week.days[0].date, week.days[6].date];
+    expect(week.label).toBe(MockPeriods.label(DateText.parse(monday)!, DateText.parse(sunday)!));
+    expect(week.hours).toHaveLength(13);
+    expect(week.hours[0]).toEqual({ from: "07:00", to: "08:00" });
+    expect(week.hours[12]).toEqual({ from: "19:00", to: "20:00" });
   });
 
   it("projects page, refused delete and estimate label", () => {

@@ -10,8 +10,8 @@ import type { EntryView } from "../types/generated/EntryView";
 import type { HourSlotView } from "../types/generated/HourSlotView";
 import type { MockEntry } from "../types/mock";
 import { MockBlockLayout } from "./MockBlockLayout";
-import { MockCalendar } from "./MockCalendar";
 import type { MockDb } from "./MockDb";
+import { MockDays } from "./MockDays";
 import { MockPeriods } from "./MockPeriods";
 import type { MockViews } from "./MockViews";
 
@@ -27,25 +27,19 @@ export class MockCalendarWeek {
   ) {}
 
   week(offset: number): CalendarWeekView {
-    const today = this.today();
-    const monday = DateText.addDays(MockCalendar.mondayOf(today), DAYS_PER_WEEK * offset);
-    const sunday = DateText.addDays(monday, DAYS_PER_WEEK - 1);
+    const today = MockDays.startOfDay(this.now());
+    const week = MockPeriods.week(DateText.addDays(today, DAYS_PER_WEEK * offset));
     const days = Array.from({ length: DAYS_PER_WEEK }, (_, n) =>
-      this.day(DateText.addDays(monday, n), today),
+      this.day(DateText.addDays(week.start, n), today),
     );
     return {
       offset,
-      label: MockPeriods.label(monday, sunday),
+      label: MockPeriods.view(week).label,
       window_minutes: MockCalendarWeek.windowMinutes(),
       hours: MockCalendarWeek.hours(),
       days,
       as_of_utc_ms: this.now(),
     };
-  }
-
-  /** Local midnight of the current day. */
-  private today(): Date {
-    return DateText.addDays(new Date(this.now()), 0);
   }
 
   private day(date: Date, today: Date): CalendarDayView {
@@ -59,7 +53,7 @@ export class MockCalendarWeek {
       date: iso,
       label: `${WEEKDAY_SHORT[(date.getDay() + 6) % 7]} ${date.getDate()}`,
       long_label: DateText.dayLabel(date, date),
-      today: iso === DateText.iso(today),
+      today: date.getTime() === today.getTime(),
       finished_minutes: finished,
       total_label: DurationText.hm(finished),
       blocks: this.layout(date, own),
@@ -110,10 +104,9 @@ export class MockCalendarWeek {
   }
 
   private static hours(): HourSlotView[] {
-    const clock = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
     return Array.from({ length: MOCK_CALENDAR.endHour - MOCK_CALENDAR.firstHour }, (_, i) => ({
-      from: clock(MOCK_CALENDAR.firstHour + i),
-      to: clock(MOCK_CALENDAR.firstHour + i + 1),
+      from: TimeText.format(MOCK_CALENDAR.firstHour + i, 0),
+      to: TimeText.format(MOCK_CALENDAR.firstHour + i + 1, 0),
     }));
   }
 }

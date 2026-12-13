@@ -87,13 +87,14 @@ export class MockPeriods {
     return `${first}${MOCK_PERIOD_SEPARATOR}${DateText.full(end)}`;
   }
 
-  private static day(date: Date): MockPeriod {
-    return { start: date, end: date };
-  }
-
-  private static week(date: Date): MockPeriod {
+  /** Monday to Sunday of the week holding `date`. */
+  static week(date: Date): MockPeriod {
     const monday = MockCalendar.mondayOf(date);
     return { start: monday, end: DateText.addDays(monday, DAYS_PER_WEEK - 1) };
+  }
+
+  private static day(date: Date): MockPeriod {
+    return { start: date, end: date };
   }
 
   private static isWholeMonths(period: MockPeriod): boolean {

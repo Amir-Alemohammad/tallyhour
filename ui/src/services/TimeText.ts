@@ -34,6 +34,11 @@ export class TimeText {
     return end < start ? end + MINUTES_PER_DAY - start : end - start;
   }
 
+  /** `HH:MM` from whole hours and minutes. */
+  static format(hours: number, minutes: number): string {
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+  }
+
   private static toMinutes(text: string): number | null {
     const match = STRICT_TIME_PATTERN.exec(text);
     if (!match) return null;
@@ -44,9 +49,5 @@ export class TimeText {
 
   private static inRange(hours: number, minutes: number): boolean {
     return hours < HOURS_PER_DAY && minutes < MINUTES_PER_HOUR;
-  }
-
-  private static format(hours: number, minutes: number): string {
-    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
   }
 }
