@@ -2,6 +2,8 @@
 
 mod fixture;
 mod table_text;
+mod xlsx_reader;
 
 pub use fixture::{d, utc, Fixture};
 pub use table_text::TableText;
+pub use xlsx_reader::{XlsxCell, XlsxReader};

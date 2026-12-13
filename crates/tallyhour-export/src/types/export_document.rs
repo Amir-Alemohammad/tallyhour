@@ -1,6 +1,7 @@
 use tallyhour_core::types::{Currency, Period};
 
-use super::{ReportKind, Row, Section, SectionKind};
+use super::{ReportKind, Row, Section, SectionKind, Table};
+use crate::document::SheetList;
 
 /// A report ready for any writer: header facts plus its sections in print order.
 #[derive(Debug, Clone, PartialEq)]
@@ -22,5 +23,10 @@ pub struct ExportDocument {
 impl ExportDocument {
     pub fn section(&self, kind: SectionKind) -> Option<&Section> {
         self.sections.iter().find(|section| section.kind == kind)
+    }
+
+    /// Worksheet name and table of each sheet, `Summary` first (see `SheetList`).
+    pub fn sheets(&self) -> Vec<(String, Table)> {
+        SheetList::of(self)
     }
 }

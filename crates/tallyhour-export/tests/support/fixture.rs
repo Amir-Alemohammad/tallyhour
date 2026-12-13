@@ -13,7 +13,7 @@ use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_export::constants::CSV_BOM;
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::types::{AppliedFilters, ExportOptions, ReportKind, StatementInput};
-use tallyhour_export::writers::{CsvWriter, JsonWriter};
+use tallyhour_export::writers::{CsvWriter, JsonWriter, XlsxWriter};
 
 pub fn d(y: i32, m: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, day).unwrap()
@@ -147,6 +147,11 @@ impl Fixture {
         let document = DocumentBuilder::build(&fixture.input(kind, Self::defaults()));
         let bytes = CsvWriter::write(&document).unwrap();
         String::from_utf8(bytes[CSV_BOM.len()..].to_vec()).unwrap()
+    }
+
+    /// The XLSX package of a report kind.
+    pub fn xlsx(fixture: &Fixture, kind: ReportKind, options: ExportOptions) -> Vec<u8> {
+        XlsxWriter::write(&DocumentBuilder::build(&fixture.input(kind, options))).unwrap()
     }
 
     /// The JSON of a report kind, parsed.

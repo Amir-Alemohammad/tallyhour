@@ -6,7 +6,7 @@ use tallyhour_core::types::report::{BillableFilter, GroupBy};
 use tallyhour_core::types::{Currency, PayMode, Rounding, Settings};
 use tallyhour_export::cell_text::CellText;
 use tallyhour_export::document::{DocumentBuilder, SummaryTable};
-use tallyhour_export::types::{AppliedFilters, Cell, ReportKind, SectionKind};
+use tallyhour_export::types::{AppliedFilters, Cell, ExportOptions, ReportKind, SectionKind};
 
 #[test]
 fn statement_shows_the_working_for_the_spec_example() {
@@ -379,4 +379,28 @@ fn end_marker_follows_the_real_end_date_when_rounding_is_on() {
     let doc = DocumentBuilder::build(&f.input(ReportKind::Detailed, Fixture::defaults()));
     let rows = TableText::plain(&doc.section(SectionKind::Entries).unwrap().table);
     assert_eq!(rows[0][2], "00:02 (+1d)");
+}
+
+#[test]
+fn sheets_start_with_the_summary_and_follow_the_section_order() {
+    let f = Fixture::spec();
+    let names = |kind, options| -> Vec<String> {
+        DocumentBuilder::build(&f.input(kind, options))
+            .sheets()
+            .into_iter()
+            .map(|(name, _)| name)
+            .collect()
+    };
+    assert_eq!(
+        names(ReportKind::Salary, Fixture::all_options()),
+        ["Summary", "Projects", "Entries"]
+    );
+    let without_salary = ExportOptions {
+        salary: false,
+        ..Fixture::defaults()
+    };
+    assert_eq!(
+        names(ReportKind::Weekly, without_salary),
+        ["Summary", "Projects", "Weekly"]
+    );
 }

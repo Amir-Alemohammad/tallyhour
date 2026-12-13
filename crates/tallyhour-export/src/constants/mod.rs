@@ -5,6 +5,7 @@ pub mod filter;
 pub mod json;
 pub mod statement;
 pub mod tables;
+pub mod xlsx;
 
 pub use csv::*;
 pub use document::*;
@@ -13,3 +14,4 @@ pub use filter::*;
 pub use json::*;
 pub use statement::*;
 pub use tables::*;
+pub use xlsx::*;
