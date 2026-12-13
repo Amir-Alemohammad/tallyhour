@@ -49,15 +49,12 @@ impl TableLayout {
         flow.advance(ROW_HEIGHT);
     }
 
+    /// One row with a hairline under it, so a Total row is separated by the row above.
     fn row(flow: &mut PageFlow, columns: &[Column], spans: &[(f32, f32)], row: &Row) {
         let weight = match row.style {
             RowStyle::Normal => FontWeight::Regular,
             RowStyle::Strong | RowStyle::Total => FontWeight::Bold,
         };
-        if row.style == RowStyle::Total {
-            let above = flow.y();
-            flow.rule(MARGIN, PAGE_WIDTH - MARGIN, above, Ink::Rule);
-        }
         let style = Self::style(weight, Ink::Text);
         for ((column, span), cell) in columns.iter().zip(spans).zip(&row.cells) {
             Self::cell(
@@ -68,6 +65,8 @@ impl TableLayout {
                 column.align,
             );
         }
+        let below = flow.y() + ROW_HEIGHT;
+        flow.rule(MARGIN, PAGE_WIDTH - MARGIN, below, Ink::Rule);
         flow.advance(ROW_HEIGHT);
     }
 

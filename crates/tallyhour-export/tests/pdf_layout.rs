@@ -7,7 +7,7 @@ use support::{utc, Fixture, LaidText};
 use tallyhour_core::types::report::GroupBy;
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::pdf::{PageLayout, PdfFonts, TextFit};
-use tallyhour_export::types::{FontWeight, Ink, ReportKind};
+use tallyhour_export::types::{ExportOptions, FontWeight, Ink, ReportKind};
 
 const PAGE_HEIGHT: f32 = 841.89;
 const BOTTOM: f32 = PAGE_HEIGHT - 48.0;
@@ -67,6 +67,29 @@ fn long_entry_lists_break_pages_and_repeat_the_header() {
             .all(|t| t.y <= BOTTOM));
     }
     assert!(LaidText::find(&pages, &format!("Page {n} of {n}", n = pages.len())).is_some());
+}
+
+#[test]
+fn every_printed_row_has_one_rule_under_it_plus_the_header_rule() {
+    let pages = Fixture::layout(
+        &Fixture::many_entries(10),
+        ReportKind::Detailed,
+        ExportOptions {
+            salary: false,
+            groups: false,
+            entries: true,
+            signature: false,
+        },
+    );
+    assert_eq!(pages.len(), 1);
+    let rows = 10 + 1; // entries plus the Total row
+    let header = 1;
+    let rules = pages[0]
+        .rules
+        .iter()
+        .filter(|rule| rule.ink == Ink::Rule)
+        .count();
+    assert_eq!(rules, rows + header);
 }
 
 #[test]
