@@ -1,12 +1,12 @@
 #![allow(dead_code)]
 
-use chrono::{NaiveDate, NaiveDateTime};
+use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
+use tallyhour_core::constants::MILLIS_PER_MINUTE;
 use tallyhour_core::types::entry::TimeEntry;
 use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
 use tallyhour_core::types::project::Project;
+use tallyhour_core::types::report::ReportRow;
 use tallyhour_core::types::tag::Tag;
-
-const MS_PER_MINUTE: i64 = 60_000;
 
 pub fn d(y: i32, m: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, day).unwrap()
@@ -57,7 +57,7 @@ pub fn entry(
     minutes: i64,
 ) -> TimeEntry {
     TimeEntry {
-        end_utc_ms: Some(utc_start + minutes * MS_PER_MINUTE),
+        end_utc_ms: Some(utc_start + minutes * MILLIS_PER_MINUTE),
         ..open_entry(id, project, tag_ids, billable, utc_start)
     }
 }
@@ -82,5 +82,65 @@ fn open_entry(
         tag_ids: tag_ids.iter().copied().map(TagId).collect(),
         start_utc_ms: utc_start,
         end_utc_ms: None,
+    }
+}
+
+/// Four report rows over Nov 3-4 2026: two Platform API rows (90 and 60 min,
+/// tagged backend), a Meetings row (45 min, tagged team) and an untagged,
+/// description-less row without project (15 min).
+pub fn sample_rows() -> Vec<ReportRow> {
+    vec![
+        report_row(
+            1,
+            "Design review",
+            Some((1, "Platform API", "#4C8DFF")),
+            &["backend"],
+            d(2026, 11, 3),
+            90,
+        ),
+        report_row(
+            2,
+            "Fix bug",
+            Some((1, "Platform API", "#4C8DFF")),
+            &["backend"],
+            d(2026, 11, 3),
+            60,
+        ),
+        report_row(
+            3,
+            "Standup",
+            Some((2, "Meetings", "#8A949B")),
+            &["team"],
+            d(2026, 11, 4),
+            45,
+        ),
+        report_row(4, "", None, &[], d(2026, 11, 4), 15),
+    ]
+}
+
+fn report_row(
+    id: i64,
+    description: &str,
+    project: Option<(i64, &str, &str)>,
+    tag_names: &[&str],
+    date: NaiveDate,
+    minutes: i64,
+) -> ReportRow {
+    let (project_id, name, color) = match project {
+        Some((pid, name, color)) => (Some(ProjectId(pid)), name, color),
+        None => (None, "No project", "#8A949B"),
+    };
+    ReportRow {
+        entry_id: EntryId(id),
+        description: description.to_string(),
+        project_id,
+        project_name: name.to_string(),
+        project_color: color.to_string(),
+        tag_names: tag_names.iter().map(|t| t.to_string()).collect(),
+        billable: true,
+        date,
+        start: NaiveTime::from_hms_opt(9, 0, 0).unwrap(),
+        end: NaiveTime::from_hms_opt(10, 0, 0).unwrap(),
+        minutes,
     }
 }

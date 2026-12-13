@@ -1,4 +1,5 @@
 use chrono::{NaiveDate, NaiveTime};
+use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
 use super::entry::TimeEntry;
@@ -82,4 +83,26 @@ pub struct ReportRow {
     pub start: NaiveTime,
     pub end: NaiveTime,
     pub minutes: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GroupBy {
+    Project,
+    Tag,
+    Day,
+    Description,
+}
+
+/// One line of a grouped report.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Group {
+    pub key: String,
+    pub name: String,
+    pub color: Option<String>,
+    pub subtitle: Option<String>,
+    pub minutes: i64,
+    pub entry_count: u32,
+    /// This group's minutes divided by the total minutes of all rows.
+    pub share: Decimal,
 }

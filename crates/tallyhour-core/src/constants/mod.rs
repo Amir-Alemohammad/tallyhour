@@ -21,3 +21,5 @@ pub const MAX_DECIMAL_PLACES: u32 = 28;
 pub const DAYS_PER_WEEK: i64 = 7;
 pub const MILLIS_PER_MINUTE: i64 = 60_000;
 pub const MILLIS_PER_MINUTE_HALF: i64 = MILLIS_PER_MINUTE / 2;
+pub const WEEKDAY_ABBREVIATIONS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+pub const NO_PROJECT_KEY: &str = "-";
