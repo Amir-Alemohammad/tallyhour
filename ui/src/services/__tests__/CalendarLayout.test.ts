@@ -20,6 +20,12 @@ describe("CalendarLayout", () => {
     );
   });
 
+  it("styles a block in the third of three columns", () => {
+    expect(CalendarLayout.blockStyle({ ...tueSprint, column: 2, columns: 3 }, 60)).toBe(
+      "top: 80px; height: 38px; left: calc(66.66666666666667% + 3px); width: calc(33.333333333333336% - 6px)",
+    );
+  });
+
   it("a 30-minute minimum block is drawn 18px tall", () => {
     expect(CalendarLayout.blockStyle({ ...tueSprint, top: 750, height: 30 }, 30)).toContain(
       "height: 18px",

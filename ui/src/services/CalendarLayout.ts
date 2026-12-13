@@ -1,8 +1,6 @@
-import { BLOCK_GAP_PX, BLOCK_INSET_PX, PX_PER_HOUR } from "../constants/calendar";
+import { BLOCK_GAP_PX, BLOCK_INSET_PX, PERCENT, PX_PER_HOUR } from "../constants/calendar";
 import { MINUTES_PER_HOUR } from "../constants/time";
 import type { CalendarBlockView } from "../types/generated/CalendarBlockView";
-
-const PERCENT = 100;
 
 /** Converts Rust's minute placement into pixels; it never decides where a block goes. */
 export class CalendarLayout {
