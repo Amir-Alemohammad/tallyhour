@@ -140,6 +140,8 @@ pub const IDLE_FAILED_READS_REUSED: u32 = 5;
 pub const MUTTER_IDLE_BUS: &str = "org.gnome.Mutter.IdleMonitor";
 pub const MUTTER_IDLE_PATH: &str = "/org/gnome/Mutter/IdleMonitor/Core";
 pub const MUTTER_IDLE_INTERFACE: &str = "org.gnome.Mutter.IdleMonitor";
+/// How long a call to the session bus may take before it counts as a failed read.
+pub const MUTTER_CALL_TIMEOUT_MS: u64 = 2000;
 pub const MUTTER_IDLE_METHOD: &str = "GetIdletime";
 /// D-Bus errors that mean this desktop has no idle monitor (as opposed to a passing failure).
 pub const MUTTER_MISSING_ERRORS: [&str; 4] = [
