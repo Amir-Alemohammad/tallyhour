@@ -16,7 +16,7 @@ pub fn d(y: i32, m: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, day).unwrap()
 }
 
-fn utc(y: i32, m: u32, day: u32, h: u32, min: u32) -> i64 {
+pub fn utc(y: i32, m: u32, day: u32, h: u32, min: u32) -> i64 {
     d(y, m, day)
         .and_hms_opt(h, min, 0)
         .unwrap()

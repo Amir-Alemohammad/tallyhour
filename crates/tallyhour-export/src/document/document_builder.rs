@@ -1,0 +1,38 @@
+use crate::document::{FooterText, InfoRows, SettingsSection, StatementSection};
+use crate::filter_text::FilterText;
+use crate::section_plan::SectionPlan;
+use crate::types::{ExportDocument, Section, StatementInput};
+
+/// Assembles the header and one section per builder, in print order.
+pub struct DocumentBuilder;
+
+impl DocumentBuilder {
+    pub fn build(input: &StatementInput) -> ExportDocument {
+        let set = SectionPlan::sections(input.kind, &input.options);
+        let settings = input.settings;
+        let period = input.report.period;
+        ExportDocument {
+            kind: input.kind,
+            title: input.kind.title().to_string(),
+            period,
+            period_label: period.label(),
+            employee: settings.your_name.clone(),
+            manager: settings.manager_name.clone(),
+            filters: FilterText::describe(&input.filters),
+            currency: settings.currency,
+            info: InfoRows::rows(input),
+            sections: Self::sections(input, set.statement),
+            signature: set.signature,
+            footer: FooterText::of(input),
+        }
+    }
+
+    fn sections(input: &StatementInput, statement: bool) -> Vec<Section> {
+        let mut sections = Vec::new();
+        if statement {
+            sections.push(StatementSection::build(input));
+            sections.push(SettingsSection::build(input));
+        }
+        sections
+    }
+}
