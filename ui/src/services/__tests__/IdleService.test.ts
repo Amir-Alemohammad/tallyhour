@@ -9,10 +9,10 @@ describe("IdleService", () => {
   it("asks for the pending prompt and resolves a choice", async () => {
     const calls = IpcRecorder.start(null);
     await new IdleService().pending();
-    await new IdleService().resolve("trim");
+    await new IdleService().resolve(4, "trim");
     expect(calls).toEqual([
       ["pending_idle", {}],
-      ["resolve_idle", { choice: "trim" }],
+      ["resolve_idle", { prompt_id: 4, choice: "trim" }],
     ]);
   });
 });

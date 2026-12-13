@@ -13,6 +13,10 @@ import type { ToastStore } from "./ToastStore";
 export class IdleStore {
   private readonly state = writable<IdleState | null>(null);
   private readonly errors: ErrorReporter;
+  /** An answer is on its way to the backend. */
+  private answering = false;
+  /** Counts answers sent and returned, so a read of the pending prompt that overlapped one is dropped. */
+  private answerMarks = 0;
 
   readonly prompt: Readable<IdlePromptView | null> = derived(
     this.state,
@@ -27,9 +31,16 @@ export class IdleStore {
     this.errors = new ErrorReporter(toasts);
   }
 
+  /**
+   * Matches the dialog to the backend's pending prompt: shows it, replaces a dialog that shows
+   * another one, or closes a dialog whose prompt is gone. A preview, a failed read, or a read
+   * that overlapped an answer changes nothing.
+   */
   async load(): Promise<void> {
-    const pending = await this.errors.run(() => this.api.pending());
-    if (pending) this.show(pending);
+    const mark = this.answerMarks;
+    const read = await this.errors.run(async () => ({ pending: await this.api.pending() }));
+    if (read === null || this.answering || mark !== this.answerMarks) return;
+    this.match(read.pending);
   }
 
   show(prompt: IdlePromptView): void {
@@ -40,16 +51,39 @@ export class IdleStore {
     this.open({ prompt, preview: true });
   }
 
+  /** Sends the answer; when it fails, the prompt the backend still holds shows again. */
   async resolve(choice: IdleChoice): Promise<void> {
     const open = get(this.state);
     if (!open) return;
     this.open(null);
     if (open.preview) return;
-    await this.errors.run(async () => {
-      const entry = await this.api.resolve(choice);
-      this.announce(choice, open.prompt, entry);
-    });
+    const answered = await this.answer(open.prompt, choice);
+    if (!answered) await this.load();
     this.onresolved();
+  }
+
+  /** True when the backend carried the answer out. */
+  private async answer(prompt: IdlePromptView, choice: IdleChoice): Promise<boolean> {
+    this.answering = true;
+    this.answerMarks += 1;
+    try {
+      const done = await this.errors.run(async () => {
+        const entry = await this.api.resolve(prompt.prompt_id, choice);
+        this.announce(choice, prompt, entry);
+        return true;
+      });
+      return done === true;
+    } finally {
+      this.answering = false;
+      this.answerMarks += 1;
+    }
+  }
+
+  private match(pending: IdlePromptView | null): void {
+    const open = get(this.state);
+    if (open?.preview) return;
+    if (pending === null) this.open(null);
+    else if (open?.prompt.prompt_id !== pending.prompt_id) this.show(pending);
   }
 
   private announce(choice: IdleChoice, prompt: IdlePromptView, entry: EntryView | null): void {

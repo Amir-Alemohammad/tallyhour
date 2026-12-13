@@ -9,7 +9,7 @@ export class IdleService implements IdleApi {
   pending(): Promise<IdlePromptView | null> {
     return TauriBridge.invoke(COMMANDS.pendingIdle);
   }
-  resolve(choice: IdleChoice): Promise<EntryView | null> {
-    return TauriBridge.invoke(COMMANDS.resolveIdle, { choice });
+  resolve(promptId: number, choice: IdleChoice): Promise<EntryView | null> {
+    return TauriBridge.invoke(COMMANDS.resolveIdle, { prompt_id: promptId, choice });
   }
 }

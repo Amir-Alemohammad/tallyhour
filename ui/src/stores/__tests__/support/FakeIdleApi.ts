@@ -8,7 +8,9 @@ export class FakeIdleApi implements IdleApi {
 
   static prompt(patch: Partial<IdlePromptView> = {}): IdlePromptView {
     return {
+      prompt_id: 1,
       entry_id: 1,
+      entry_start_ms: 1_765_270_800_000,
       away_minutes: 12,
       away_label: "12 min",
       since_label: "14:20",

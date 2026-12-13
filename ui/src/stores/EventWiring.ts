@@ -35,10 +35,10 @@ export class EventWiring {
 
   /** Resolves to one function that stops both listeners; a failure leaves none registered. */
   async start(): Promise<() => void> {
-    const stopTimer = await this.events.listen<null>(
-      EVENTS.timerChanged,
-      () => void this.timer.refresh(),
-    );
+    const stopTimer = await this.events.listen<null>(EVENTS.timerChanged, () => {
+      void this.timer.refresh();
+      void this.idle.load();
+    });
     try {
       const stopIdle = await this.events.listen<IdlePromptView>(EVENTS.idlePrompt, (prompt) =>
         this.idle.show(prompt),

@@ -1,5 +1,6 @@
 import { get } from "svelte/store";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MESSAGES } from "../../constants/messages";
 import { IdleStore } from "../IdleStore";
 import { ToastStore } from "../ToastStore";
 import { FakeIdleApi } from "./support/FakeIdleApi";
@@ -46,10 +47,10 @@ describe("IdleStore", () => {
     ],
     ["stop", null, "Running entry discarded"],
   ] as const)("%s resolves, toasts and reloads", async (choice, answer, toast) => {
-    store.show(FakeIdleApi.prompt());
+    store.show(FakeIdleApi.prompt({ prompt_id: 7 }));
     api.resolve.mockResolvedValue(answer);
     await store.resolve(choice);
-    expect(api.resolve).toHaveBeenCalledWith(choice);
+    expect(api.resolve).toHaveBeenCalledWith(7, choice);
     expect(get(store.prompt)).toBeNull();
     expect(get(toasts.current)?.text ?? null).toBe(toast);
     expect(onresolved).toHaveBeenCalledTimes(1);
@@ -88,6 +89,61 @@ describe("IdleStore", () => {
       "The timer changed since you were away, so nothing was removed",
     );
     expect(onresolved).toHaveBeenCalledTimes(1);
+    expect(get(store.prompt)).toBeNull(); // the backend cleared it: nothing pending
+  });
+
+  it("a failed answer toasts and shows the pending prompt again", async () => {
+    const prompt = FakeIdleApi.prompt();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    store.show(prompt);
+    api.resolve.mockRejectedValue({ code: "database", message: "disk I/O error" });
+    api.pending.mockResolvedValue(prompt);
+    await store.resolve("trim");
+    expect(get(toasts.current)?.text).toBe(MESSAGES.somethingWrong);
+    expect(get(store.prompt)).toEqual(prompt);
+    expect(onresolved).toHaveBeenCalledTimes(1);
+  });
+
+  it("load closes a dialog whose prompt is no longer pending", async () => {
+    store.show(FakeIdleApi.prompt());
+    await store.load();
+    expect(get(store.prompt)).toBeNull();
+  });
+
+  it("load replaces a dialog that shows another prompt", async () => {
+    store.show(FakeIdleApi.prompt({ prompt_id: 1 }));
+    api.pending.mockResolvedValue(FakeIdleApi.prompt({ prompt_id: 2, away_label: "40 min" }));
+    await store.load();
+    expect(get(store.prompt)?.away_label).toBe("40 min");
+  });
+
+  it("load leaves a preview and a dialog it cannot check alone", async () => {
+    store.preview(FakeIdleApi.prompt({ prompt_id: 0 }));
+    await store.load();
+    expect(get(store.prompt)?.prompt_id).toBe(0);
+    store.show(FakeIdleApi.prompt());
+    api.pending.mockRejectedValue({ code: "invalid_input", message: "No idle source" });
+    await store.load();
+    expect(get(store.prompt)?.prompt_id).toBe(1);
+  });
+
+  it("a load that overlaps an answer does not reopen the answered prompt", async () => {
+    const prompt = FakeIdleApi.prompt();
+    store.show(prompt);
+    let readPending: (value: typeof prompt) => void = () => {};
+    api.pending.mockReturnValueOnce(new Promise((done) => (readPending = done)));
+    const before = store.load(); // read before the answer, returned after it
+    let finish: (value: null) => void = () => {};
+    api.resolve.mockReturnValue(new Promise((done) => (finish = done)));
+    const answer = store.resolve("keep");
+    api.pending.mockResolvedValueOnce(prompt);
+    await store.load(); // read while the answer is in flight
+    expect(get(store.prompt)).toBeNull();
+    finish(null);
+    await answer;
+    readPending(prompt);
+    await before;
+    expect(get(store.prompt)).toBeNull();
   });
 
   it("a preview closes without calling the backend", async () => {

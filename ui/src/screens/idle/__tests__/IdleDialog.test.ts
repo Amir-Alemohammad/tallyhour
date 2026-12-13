@@ -33,7 +33,7 @@ describe("IdleDialog", () => {
       ),
     ).toBeInTheDocument();
     await user.click(getByRole("button", { name: "Remove the idle time and keep going" }));
-    expect(api.resolve).toHaveBeenCalledWith("trim");
+    expect(api.resolve).toHaveBeenCalledWith(1, "trim");
     expect(queryByRole("dialog")).toBeNull();
   });
 
@@ -44,7 +44,7 @@ describe("IdleDialog", () => {
     const { getByRole } = render(IdleDialog, { idle: store });
     store.show(FakeIdleApi.prompt());
     await user.click(await vi.waitFor(() => getByRole("button", { name: label })));
-    expect(api.resolve).toHaveBeenCalledWith(choice);
+    expect(api.resolve).toHaveBeenCalledWith(1, choice);
   });
 
   it("Escape keeps the time", async () => {
@@ -52,7 +52,7 @@ describe("IdleDialog", () => {
     store.show(FakeIdleApi.prompt());
     await vi.waitFor(() => getByRole("dialog", { name: "You were away" }));
     await user.keyboard("{Escape}");
-    expect(api.resolve).toHaveBeenCalledWith("keep");
+    expect(api.resolve).toHaveBeenCalledWith(1, "keep");
     expect(queryByRole("dialog")).toBeNull();
   });
 });

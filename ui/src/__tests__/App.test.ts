@@ -49,12 +49,14 @@ describe("App", () => {
   let commands: string[];
   let payloads: Record<string, unknown>[];
   let quitFails: boolean;
+  let resolveFails: boolean;
 
   beforeEach(() => {
     vi.stubGlobal("matchMedia", () => new FakeMedia(false));
     commands = [];
     payloads = [];
     quitFails = false;
+    resolveFails = false;
     mockIPC(
       (command, payload) => {
         commands.push(command);
@@ -62,6 +64,10 @@ describe("App", () => {
         if (command === "quit_app" && quitFails) {
           return Promise.reject({ code: "invalid_input", message: "Cannot quit" });
         }
+        if (command === "resolve_idle" && resolveFails) {
+          return Promise.reject({ code: "database", message: "disk I/O error" });
+        }
+        if (command === "pending_idle" && resolveFails) return FakeIdleApi.prompt();
         if (command === "calendar_week") return CalendarFixture.weekFor(payload);
         return reply(command);
       },
@@ -189,7 +195,23 @@ describe("App", () => {
       expect(view.getByRole("dialog", { name: "You were away" })).toBeInTheDocument();
     });
     await user.click(view.getByRole("button", { name: "Keep the time" }));
-    expect(payloads[commands.lastIndexOf("resolve_idle")]).toEqual({ choice: "keep" });
+    expect(payloads[commands.lastIndexOf("resolve_idle")]).toEqual({
+      prompt_id: 1,
+      choice: "keep",
+    });
+  });
+
+  it("an idle answer that fails shows the prompt again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const view = render(App);
+    await vi.waitFor(async () => {
+      await emit("idle-prompt", FakeIdleApi.prompt());
+      expect(view.getByRole("dialog", { name: "You were away" })).toBeInTheDocument();
+    });
+    resolveFails = true;
+    await user.click(view.getByRole("button", { name: "Remove the idle time and keep going" }));
+    await vi.waitFor(() => expect(countOf("pending_idle")).toBeGreaterThanOrEqual(2));
+    expect(await view.findByRole("dialog", { name: "You were away" })).toBeInTheDocument();
   });
 
   it("a timer-changed event reloads the running timer", async () => {

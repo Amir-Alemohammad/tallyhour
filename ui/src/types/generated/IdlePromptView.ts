@@ -3,7 +3,16 @@
 /**
  * What the idle dialog shows about one away period of the running entry.
  */
-export type IdlePromptView = { entry_id: number, away_minutes: number, 
+export type IdlePromptView = { 
+/**
+ * Numbers the prompts of one run, rising; the answer names it, so it cannot reach a
+ * later prompt. `0` is the settings preview, which is never answered.
+ */
+prompt_id: number, entry_id: number, 
+/**
+ * The start of that entry when the prompt was made (ids are reused after a discard).
+ */
+entry_start_ms: number, away_minutes: number, 
 /**
  * `12 min`, `1 h 30 min` or `2 h`.
  */

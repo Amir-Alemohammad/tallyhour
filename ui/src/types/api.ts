@@ -101,7 +101,7 @@ export interface CalendarApi {
 
 export interface IdleApi {
   pending(): Promise<IdlePromptView | null>;
-  resolve(choice: IdleChoice): Promise<EntryView | null>;
+  resolve(promptId: number, choice: IdleChoice): Promise<EntryView | null>;
 }
 
 export interface EventsApi {

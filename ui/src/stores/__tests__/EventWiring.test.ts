@@ -11,6 +11,7 @@ describe("EventWiring", () => {
   let events: FakeEventsApi;
   let timer: TimerSync;
   let idle: IdleStore;
+  let idleApi: FakeIdleApi;
   let toasts: ToastStore;
   let wiring: EventWiring;
 
@@ -19,7 +20,8 @@ describe("EventWiring", () => {
     timer = new TimerSync({ load: async () => {} }, { reload: () => {} });
     vi.spyOn(timer, "refresh").mockResolvedValue(undefined);
     toasts = new ToastStore();
-    idle = new IdleStore(new FakeIdleApi(), toasts, () => {});
+    idleApi = new FakeIdleApi();
+    idle = new IdleStore(idleApi, toasts, () => {});
     wiring = new EventWiring(events, timer, idle, toasts);
   });
 
@@ -32,6 +34,14 @@ describe("EventWiring", () => {
     stop();
     expect(events.unlisteners).toHaveLength(2);
     expect(events.unlisteners.every((unlisten) => unlisten.mock.calls.length === 1)).toBe(true);
+  });
+
+  it("timer-changed re-reads the idle prompt and closes a dialog that is no longer pending", async () => {
+    await wiring.start();
+    idle.show(FakeIdleApi.prompt());
+    events.emit("timer-changed", null);
+    await vi.waitFor(() => expect(get(idle.prompt)).toBeNull());
+    expect(idleApi.pending).toHaveBeenCalledTimes(1);
   });
 
   it("unlistens the first listener when the second cannot be registered", async () => {
