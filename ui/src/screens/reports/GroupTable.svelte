@@ -36,7 +36,7 @@
         <th scope="row">{REPORTS_TEXT.total}</th>
         <td></td>
         <td class="mono right">{totalHours}</td>
-        <td class="mono right">100%</td>
+        <td class="mono right">{REPORTS_TEXT.fullShare}</td>
         <td class="mono right">{totalValue}</td>
       </tr>
     </tfoot>
@@ -49,12 +49,6 @@
   }
   table {
     min-width: 560px;
-  }
-  .right {
-    text-align: right;
-  }
-  .muted {
-    color: var(--muted);
   }
   .dot {
     margin-right: 8px;

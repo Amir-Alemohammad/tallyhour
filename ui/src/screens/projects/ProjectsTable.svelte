@@ -79,9 +79,6 @@
   table {
     min-width: 760px;
   }
-  .right {
-    text-align: right;
-  }
   .dot {
     margin-right: 8px;
   }
@@ -89,9 +86,6 @@
     font-size: 11px;
     color: var(--muted);
     font-weight: 500;
-  }
-  .muted {
-    color: var(--muted);
   }
   .empty {
     text-align: center;

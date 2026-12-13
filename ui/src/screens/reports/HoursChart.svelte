@@ -19,7 +19,7 @@
     {/each}
   </div>
   <div class="ticks mono">
-    {#each chart.ticks as tick (tick)}<span>{tick}</span>{/each}
+    {#each chart.ticks as tick, index (index)}<span>{tick}</span>{/each}
   </div>
 </div>
 

@@ -35,6 +35,7 @@ export const REPORTS_TEXT = {
   clearFilters: "Clear filters",
   empty: "No time entries match this period and these filters.",
   total: "Total",
+  fullShare: "100%",
   noDescription: "(no description)",
   showMore: `Show ${DETAIL_PAGE_SIZE} more`,
   kpiWorked: "Worked",

@@ -282,3 +282,10 @@ input.sw:checked::before {
   border-bottom: 0;
   font-weight: 700;
 }
+/* Table cell utilities: two classes so they win over the `.t td` alignment. */
+.t .right {
+  text-align: right;
+}
+.t .muted {
+  color: var(--muted);
+}
