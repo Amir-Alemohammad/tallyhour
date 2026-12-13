@@ -37,11 +37,19 @@
   // The form is a private working copy of `initial`; later prop changes must not reset it.
   let form = $state<EntryFormState>(untrack(() => ({ ...initial, tagIds: [...initial.tagIds] })));
 
+  const spanChanged = $derived(EntryForm.spanChanged(form, entry));
   const minutes = $derived(TimeText.spanMinutes(form.from, form.to));
+  const durationText = $derived(
+    !spanChanged && entry
+      ? entry.duration_label
+      : minutes === null
+        ? "–"
+        : DurationText.hm(minutes),
+  );
   const items = $derived(EntryForm.projectItems(projects, entry?.project_id ?? null));
 
   function save() {
-    onsave(EntryForm.fields(form), EntryForm.span(form), EntryForm.spanChanged(form, entry));
+    onsave(EntryForm.fields(form), EntryForm.span(form), spanChanged);
   }
 </script>
 
@@ -95,7 +103,7 @@
       <label for="entry-to" class="lbl">To</label>
       <TimeField id="entry-to" ariaLabel="To" width="92px" bind:value={form.to} />
     </div>
-    <span class="mono dur">{minutes === null ? "–" : DurationText.hm(minutes)}</span>
+    <span class="mono dur">{durationText}</span>
   </div>
   <Checkbox label="Billable" bind:checked={form.billable} />
   <div class="actions">

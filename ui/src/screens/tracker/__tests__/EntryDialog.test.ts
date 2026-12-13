@@ -15,6 +15,7 @@ const E = FakeTrackerApi.view({
   date: "2026-12-11",
   from: "09:00",
   to: "11:00",
+  duration_label: "2:00",
 });
 const PROJECTS = [
   FakeCatalogApi.project({ id: 1, name: "Platform API", billable_default: true }),
@@ -69,6 +70,16 @@ describe("EntryDialog", () => {
       { date: "2026-12-11", from: "09:00", to: "11:30" },
       true,
     );
+  });
+
+  it("shows the stored duration while the span is unchanged (a 26 h entry)", async () => {
+    const long = FakeTrackerApi.view({ ...E, from: "09:00", to: "11:00", duration_label: "26:00" });
+    const { getByText, getByLabelText } = renderDialog(long);
+    expect(getByText("26:00")).toBeInTheDocument();
+    await user.clear(getByLabelText("To"));
+    await user.type(getByLabelText("To"), "1130");
+    await user.tab();
+    expect(getByText("2:30")).toBeInTheDocument();
   });
 
   it("toggles tags and picks a project's billable default", async () => {

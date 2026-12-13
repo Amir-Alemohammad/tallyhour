@@ -63,16 +63,14 @@ export class TrackerStore {
     return this.editDraft((draft) => ({
       ...draft,
       project_id: project?.id ?? null,
-      billable: project ? project.billable_default : draft.billable,
+      billable: EntryForm.billableFor(project, draft.billable),
     }));
   }
 
   toggleTag(id: number): Promise<void> {
     return this.editDraft((draft) => ({
       ...draft,
-      tag_ids: draft.tag_ids.includes(id)
-        ? draft.tag_ids.filter((tagId) => tagId !== id)
-        : [...draft.tag_ids, id],
+      tag_ids: EntryForm.toggleTag(draft.tag_ids, id),
     }));
   }
 
@@ -137,12 +135,18 @@ export class TrackerStore {
       this.toasts.show(MESSAGES.checkTimes);
       return;
     }
-    await this.errors.run(async () => {
-      const added = await this.api.createEntry(get(this.draftFields), span);
-      this.toasts.show(MESSAGES.added(added.duration_label));
-      this.draftFields.update((draft) => ({ ...draft, description: "" }));
-      await this.refresh();
-    });
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      await this.errors.run(async () => {
+        const added = await this.api.createEntry(get(this.draftFields), span);
+        this.toasts.show(MESSAGES.added(added.duration_label));
+        this.draftFields.update((draft) => ({ ...draft, description: "" }));
+        await this.refresh();
+      });
+    } finally {
+      this.busy = false;
+    }
   }
 
   // Recent list and editing

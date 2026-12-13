@@ -69,12 +69,13 @@ export class EntryForm {
     id: number | null,
     projects: ProjectView[],
   ): EntryFormState {
-    const project = projects.find((p) => p.id === id);
-    return {
-      ...state,
-      projectId: id,
-      billable: project ? project.billable_default : state.billable,
-    };
+    const project = projects.find((p) => p.id === id) ?? null;
+    return { ...state, projectId: id, billable: EntryForm.billableFor(project, state.billable) };
+  }
+
+  /** A real project sets billable to its default; no project keeps the current value. */
+  static billableFor(project: ProjectView | null, current: boolean): boolean {
+    return project ? project.billable_default : current;
   }
 
   /** `No project`, then active projects plus the entry's own project even when archived. */

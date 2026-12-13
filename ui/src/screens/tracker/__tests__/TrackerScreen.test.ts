@@ -69,13 +69,14 @@ describe("TrackerScreen", () => {
     expect(await findByText("31:44")).toBeInTheDocument();
   });
 
-  it("This week counts a timer started last Sunday only from Monday", async () => {
+  it("This week ignores a timer started before Monday (it belongs to last week)", async () => {
+    trackerApi.weekTotal.mockResolvedValue({ minutes: 600 });
     vi.setSystemTime(new Date("2026-12-07T01:30:00"));
     trackerApi.getRunning.mockResolvedValue(
       view({ start_utc_ms: new Date("2026-12-06T22:00:00").getTime(), end_utc_ms: null }),
     );
     const { findByText } = renderScreen();
-    expect(await findByText("1:30")).toBeInTheDocument();
+    expect(await findByText("10:00")).toBeInTheDocument();
   });
 
   it("project popover offers create only without an exact match and selects the new project", async () => {

@@ -6,7 +6,7 @@
   }: { checked?: boolean; label: string; onchange?: (checked: boolean) => void } = $props();
 </script>
 
-<label class="row">
+<label class="toggle-row">
   <input
     type="checkbox"
     class="sw"

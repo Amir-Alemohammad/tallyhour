@@ -117,6 +117,12 @@ describe("TrackerStore", () => {
     expect(get(toasts.current)?.text).toBe("Added 1:00");
   });
 
+  it("a double activation of manual add creates one entry", async () => {
+    store.setManual({ date: "2026-12-11", from: "09:00", to: "10:00" });
+    await Promise.all([store.addManual(), store.addManual()]);
+    expect(api.createEntry).toHaveBeenCalledTimes(1);
+  });
+
   it("manual add clears the description", async () => {
     store.setDescription("Once");
     await store.addManual();
