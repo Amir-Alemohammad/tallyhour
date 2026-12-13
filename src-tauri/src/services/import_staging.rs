@@ -5,15 +5,18 @@ use tallyhour_core::zone::LocalZone;
 
 use super::{ImportReader, ImportService, PickedFileReader};
 use crate::app::{AppState, PendingFiles};
-use crate::constants::IMPORT_MAX_BYTES;
+use crate::constants::{IMPORT_MAX_BYTES, IMPORT_PICK_ORDER_FIRST};
 use crate::errors::AppError;
-use crate::types::{ImportDone, ImportPreview};
+use crate::types::{ImportDone, ImportPreview, StagedImport};
+use crate::views::ImportMapper;
 
-/// The import commands after the dialog: stage a picked file, preview it, commit it.
+/// The import commands after the dialog: stage a picked file, preview it, commit it. Owns the
+/// database lock scope: rows are read outside it; the lock covers only the reads a preview
+/// needs and, on commit, the planning and the write together.
 pub struct ImportStaging<'a> {
     pending: &'a PendingFiles,
     state: &'a AppState,
-    zone: &'a dyn LocalZone,
+    service: ImportService<'a>,
 }
 
 impl<'a> ImportStaging<'a> {
@@ -25,46 +28,72 @@ impl<'a> ImportStaging<'a> {
         ImportStaging {
             pending,
             state,
-            zone,
+            service: ImportService::new(zone),
         }
     }
 
-    /// Reads (capped) and parses the file at `path`, stages it and previews it. Any failure
-    /// leaves nothing staged, not even an earlier pick.
+    /// Reads (capped) and parses the file at `path` and previews it, then stages it. Any
+    /// failure leaves nothing staged, not even an earlier pick.
     pub fn stage(&self, path: &Path) -> Result<ImportPreview, AppError> {
-        let preview = PickedFileReader::read(path, IMPORT_MAX_BYTES)
+        let staged = PickedFileReader::read(path, IMPORT_MAX_BYTES)
             .and_then(ImportReader::read)
-            .and_then(|staged| {
+            .and_then(|staged| Ok((self.preview_staged(&staged, None)?, staged)));
+        match staged {
+            Ok((preview, staged)) => {
                 self.pending.import.put(staged);
-                self.pending
-                    .import
-                    .with(|staged| self.service().preview(staged, None))
-            });
-        if preview.is_err() {
-            self.pending.import.clear();
+                Ok(preview)
+            }
+            Err(error) => {
+                self.pending.import.clear();
+                Err(error)
+            }
         }
-        preview
     }
 
     /// The staged file read in `order` (ignored when the file settles its own order).
     pub fn preview(&self, order: DateOrder) -> Result<ImportPreview, AppError> {
         self.pending
             .import
-            .with(|staged| self.service().preview(staged, Some(order)))
+            .with(|staged| self.preview_staged(staged, Some(order)))
     }
 
     /// Imports the staged file, which is used up on success. On failure it is staged again,
-    /// unless a newer pick took its place.
+    /// unless a pick or a cancel came meanwhile.
     pub fn commit(&self, order: Option<DateOrder>) -> Result<ImportDone, AppError> {
-        let staged = self.pending.import.take()?;
-        let done = self.service().commit(&staged, order);
+        let taken = self.pending.import.take()?;
+        let done = self.commit_staged(&taken.value, order);
         if done.is_err() {
-            self.pending.import.put_back(staged);
+            self.pending.import.put_back(taken);
         }
         done
     }
 
-    fn service(&self) -> ImportService<'a> {
-        ImportService::new(self.state, self.zone)
+    /// What importing `staged` will do; while the date order is unknown, the question instead.
+    pub fn preview_staged(
+        &self,
+        staged: &StagedImport,
+        chosen: Option<DateOrder>,
+    ) -> Result<ImportPreview, AppError> {
+        let Some(order) = ImportService::order(staged, chosen) else {
+            return Ok(ImportService::asking(staged));
+        };
+        let read = self.service.rows(staged, order);
+        let snapshot = self
+            .state
+            .with_db(|db| ImportService::snapshot(db, &read))?;
+        Ok(ImportService::preview(staged, order, read, &snapshot))
+    }
+
+    /// Writes `staged` in one transaction. Never guesses an order.
+    pub fn commit_staged(
+        &self,
+        staged: &StagedImport,
+        chosen: Option<DateOrder>,
+    ) -> Result<ImportDone, AppError> {
+        let order = ImportService::order(staged, chosen)
+            .ok_or_else(|| AppError::InvalidInput(IMPORT_PICK_ORDER_FIRST.into()))?;
+        let read = self.service.rows(staged, order);
+        let counts = self.state.with_db(|db| ImportService::write(db, read))?;
+        Ok(ImportMapper::done(&counts))
     }
 }

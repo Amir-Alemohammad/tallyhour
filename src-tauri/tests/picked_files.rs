@@ -141,11 +141,43 @@ fn staging_holds_one_value_until_cleared() {
 fn take_removes_the_value_so_a_second_take_finds_nothing() {
     let staging = Staging::<u32>::default();
     staging.put(3);
-    assert_eq!(staging.take(), Ok(3));
+    assert_eq!(staging.take().map(|taken| taken.value), Ok(3));
     assert_eq!(
-        staging.take(),
+        staging.take().map(|taken| taken.value),
         Err(AppError::InvalidInput("Pick the file again".into()))
     );
+}
+
+#[test]
+fn put_back_restages_a_value_when_nothing_changed_since_take() {
+    let staging = Staging::<u32>::default();
+    staging.put(3);
+    let taken = staging.take().unwrap();
+    staging.put_back(taken);
+    assert_eq!(staging.with(|v| Ok(*v)), Ok(3));
+}
+
+#[test]
+fn a_cancel_after_take_wins_over_put_back() {
+    let staging = Staging::<u32>::default();
+    staging.put(3);
+    let taken = staging.take().unwrap();
+    staging.clear();
+    staging.put_back(taken);
+    assert!(staging.with(|v| Ok(*v)).is_err());
+}
+
+#[test]
+fn a_newer_pick_taken_meanwhile_is_never_replaced_by_an_older_put_back() {
+    let staging = Staging::<u32>::default();
+    staging.put(1);
+    let older = staging.take().unwrap();
+    staging.put(2);
+    let newer = staging.take().unwrap();
+    staging.put_back(older);
+    assert!(staging.with(|v| Ok(*v)).is_err());
+    staging.put_back(newer);
+    assert_eq!(staging.with(|v| Ok(*v)), Ok(2));
 }
 
 #[test]
@@ -153,7 +185,7 @@ fn a_new_pick_replaces_the_staged_value() {
     let pending = PendingFiles::default();
     pending.import.put(PickedFixture::staged("a.csv"));
     pending.import.put(PickedFixture::staged("b.csv"));
-    assert_eq!(pending.import.take().unwrap().file_name, "b.csv");
+    assert_eq!(pending.import.take().unwrap().value.file_name, "b.csv");
 }
 
 #[test]

@@ -60,6 +60,18 @@ impl ImportFixture {
         (dir, state)
     }
 
+    /// Renames the entries table away, so the next read of entries fails as a database error.
+    pub fn break_entries_table(state: &AppState) {
+        state
+            .with_db(|db| {
+                db.conn()
+                    .execute_batch("ALTER TABLE entries RENAME TO entries_gone")
+                    .unwrap();
+                Ok(())
+            })
+            .unwrap();
+    }
+
     /// `bytes` written to `report.csv` in `dir`, as the open dialog would pick it.
     pub fn on_disk(dir: &TempDir, bytes: &[u8]) -> std::path::PathBuf {
         let path = dir.path().join("report.csv");

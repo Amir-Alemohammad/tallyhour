@@ -47,7 +47,8 @@ pub fn import_clockify_commit(
     ImportStaging::new(&pending, &state, &SystemZone).commit(date_order)
 }
 
-#[tauri::command(rename_all = "snake_case")]
+/// Drops the staged file. Runs off the main thread, as it may wait for a running preview.
+#[tauri::command(rename_all = "snake_case", async)]
 pub fn import_clockify_cancel(pending: State<'_, PendingFiles>) {
     pending.import.clear();
 }

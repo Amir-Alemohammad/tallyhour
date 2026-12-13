@@ -78,23 +78,23 @@ impl ImportMapper {
     fn figures(order: DateOrder, plan: &ImportPlan) -> Vec<FigureRow> {
         let mut figures = vec![
             FigureFormat::row(IMPORT_FIGURE_FORMAT, Self::format(order, plan.clock)),
-            Self::counted(IMPORT_FIGURE_ROWS, plan.row_count),
+            Self::count_row(IMPORT_FIGURE_ROWS, plan.row_count),
         ];
         figures.extend(
             FigureFormat::dates(plan.first_date, plan.last_date)
                 .map(|dates| FigureFormat::row(IMPORT_FIGURE_DATES, dates)),
         );
         figures.extend([
-            Self::counted(IMPORT_FIGURE_NEW_ENTRIES, plan.entries.len()),
-            Self::counted(IMPORT_FIGURE_EXISTING, plan.duplicates),
-            Self::counted(IMPORT_FIGURE_SKIPPED, plan.skipped.len()),
-            Self::counted(IMPORT_FIGURE_NEW_PROJECTS, plan.new_projects.len()),
-            Self::counted(IMPORT_FIGURE_NEW_TAGS, plan.new_tags.len()),
+            Self::count_row(IMPORT_FIGURE_NEW_ENTRIES, plan.entries.len()),
+            Self::count_row(IMPORT_FIGURE_EXISTING, plan.duplicates),
+            Self::count_row(IMPORT_FIGURE_SKIPPED, plan.skipped.len()),
+            Self::count_row(IMPORT_FIGURE_NEW_PROJECTS, plan.new_projects.len()),
+            Self::count_row(IMPORT_FIGURE_NEW_TAGS, plan.new_tags.len()),
         ]);
         figures
     }
 
-    fn counted(label: &str, count: usize) -> FigureRow {
+    fn count_row(label: &str, count: usize) -> FigureRow {
         FigureFormat::row(label, FigureFormat::count(count))
     }
 

@@ -133,7 +133,7 @@ pub const IMPORT_SKIP_NO_END: &str = "no end time";
 pub const IMPORT_SKIP_END_NOT_AFTER_START: &str = "the end is not after the start";
 /// Ruling R7: one end of the row falls in a fall-back hour.
 pub const IMPORT_SKIP_REPEATED_HOUR: &str =
-    "The time falls in the hour repeated when clocks went back";
+    "the time falls in the hour repeated when clocks went back";
 pub const IMPORT_SKIP_BAD_BILLABLE: &str = "billable must be Yes or No";
 /// The primary button: `Import` alone while the order is unknown, else `Import 2 entries`.
 pub const IMPORT_BUTTON: &str = "Import";

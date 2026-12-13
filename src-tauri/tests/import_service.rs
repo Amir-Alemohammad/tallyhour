@@ -15,14 +15,15 @@ use tallyhour_lib::views::ImportMapper;
 use tallyhour_store::repos::projects::ProjectRepo;
 use tallyhour_store::types::import_counts::ImportCounts;
 
-// ImportService: plan a staged file against the database, then write it.
+// Planning a staged file against the database, then writing it.
 
 #[test]
 fn previews_a_detected_file() {
     let (_dir, state) = ImportFixture::state();
+    let pending = PendingFiles::default();
     let zone = FixedOffsetZone::utc();
-    let p = ImportService::new(&state, &zone)
-        .preview(&ImportFixture::staged(ImportFixture::US), None)
+    let p = ImportStaging::new(&pending, &state, &zone)
+        .preview_staged(&ImportFixture::staged(ImportFixture::US), None)
         .unwrap();
     assert_eq!(p.date_order, Some(DateOrder::MonthFirst));
     assert_eq!(
@@ -61,10 +62,11 @@ fn previews_a_detected_file() {
 #[test]
 fn an_ambiguous_file_asks_before_anything_else() {
     let (_dir, state) = ImportFixture::state();
+    let pending = PendingFiles::default();
     let zone = FixedOffsetZone::utc();
-    let service = ImportService::new(&state, &zone);
+    let service = ImportStaging::new(&pending, &state, &zone);
     let ambiguous = ImportFixture::staged(ImportFixture::AMBIGUOUS);
-    let asked = service.preview(&ambiguous, None).unwrap();
+    let asked = service.preview_staged(&ambiguous, None).unwrap();
     assert_eq!(
         (
             asked.date_order,
@@ -76,7 +78,7 @@ fn an_ambiguous_file_asks_before_anything_else() {
         (None, Some("03/04/2026"), 0, false, "Import")
     );
     assert_eq!(
-        service.commit(&ambiguous, None),
+        service.commit_staged(&ambiguous, None),
         Err(AppError::InvalidInput("Pick the date order first".into()))
     );
     assert_eq!(
@@ -84,7 +86,7 @@ fn an_ambiguous_file_asks_before_anything_else() {
         Ok(0)
     );
     let picked = service
-        .preview(&ambiguous, Some(DateOrder::DayFirst))
+        .preview_staged(&ambiguous, Some(DateOrder::DayFirst))
         .unwrap();
     assert_eq!(
         (picked.date_order, ImportFixture::figures(&picked)[0]),
@@ -98,9 +100,10 @@ fn an_ambiguous_file_asks_before_anything_else() {
 #[test]
 fn a_detected_order_wins_over_the_one_asked_for() {
     let (_dir, state) = ImportFixture::state();
+    let pending = PendingFiles::default();
     let zone = FixedOffsetZone::utc();
-    let p = ImportService::new(&state, &zone)
-        .preview(
+    let p = ImportStaging::new(&pending, &state, &zone)
+        .preview_staged(
             &ImportFixture::staged(ImportFixture::US),
             Some(DateOrder::DayFirst),
         )
@@ -111,11 +114,12 @@ fn a_detected_order_wins_over_the_one_asked_for() {
 #[test]
 fn commits_once_and_a_second_import_finds_nothing_new() {
     let (_dir, state) = ImportFixture::state();
+    let pending = PendingFiles::default();
     let zone = FixedOffsetZone::utc();
-    let service = ImportService::new(&state, &zone);
+    let service = ImportStaging::new(&pending, &state, &zone);
     let us = ImportFixture::staged(ImportFixture::US);
     assert_eq!(
-        service.commit(&us, None).unwrap(),
+        service.commit_staged(&us, None).unwrap(),
         ImportDone {
             entries: 2,
             message: "Imported 2 entries from Clockify · 1 new project · 2 new tags".into()
@@ -125,7 +129,7 @@ fn commits_once_and_a_second_import_finds_nothing_new() {
         state.with_db(|db| Ok(ProjectRepo::new(db).list(true)?[0].color.clone())),
         Ok("#4C8DFF".to_string())
     );
-    let again = service.preview(&us, None).unwrap();
+    let again = service.preview_staged(&us, None).unwrap();
     assert_eq!(
         (
             ImportFixture::figure(&again, "New entries"),
@@ -139,7 +143,7 @@ fn commits_once_and_a_second_import_finds_nothing_new() {
         ("Nothing new to import", false)
     );
     assert_eq!(
-        service.commit(&us, None),
+        service.commit_staged(&us, None),
         Err(AppError::InvalidInput("Nothing new to import".into()))
     );
 }
@@ -157,9 +161,10 @@ fn refuses_bad_files_and_caps_the_skip_list() {
         Err(AppError::InvalidInput("That file has no rows".into()))
     );
     let (_dir, state) = ImportFixture::state();
+    let pending = PendingFiles::default();
     let zone = FixedOffsetZone::utc();
-    let p = ImportService::new(&state, &zone)
-        .preview(
+    let p = ImportStaging::new(&pending, &state, &zone)
+        .preview_staged(
             &ImportFixture::staged(ImportFixture::BAD_TIME_25_ROWS),
             None,
         )
@@ -244,6 +249,43 @@ fn a_file_that_cannot_be_previewed_is_not_kept() {
 }
 
 #[test]
+fn a_preview_that_fails_after_a_good_parse_clears_staging() {
+    let (dir, state) = ImportFixture::state();
+    let pending = PendingFiles::default();
+    let zone = FixedOffsetZone::utc();
+    let staging = ImportStaging::new(&pending, &state, &zone);
+    staging
+        .stage(&ImportFixture::on_disk(&dir, ImportFixture::US))
+        .unwrap();
+    ImportFixture::break_entries_table(&state);
+    assert!(matches!(
+        staging.stage(&ImportFixture::on_disk(&dir, ImportFixture::US)),
+        Err(AppError::Database(_))
+    ));
+    assert_eq!(
+        pending.import.with(|staged| Ok(staged.file_name.clone())),
+        Err(AppError::InvalidInput("Pick the file again".into()))
+    );
+}
+
+#[test]
+fn import_service_reads_rows_outside_and_writes_inside_the_lock() {
+    let (_dir, state) = ImportFixture::state();
+    let zone = FixedOffsetZone::utc();
+    let service = ImportService::new(&zone);
+    let us = ImportFixture::staged(ImportFixture::US);
+    let order = ImportService::order(&us, None).unwrap();
+    let counts = state
+        .with_db(|db| ImportService::write(db, service.rows(&us, order)))
+        .unwrap();
+    assert_eq!((counts.entries, counts.projects, counts.tags), (2, 1, 2));
+    assert_eq!(
+        state.with_db(|db| ImportService::write(db, service.rows(&us, order))),
+        Err(AppError::InvalidInput("Nothing new to import".into()))
+    );
+}
+
+#[test]
 fn a_failed_commit_keeps_the_file_and_a_good_one_uses_it_up() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
@@ -313,7 +355,7 @@ fn every_skip_reason_has_its_own_text() {
             "Line 4: no end time",
             "Line 5: the end is not after the start",
             "Line 6: that time does not exist on this date",
-            "Line 7: The time falls in the hour repeated when clocks went back",
+            "Line 7: the time falls in the hour repeated when clocks went back",
             "Line 8: billable must be Yes or No",
         ]
     );
