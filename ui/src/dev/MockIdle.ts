@@ -5,7 +5,7 @@ import { IdleSample } from "../services/IdleSample";
 import type { EntryView } from "../types/generated/EntryView";
 import type { IdleChoice } from "../types/generated/IdleChoice";
 import type { IdlePromptView } from "../types/generated/IdlePromptView";
-import type { MockIdlePeriod } from "../types/mock";
+import type { MockIdlePeriod, MockIdleWaiting } from "../types/mock";
 import type { MockDb } from "./MockDb";
 import { MockError } from "./MockError";
 import type { MockTimer } from "./MockTimer";
@@ -13,10 +13,12 @@ import type { MockViews } from "./MockViews";
 
 /**
  * The idle prompt and its answers for the dev mock: a sanctioned Rust-authoritative duplicate
- * (ruling F12) of `IdleService`, kept to the same rules (R7 trim, R9 stale, row 8 discard).
+ * (ruling F12) of `IdleInbox`, `IdleAnswer` and `IdleService`, kept to the same rules (one
+ * numbered prompt at a time, R7 trim, R9 stale, row 8 discard).
  */
 export class MockIdle {
-  private pending: MockIdlePeriod | null = null;
+  private waiting: MockIdleWaiting | null = null;
+  private nextId = 1;
 
   constructor(
     private readonly db: MockDb,
@@ -25,39 +27,80 @@ export class MockIdle {
     private readonly now: () => number,
   ) {}
 
-  /** Remembers a 12 minute away period on the running entry and returns its prompt. */
+  /**
+   * Holds a 12 minute away period on the running entry and returns its prompt; `null` with no
+   * timer or while a prompt about the running entry still waits. One about another entry is
+   * dropped first, as the tracking loop does.
+   */
   sample(): IdlePromptView | null {
     const running = this.timer.running();
-    this.pending = null;
-    if (running === null) return null;
+    if (this.waiting !== null && !this.isAbout(this.waiting.period, running)) this.waiting = null;
+    if (running === null || this.waiting !== null) return null;
     const back = this.now();
-    this.pending = {
-      entryId: running.id,
-      entryStartMs: running.start_utc_ms,
-      sinceMs: back - IDLE_PREVIEW_MINUTES * MS_PER_MINUTE,
-      backMs: back,
+    const prompt = { ...IdleSample.preview(back, running), prompt_id: this.nextId++ };
+    this.waiting = {
+      period: {
+        entryId: running.id,
+        entryStartMs: running.start_utc_ms,
+        sinceMs: back - IDLE_PREVIEW_MINUTES * MS_PER_MINUTE,
+        backMs: back,
+      },
+      prompt,
     };
-    return IdleSample.preview(back, running);
+    return prompt;
   }
 
-  /** Applies `choice` to the pending period and always clears it. */
-  resolve(choice: IdleChoice): EntryView | null {
-    const period = this.current();
-    this.pending = null;
+  pending(): IdlePromptView | null {
+    return this.waiting?.prompt ?? null;
+  }
+
+  /**
+   * Applies `choice` to prompt `promptId`. It leaves the inbox once settled (carried out, or
+   * stale); an answer to another prompt is stale and keeps the waiting one.
+   */
+  resolve(promptId: number, choice: IdleChoice): EntryView | null {
+    const waiting = this.waiting?.prompt.prompt_id === promptId ? this.waiting : null;
+    let period: MockIdlePeriod;
+    try {
+      period = this.current(waiting?.period ?? null);
+    } catch (stale) {
+      this.takeIf(promptId);
+      throw stale;
+    }
+    const entry = this.apply(period, choice);
+    this.takeIf(promptId);
+    return entry;
+  }
+
+  private apply(period: MockIdlePeriod, choice: IdleChoice): EntryView | null {
     if (choice === "keep") return this.timer.running();
     if (choice === "trim") return this.trim(period);
     return this.stop(period);
   }
 
-  /** The pending period cut to its entry's start; stale when the timer is another entry. */
-  private current(): MockIdlePeriod {
+  private takeIf(promptId: number): void {
+    if (this.waiting?.prompt.prompt_id === promptId) this.waiting = null;
+  }
+
+  /** The same entry by id and start (ids are reused after a discard). */
+  private isAbout(
+    period: MockIdlePeriod,
+    running: Pick<EntryView, "id" | "start_utc_ms"> | null,
+  ): boolean {
+    return (
+      running !== null &&
+      period.entryId === running.id &&
+      period.entryStartMs === running.start_utc_ms
+    );
+  }
+
+  /** The period cut to its entry's start; stale when missing or the timer is another entry. */
+  private current(period: MockIdlePeriod | null): MockIdlePeriod {
     const running = this.db.running();
-    const period = this.pending;
     const about =
       period !== null &&
       running !== null &&
-      period.entryId === running.id &&
-      period.entryStartMs === running.start_utc_ms &&
+      this.isAbout(period, running) &&
       period.backMs > running.start_utc_ms;
     if (!about) throw MockError.invalid(MOCK_IDLE_STALE);
     return { ...period, sinceMs: Math.max(period.sinceMs, running.start_utc_ms) };

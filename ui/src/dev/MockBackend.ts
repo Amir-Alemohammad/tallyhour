@@ -112,8 +112,9 @@ export class MockBackend {
       [COMMANDS.exportFile]: (a) => exports.save(a.request as ExportRequest),
       [COMMANDS.calendarWeek]: (a) => calendar.week(a.offset as number),
       [COMMANDS.shiftPeriod]: (a) => periods.shift(a.period as PeriodInput, a.direction as number),
-      [COMMANDS.pendingIdle]: () => null,
-      [COMMANDS.resolveIdle]: (a) => this.idle.resolve(a.choice as IdleChoice),
+      [COMMANDS.pendingIdle]: () => this.idle.pending(),
+      [COMMANDS.resolveIdle]: (a) =>
+        this.idle.resolve(a.prompt_id as number, a.choice as IdleChoice),
       [COMMANDS.quitApp]: () => null,
     };
   }

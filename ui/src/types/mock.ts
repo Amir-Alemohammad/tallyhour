@@ -1,4 +1,5 @@
 import type { EntryFields } from "./generated/EntryFields";
+import type { IdlePromptView } from "./generated/IdlePromptView";
 import type { ProjectView } from "./generated/ProjectView";
 
 /** A local date range, both ends inclusive, at local midnight. */
@@ -98,6 +99,9 @@ export type MockIdlePeriod = {
   sinceMs: number;
   backMs: number;
 };
+
+/** The mock inbox's one waiting prompt and its period. */
+export type MockIdleWaiting = { period: MockIdlePeriod; prompt: IdlePromptView };
 
 /** Handles the browser visual check calls from the console or a script (dev mode `mock`). */
 export type MockHooks = { idle: () => void; tray: () => void };

@@ -417,26 +417,67 @@ describe("MockBackend", () => {
       let now = NOW;
       const backend = new MockBackend(() => now);
       const running = backend.handle("get_running", {}) as EntryView;
-      expect(backend.idleSample()?.away_label).toBe("12 min");
-      const kept = backend.handle("resolve_idle", { choice: "trim" }) as EntryView;
+      const first = backend.idleSample()!;
+      expect(first.away_label).toBe("12 min");
+      expect([first.entry_id, first.entry_start_ms]).toEqual([running.id, running.start_utc_ms]);
+      const kept = backend.handle("resolve_idle", {
+        prompt_id: first.prompt_id,
+        choice: "trim",
+      }) as EntryView;
       expect(kept.start_utc_ms).toBe(running.start_utc_ms + 12 * 60_000);
-      expect(() => backend.handle("resolve_idle", { choice: "keep" })).toThrow();
-      backend.idleSample();
+      expect(() =>
+        backend.handle("resolve_idle", { prompt_id: first.prompt_id, choice: "keep" }),
+      ).toThrow();
+      const second = backend.idleSample()!;
+      expect(second.prompt_id).toBeGreaterThan(first.prompt_id);
       now += 1_000;
-      const stopped = backend.handle("resolve_idle", { choice: "stop" }) as EntryView;
+      const stopped = backend.handle("resolve_idle", {
+        prompt_id: second.prompt_id,
+        choice: "stop",
+      }) as EntryView;
       expect(stopped.end_utc_ms).toBe(NOW - 12 * 60_000);
       expect(backend.handle("get_running", {})).toBeNull();
     });
 
+    it("keeps the sampled prompt pending until it is answered, and holds one at a time", () => {
+      const b = backend();
+      const prompt = b.idleSample()!;
+      expect(b.handle("pending_idle", {})).toEqual(prompt);
+      expect(b.idleSample()).toBeNull(); // one waits already
+      b.handle("resolve_idle", { prompt_id: prompt.prompt_id, choice: "keep" });
+      expect(b.handle("pending_idle", {})).toBeNull();
+    });
+
+    it("refuses an answer to an earlier prompt and keeps the new one", () => {
+      const b = backend();
+      const before = b.handle("get_running", {}) as EntryView;
+      const first = b.idleSample()!;
+      b.handle("resolve_idle", { prompt_id: first.prompt_id, choice: "keep" });
+      const second = b.idleSample()!;
+      expect(() =>
+        b.handle("resolve_idle", { prompt_id: first.prompt_id, choice: "trim" }),
+      ).toThrow(expect.objectContaining({ code: "invalid_input", message: MOCK_IDLE_STALE }));
+      expect(b.handle("get_running", {})).toEqual(before);
+      expect(b.handle("pending_idle", {})).toEqual(second);
+    });
+
     it("refuses a stale answer when another entry runs (R9) and clears the sample", () => {
+      const b = backend();
+      const prompt = b.idleSample()!;
+      b.handle("start_timer", { fields });
+      expect(() =>
+        b.handle("resolve_idle", { prompt_id: prompt.prompt_id, choice: "trim" }),
+      ).toThrow(expect.objectContaining({ code: "invalid_input", message: MOCK_IDLE_STALE }));
+      expect(b.handle("pending_idle", {})).toBeNull();
+      expect((b.handle("get_running", {}) as EntryView).start_utc_ms).toBe(NOW);
+    });
+
+    it("drops a waiting prompt about an entry that no longer runs before sampling again", () => {
       const b = backend();
       b.idleSample();
       b.handle("start_timer", { fields });
-      expect(() => b.handle("resolve_idle", { choice: "trim" })).toThrow(
-        expect.objectContaining({ code: "invalid_input", message: MOCK_IDLE_STALE }),
-      );
-      expect(() => b.handle("resolve_idle", { choice: "keep" })).toThrow();
-      expect((b.handle("get_running", {}) as EntryView).start_utc_ms).toBe(NOW);
+      const fresh = b.idleSample()!;
+      expect(fresh.entry_start_ms).toBe(NOW);
     });
 
     it("discards the entry when less than 30 s of work precede the away period (row 8)", () => {
@@ -444,8 +485,9 @@ describe("MockBackend", () => {
       const b = new MockBackend(() => now);
       b.handle("start_timer", { fields });
       now = NOW + 12 * 60_000 + 10_000;
-      expect(b.idleSample()).not.toBeNull();
-      expect(b.handle("resolve_idle", { choice: "stop" })).toBeNull();
+      const prompt = b.idleSample()!;
+      expect(prompt).not.toBeNull();
+      expect(b.handle("resolve_idle", { prompt_id: prompt.prompt_id, choice: "stop" })).toBeNull();
       expect(b.handle("get_running", {})).toBeNull();
     });
 
@@ -454,8 +496,11 @@ describe("MockBackend", () => {
       const b = new MockBackend(() => now);
       b.handle("start_timer", { fields });
       now = NOW + 60_000;
-      b.idleSample();
-      const trimmed = b.handle("resolve_idle", { choice: "trim" }) as EntryView;
+      const prompt = b.idleSample()!;
+      const trimmed = b.handle("resolve_idle", {
+        prompt_id: prompt.prompt_id,
+        choice: "trim",
+      }) as EntryView;
       expect(trimmed.start_utc_ms).toBe(now);
     });
 
