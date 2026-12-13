@@ -42,6 +42,7 @@ pub struct JsonFilters<'a> {
 pub struct JsonSettings<'a> {
     pub pay_mode: PayMode,
     pub currency: Currency,
+    /// The raw configured value: the monthly salary or the hourly rate, per `pay_mode`.
     pub amount: Decimal,
     pub required_hours_default: u32,
     pub required_note: &'a str,

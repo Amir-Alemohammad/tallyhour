@@ -16,7 +16,6 @@ class Messages {
   readonly projectDeleted = "Project deleted";
   readonly tagAdded = "Tag added";
   readonly tagDeleted = "Tag deleted";
-  /** Reports: Export before the export feature ships. Removed in Task 14 with its only use in App.svelte (ruling P16). */
 
   saved(duration: string, project: string): string {
     return `Saved ${duration} on ${project}`;
