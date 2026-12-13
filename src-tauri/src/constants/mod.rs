@@ -114,3 +114,14 @@ pub const IDLE_PROMPT_STALE: &str = "The timer changed since you were away, so n
 pub const AWAY_MINUTES_UNIT: &str = " min";
 /// After the hours of an away label: `2 h`.
 pub const AWAY_HOURS_UNIT: &str = " h";
+
+// Reminders
+/// How long after the reminder time a late wake or launch still reminds.
+pub const REMINDER_WINDOW_MINUTES: i64 = 120;
+pub const NOTICE_START_TITLE: &str = "Time to start tracking";
+pub const NOTICE_START_BODY_PREFIX: &str = "It's past ";
+pub const NOTICE_START_BODY_SUFFIX: &str = " and no timer is running.";
+pub const NOTICE_LONG_TITLE: &str = "Timer still running";
+pub const NOTICE_LONG_BODY_PREFIX: &str = "The timer on ";
+pub const NOTICE_LONG_BODY_MIDDLE: &str = " has run for ";
+pub const NOTICE_LONG_BODY_SUFFIX: &str = ". Stop it if you forgot.";
