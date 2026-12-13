@@ -24,9 +24,7 @@ use tallyhour_store::repos::projects::ProjectRepo;
 use tallyhour_store::repos::settings::SettingsRepo;
 use tallyhour_store::repos::tags::TagRepo;
 
-mod tray_fixture;
-#[allow(unused_imports)]
-pub use tray_fixture::TrayFixture;
+pub mod tray_fixture;
 
 static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
 

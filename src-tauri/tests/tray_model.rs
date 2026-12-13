@@ -1,6 +1,6 @@
 mod support;
 
-use support::TrayFixture as F;
+use support::tray_fixture::TrayFixture as F;
 use tallyhour_lib::types::{TrayChange, TrayMenu, TrayModel};
 use tallyhour_lib::views::{TrayDiff, TrayModelMapper};
 
