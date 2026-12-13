@@ -1,2 +1,10 @@
+pub const PRAGMA_JOURNAL_MODE: &str = "journal_mode";
+pub const PRAGMA_FOREIGN_KEYS: &str = "foreign_keys";
+pub const PRAGMA_BUSY_TIMEOUT: &str = "busy_timeout";
+
 pub const JOURNAL_MODE: &str = "WAL";
+pub const FOREIGN_KEYS_ON: &str = "ON";
 pub const BUSY_TIMEOUT_MS: i64 = 5000;
+
+/// Embedded migrations as `(version, sql)`, in ascending version order.
+pub const MIGRATIONS: [(i64, &str); 1] = [(1, include_str!("../../migrations/0001_init.sql"))];

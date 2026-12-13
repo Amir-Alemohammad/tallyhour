@@ -82,7 +82,8 @@ impl<'a> ProjectRepo<'a> {
         let changed = self
             .db
             .conn()
-            .execute("DELETE FROM projects WHERE id = ?1", [id.0])?;
+            .execute("DELETE FROM projects WHERE id = ?1", [id.0])
+            .map_err(|e| StoreError::project_in_use_or_sqlite(e, id.0))?;
         Self::require_changed(changed)
     }
 

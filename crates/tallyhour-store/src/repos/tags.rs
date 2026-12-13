@@ -27,9 +27,13 @@ impl<'a> TagRepo<'a> {
 
     /// Removes the tag; `entry_tags` rows cascade, entries survive.
     pub fn delete(&self, id: TagId) -> Result<(), StoreError> {
-        self.db
+        let changed = self
+            .db
             .conn()
             .execute("DELETE FROM tags WHERE id = ?1", [id.0])?;
+        if changed == 0 {
+            return Err(StoreError::NotFound);
+        }
         Ok(())
     }
 
