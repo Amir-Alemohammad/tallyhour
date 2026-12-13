@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { after } from "node:test";
 import { BundleConfigChecker } from "../bundle/BundleConfigChecker.mjs";
 import { DESKTOP_LINES, ICON_FILES } from "../constants/bundle.mjs";
 import { BundleFixture } from "./support/BundleFixture.mjs";
+
+after(() => BundleFixture.cleanup());
 
 test("a valid bundle passes", () => {
   assert.deepEqual(new BundleConfigChecker(new BundleFixture().build()).run(), []);
@@ -109,4 +111,24 @@ test("icon of the wrong size", () => {
 test("icon file missing", () => {
   const dir = new BundleFixture().without("src-tauri/icons/icon.icns").build();
   assert.deepEqual(new BundleConfigChecker(dir).run(), ["icon icons/icon.icns does not exist"]);
+});
+
+test("desktop template with CRLF line endings passes", () => {
+  const lines = [...DESKTOP_LINES, "Comment={{comment}}"];
+  const dir = new BundleFixture().withDesktopLines(lines).withLineEnding("\r\n").build();
+  assert.deepEqual(new BundleConfigChecker(dir).run(), []);
+});
+
+test("missing config file", () => {
+  const dir = new BundleFixture().without("src-tauri/tauri.conf.json").build();
+  assert.deepEqual(new BundleConfigChecker(dir).run(), [
+    "tauri.conf.json is missing or is not valid JSON",
+  ]);
+});
+
+test("invalid config JSON", () => {
+  const dir = new BundleFixture().withRawConfig("{ nope").build();
+  assert.deepEqual(new BundleConfigChecker(dir).run(), [
+    "tauri.conf.json is missing or is not valid JSON",
+  ]);
 });

@@ -9,12 +9,11 @@ import {
   IDENTIFIER,
   MACOS_MINIMUM,
   MACOS_SIGNING_IDENTITY,
+  PNG_SIGNATURE,
   PRODUCT_NAME,
   RESOURCES,
   TARGETS,
 } from "../constants/bundle.mjs";
-
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 /** Validates the bundle settings of `tauri.conf.json` against the expected release values. */
 export class BundleConfigChecker {
@@ -29,7 +28,9 @@ export class BundleConfigChecker {
   /** @returns {string[]} one message per failure; empty when everything passes */
   run() {
     this.#failures = [];
-    this.#config = JSON.parse(readFileSync(join(this.#tauriDir, "tauri.conf.json"), "utf8"));
+    if (!this.#loadConfig()) {
+      return this.#failures;
+    }
     this.#checkIdentity();
     this.#checkTargets();
     this.#checkDepends();
@@ -38,6 +39,16 @@ export class BundleConfigChecker {
     this.#checkDesktopTemplate();
     this.#checkIcons();
     return this.#failures;
+  }
+
+  #loadConfig() {
+    try {
+      this.#config = JSON.parse(readFileSync(join(this.#tauriDir, "tauri.conf.json"), "utf8"));
+      return true;
+    } catch {
+      this.#fail("tauri.conf.json is missing or is not valid JSON");
+      return false;
+    }
   }
 
   get #bundle() {
@@ -108,7 +119,7 @@ export class BundleConfigChecker {
       this.#fail(`desktop template ${DESKTOP_TEMPLATE} does not exist`);
       return;
     }
-    const lines = readFileSync(join(this.#tauriDir, DESKTOP_TEMPLATE), "utf8").split("\n");
+    const lines = readFileSync(join(this.#tauriDir, DESKTOP_TEMPLATE), "utf8").split(/\r?\n/);
     for (const line of DESKTOP_LINES.filter((expected) => !lines.includes(expected))) {
       this.#fail(`desktop template needs ${line}`);
     }

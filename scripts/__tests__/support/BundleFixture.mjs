@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+  COMMENT_LINE,
   DEB_DEPENDS,
   DESKTOP_LINES,
   DESKTOP_TEMPLATE,
@@ -11,17 +12,26 @@ import {
   IDENTIFIER,
   MACOS_MINIMUM,
   MACOS_SIGNING_IDENTITY,
+  PNG_SIGNATURE,
   PRODUCT_NAME,
   RESOURCES,
   TARGETS,
 } from "../../constants/bundle.mjs";
 
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const COMMENT_LINE = "Comment={{comment}}";
-
 /** Builds a temporary, valid `src-tauri` tree that a test can then break. */
 export class BundleFixture {
+  static #roots = [];
+
+  /** Removes every temp tree created by `build()`. */
+  static cleanup() {
+    for (const root of BundleFixture.#roots.splice(0)) {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+
   #mutations = [];
+  #rawConfig = null;
+  #lineEnding = "\n";
   #desktopLines = [...DESKTOP_LINES, COMMENT_LINE];
   #icons = new Map(Object.entries(ICON_SIZES).map(([path, size]) => [path, [size, size]]));
   #removed = [];
@@ -33,6 +43,16 @@ export class BundleFixture {
 
   withDesktopLines(lines) {
     this.#desktopLines = lines;
+    return this;
+  }
+
+  withRawConfig(text) {
+    this.#rawConfig = text;
+    return this;
+  }
+
+  withLineEnding(lineEnding) {
+    this.#lineEnding = lineEnding;
     return this;
   }
 
@@ -48,9 +68,13 @@ export class BundleFixture {
 
   build() {
     const root = mkdtempSync(join(tmpdir(), "bundle-fixture-"));
+    BundleFixture.#roots.push(root);
     const tauriDir = join(root, "src-tauri");
     this.#write(join(tauriDir, "tauri.conf.json"), this.#configText());
-    this.#write(join(tauriDir, DESKTOP_TEMPLATE), this.#desktopLines.join("\n") + "\n");
+    this.#write(
+      join(tauriDir, DESKTOP_TEMPLATE),
+      this.#desktopLines.join(this.#lineEnding) + this.#lineEnding,
+    );
     for (const source of Object.keys(RESOURCES)) {
       this.#write(join(tauriDir, source), "license text\n");
     }
@@ -62,6 +86,9 @@ export class BundleFixture {
   }
 
   #configText() {
+    if (this.#rawConfig !== null) {
+      return this.#rawConfig;
+    }
     const config = {
       productName: PRODUCT_NAME,
       identifier: IDENTIFIER,
