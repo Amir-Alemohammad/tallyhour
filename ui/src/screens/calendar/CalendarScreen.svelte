@@ -55,22 +55,20 @@
   <p class="hint">{CALENDAR_TEXT.hint}</p>
   {#if $view}
     {@const week = $view}
-    <Card padding="12px 12px 16px">
-      <div class="scroll">
-        <div class="grid">
-          <HourGutter hours={week.hours} />
-          {#each week.days as day (day.date)}
-            <DayColumn
-              {day}
-              hours={week.hours}
-              windowMinutes={week.window_minutes}
-              asOfMs={week.as_of_utc_ms}
-              nowMs={$now}
-              onadd={add}
-              onopen={open}
-            />
-          {/each}
-        </div>
+    <Card padding="12px 12px 16px" overflowX="auto">
+      <div class="grid">
+        <HourGutter hours={week.hours} />
+        {#each week.days as day (day.date)}
+          <DayColumn
+            {day}
+            hours={week.hours}
+            windowMinutes={week.window_minutes}
+            asOfMs={week.as_of_utc_ms}
+            nowMs={$now}
+            onadd={add}
+            onopen={open}
+          />
+        {/each}
       </div>
     </Card>
   {/if}
@@ -87,9 +85,6 @@
     margin: 0;
     color: var(--muted);
     font-size: 13px;
-  }
-  .scroll {
-    overflow-x: auto;
   }
   .grid {
     display: flex;

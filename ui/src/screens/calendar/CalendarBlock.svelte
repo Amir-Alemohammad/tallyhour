@@ -16,7 +16,6 @@
   class="block"
   class:cut-top={block.cut_top}
   class:cut-bottom={block.cut_bottom}
-  class:live={block.live !== null}
   style="{style}; background: {color}33; border-left-color: {color}"
   onclick={() => onopen(block)}
 >
@@ -39,9 +38,11 @@
   }
   .cut-top {
     border-top: 1px dashed var(--muted);
+    padding-top: 3px;
   }
   .cut-bottom {
     border-bottom: 1px dashed var(--muted);
+    padding-bottom: 3px;
   }
   .label {
     display: block;
@@ -53,5 +54,8 @@
   .sub {
     display: block;
     color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 </style>
