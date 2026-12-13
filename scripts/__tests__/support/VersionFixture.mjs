@@ -26,14 +26,15 @@ export class VersionFixture {
     };
   }
 
-  /** `changelog` takes a full heading line; the other files take a version. */
+  /** `changelog` takes a full heading line and `cargoRaw` the whole file; the other files take a version. */
   set(file, value) {
     const builders = {
       tauri: (v) => this.#tauri(v),
       cargo: (v) => this.#cargo(v),
+      cargoRaw: (text) => text,
       changelog: (heading) => `# Changelog\n\n${heading}\n`,
     };
-    this.#files[file] = builders[file](value);
+    this.#files[file === "cargoRaw" ? "cargo" : file] = builders[file](value);
     return this;
   }
 

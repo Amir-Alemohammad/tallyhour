@@ -23,8 +23,10 @@ test("Cargo.toml differs, dependency versions ignored", () => {
   ]);
 });
 
-test("Cargo.toml agrees while dependencies carry other versions", () => {
-  assert.deepEqual(new VersionCheck(new VersionFixture().build()).run(), []);
+test("Cargo.toml commented version line in [package] is ignored", () => {
+  const cargo = '[package]\nname = "tallyhour"\n# version = "9.9.9"\nversion = "0.1.0"\n';
+  const dir = new VersionFixture().set("cargoRaw", cargo).build();
+  assert.deepEqual(new VersionCheck(dir).run(), []);
 });
 
 test("no changelog section", () => {
