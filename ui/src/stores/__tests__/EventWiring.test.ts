@@ -70,4 +70,14 @@ describe("EventWiring", () => {
       expect(events.unlisteners.every((unlisten) => unlisten.mock.calls.length === 1)).toBe(true),
     );
   });
+
+  it("watch's stop does nothing the second time", async () => {
+    const stop = wiring.watch();
+    await vi.waitFor(() => expect(events.unlisteners).toHaveLength(2));
+    stop();
+    stop();
+    await vi.waitFor(() => expect(events.unlisteners[0]).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(events.unlisteners.every((unlisten) => unlisten.mock.calls.length === 1)).toBe(true);
+  });
 });

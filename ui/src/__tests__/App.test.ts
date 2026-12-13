@@ -48,15 +48,20 @@ function reply(command: string): unknown {
 describe("App", () => {
   let commands: string[];
   let payloads: Record<string, unknown>[];
+  let quitFails: boolean;
 
   beforeEach(() => {
     vi.stubGlobal("matchMedia", () => new FakeMedia(false));
     commands = [];
     payloads = [];
+    quitFails = false;
     mockIPC(
       (command, payload) => {
         commands.push(command);
         payloads.push((payload ?? {}) as Record<string, unknown>);
+        if (command === "quit_app" && quitFails) {
+          return Promise.reject({ code: "invalid_input", message: "Cannot quit" });
+        }
         if (command === "calendar_week") return CalendarFixture.weekFor(payload);
         return reply(command);
       },
@@ -232,6 +237,13 @@ describe("App", () => {
     expect(lastPayload("start_timer")).toMatchObject({
       fields: { description: "Write tests" },
     });
+  });
+
+  it("a failed quit is toasted", async () => {
+    quitFails = true;
+    const view = render(App);
+    await user.keyboard("{Control>}q{/Control}");
+    expect(await view.findByText("Cannot quit")).toBeInTheDocument();
   });
 
   it("Ctrl+Q quits", async () => {

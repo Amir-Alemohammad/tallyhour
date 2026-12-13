@@ -25,7 +25,12 @@ export class EventWiring {
    */
   watch(): () => void {
     const started = this.errors.run(() => this.start());
-    return () => void started.then((stop) => stop?.());
+    let stopped = false;
+    return () => {
+      if (stopped) return;
+      stopped = true;
+      void started.then((stop) => stop?.());
+    };
   }
 
   /** Resolves to one function that stops both listeners; a failure leaves none registered. */

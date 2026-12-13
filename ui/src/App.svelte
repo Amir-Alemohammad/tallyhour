@@ -28,6 +28,7 @@
   import { CalendarStore } from "./stores/CalendarStore";
   import { CatalogStore } from "./stores/CatalogStore";
   import { DayWatch } from "./stores/DayWatch";
+  import { ErrorReporter } from "./stores/ErrorReporter";
   import { EventWiring } from "./stores/EventWiring";
   import { IdleStore } from "./stores/IdleStore";
   import { ExportStore } from "./stores/ExportStore";
@@ -66,6 +67,7 @@
   const wiring = new EventWiring(new BackendEvents(), timerSync, idle, toasts);
   const dayWatch = new DayWatch(ticker, timerSync);
   const appControl = new AppControlService();
+  const errors = new ErrorReporter(toasts);
   const catalog = new CatalogStore(new CatalogService(), toasts);
   const sync = new CatalogSync(catalog, trackerStore, () => views.reload());
   const projectsStore = new ProjectsStore(new ProjectsService(), toasts, () => void sync.refresh());
@@ -93,7 +95,7 @@
   function quitOnShortcut(event: KeyboardEvent) {
     if (!QuitShortcut.matches(event)) return;
     event.preventDefault();
-    void appControl.quit();
+    void errors.run(() => appControl.quit());
   }
 
   const previewIdle = () => idle.preview(IdleSample.preview(Date.now(), get(trackerStore.running)));
