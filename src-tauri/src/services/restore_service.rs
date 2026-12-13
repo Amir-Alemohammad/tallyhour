@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::NaiveDateTime;
 use tallyhour_core::zone::LocalZone;
+use tallyhour_store::backup::check::BackupCheck;
 use tallyhour_store::backup::json::BackupJson;
 use tallyhour_store::backup::restorer::Restorer;
 use tallyhour_store::backup::safety_copy::SafetyCopy;
@@ -27,10 +28,13 @@ impl<'a> RestoreService<'a> {
         RestoreService { db, zone }
     }
 
-    /// Parses the picked file; a file that is not a backup, or is too new, is refused.
+    /// Parses and checks the picked file; a file that is not a backup, is too new, or is
+    /// damaged is refused here, before any preview or safety copy. `confirm` checks again.
     pub fn read(file: PickedFile) -> Result<StagedBackup, AppError> {
+        let doc = BackupJson::parse(&file.bytes)?;
+        BackupCheck::new(&doc).run()?;
         Ok(StagedBackup {
-            doc: BackupJson::parse(&file.bytes)?,
+            doc,
             file_name: file.name,
         })
     }

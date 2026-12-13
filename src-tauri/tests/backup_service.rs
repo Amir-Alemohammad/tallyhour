@@ -245,6 +245,29 @@ fn a_refused_backup_clears_the_earlier_pick() {
 }
 
 #[test]
+fn a_damaged_backup_is_refused_at_pick_time_and_no_file_is_created() {
+    let (dir, state) = ImportFixture::state();
+    let pending = PendingFiles::default();
+    let zone = FixedOffsetZone::utc();
+    let epoch = DataEpoch::default();
+    let staging = RestoreStaging::new(&pending, &state, &epoch, &zone);
+    let picked = BackupFixture::on_disk(&dir, &BackupFixture::damaged_bytes());
+    let before = BackupFixture::files_beside(state.db_path());
+    assert_eq!(
+        staging.stage(&picked),
+        Err(AppError::InvalidInput(
+            "This backup is damaged, so nothing was restored".into()
+        ))
+    );
+    let now = d(2026, 12, 13).and_hms_opt(10, 15, 0).unwrap();
+    assert_eq!(
+        staging.confirm(now),
+        Err(AppError::InvalidInput("Pick the file again".into()))
+    );
+    assert_eq!(BackupFixture::files_beside(state.db_path()), before);
+}
+
+#[test]
 fn confirm_uses_the_staged_backup_up_even_when_it_fails() {
     let (_dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();

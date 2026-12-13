@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use tallyhour_lib::types::{PickedFile, StagedBackup};
 use tallyhour_store::backup::json::BackupJson;
@@ -60,6 +60,21 @@ impl BackupFixture {
             file_name: "damaged.json".into(),
             doc,
         }
+    }
+
+    /// The damaged backup's bytes, as a picked file would hold them.
+    pub fn damaged_bytes() -> Vec<u8> {
+        BackupJson::to_bytes(&Self::staged_damaged().doc).unwrap()
+    }
+
+    /// The names of the files in the folder holding `path`, sorted.
+    pub fn files_beside(path: &Path) -> Vec<String> {
+        let mut names: Vec<String> = std::fs::read_dir(path.parent().unwrap())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
     }
 
     /// `bytes` written to `backup.json` in `dir`, as the open dialog would pick it.

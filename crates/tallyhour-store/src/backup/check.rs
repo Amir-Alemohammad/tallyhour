@@ -5,9 +5,9 @@ use crate::constants::SETTINGS_KEY_APP;
 use crate::error::StoreError;
 use crate::types::backup::{BackupDocument, BackupMonthOverride, BackupProject, BackupTag};
 
-/// The rules a backup must pass before anything is deleted, for the values
-/// the database's own constraints do not check. Any failure is
-/// `InvalidBackup(BACKUP_DAMAGED)`.
+/// The rules a backup must pass, at pick time and again before anything is
+/// deleted, for the values the database's own constraints do not check. Any
+/// failure is `InvalidBackup(BACKUP_DAMAGED)`.
 pub struct BackupCheck<'d> {
     doc: &'d BackupDocument,
 }
