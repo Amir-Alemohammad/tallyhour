@@ -248,19 +248,36 @@ export const MOCK_REPORT_TEXT = {
   rangeSeparator: "–",
 } as const;
 
+/** The mock CSV's columns after the group column, named so the preview picks them by name. */
+const MOCK_EXPORT_COLUMNS = {
+  entries: "Entries",
+  hours: "Hours",
+  decimal: "Decimal hours",
+  share: "Share",
+} as const;
+
 export const MOCK_EXPORT = {
   downloads: "~/Downloads/",
   detailLimit: 10000,
   previewEntries: 14,
   previewLines: 60,
   truncated: "…",
-  csvColumns: ["Entries", "Hours", "Decimal hours", "Share"],
+  columns: MOCK_EXPORT_COLUMNS,
+  csvColumns: [
+    MOCK_EXPORT_COLUMNS.entries,
+    MOCK_EXPORT_COLUMNS.hours,
+    MOCK_EXPORT_COLUMNS.decimal,
+    MOCK_EXPORT_COLUMNS.share,
+  ],
   entryColumns: ["Date", "Description", "Project", "Duration"],
   statementColumns: ["Item", "Value"],
+  /** `Salary due`, the fifth statement row, prints strong. */
+  dueRow: 4,
   signature: ["Employee signature", "Manager approval"],
   schema: 1,
   jsonIndent: 2,
   salaryReport: "salary-statement",
+  sheets: { summary: "Summary", entries: "Entries" },
   titles: {
     salary: "Salary statement",
     summary: "Summary report",
@@ -274,9 +291,4 @@ export const MOCK_EXPORT = {
     rate: "Effective hourly rate",
     due: "Salary due",
   },
-  groupsTitle: (noun: string) => `Hours by ${noun}`,
-  more: (count: number) => `… and ${count} more entries`,
-  managerLine: (name: string) => `To: ${name}`,
-  footer: (rate: string) => `Made with Tallyhour · rate ${rate}/h · exact times`,
-  sheetOutline: (name: string, columns: string[]) => `Sheet ${name}: ${columns.join(" | ")}`,
 } as const;

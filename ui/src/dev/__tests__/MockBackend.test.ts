@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMMANDS } from "../../constants/commands";
-import { DEFAULT_EXPORT_OPTIONS } from "../../constants/export";
 import type { ExportPreview } from "../../types/generated/ExportPreview";
-import type { ExportRequest } from "../../types/generated/ExportRequest";
 import type { ExportSaved } from "../../types/generated/ExportSaved";
 import type { PeriodView } from "../../types/generated/PeriodView";
 import type { PresetView } from "../../types/generated/PresetView";
@@ -15,6 +13,7 @@ import type { SalaryPreview } from "../../types/generated/SalaryPreview";
 import type { SettingsForm } from "../../types/generated/SettingsForm";
 import type { SettingsSaveResult } from "../../types/generated/SettingsSaveResult";
 import type { TagRowView } from "../../types/generated/TagRowView";
+import { ExportFixture } from "../../test/ExportFixture";
 import { MockBackend } from "../MockBackend";
 
 type CommandName = (typeof COMMANDS)[keyof typeof COMMANDS];
@@ -42,16 +41,6 @@ const SEED_FORM: SettingsForm = {
   show_in_top_bar: true,
 };
 const projectInput = { name: "Ops", color: "#4C8DFF", billable_default: true, estimate_hours: "0" };
-function exportRequest(): ExportRequest {
-  return {
-    period: { start: "2026-11-01", end: "2026-11-30" },
-    filter: { project_id: null, tag_id: null, billable: "any" },
-    group_by: "project",
-    format: "csv",
-    kind: "summary",
-    options: DEFAULT_EXPORT_OPTIONS,
-  };
-}
 const sampleArgs: Partial<Record<CommandName, Record<string, unknown>>> = {
   start_timer: { fields },
   update_running: { fields },
@@ -83,8 +72,8 @@ const sampleArgs: Partial<Record<CommandName, Record<string, unknown>>> = {
     },
   },
   shift_period: { period: { start: "2026-11-01", end: "2026-11-30" }, direction: 1 },
-  export_preview: { request: exportRequest() },
-  export_file: { request: exportRequest() },
+  export_preview: { request: ExportFixture.request() },
+  export_file: { request: ExportFixture.request() },
 };
 
 /** Only November 2026 entries: 15 days of 10:03, so 150:45 worked ("now" is Dec 11). */
@@ -365,9 +354,17 @@ describe("MockBackend", () => {
     expect(active.options.projects.find((p) => p.id === added.id)?.hours).toBe("");
   });
 
+  it("writes the mock CSV's data rows from the report groups", () => {
+    const b = new MockBackend(() => FIXED_NOW);
+    const csv = b.handle("export_preview", { request: ExportFixture.request() }) as ExportPreview;
+    const [, first, second] = csv.text!.split("\n");
+    expect(first).toBe("Platform API,27,67:40,67.67,45.7%");
+    expect(second).toBe("Dashboard UI,14,34:00,34.00,23.0%");
+  });
+
   it("previews and saves exports", () => {
     const b = new MockBackend(() => FIXED_NOW);
-    const request = exportRequest();
+    const request = ExportFixture.request();
     const csv = b.handle("export_preview", { request }) as ExportPreview;
     expect(csv.file_name).toBe("tallyhour-summary-2026-11-01_2026-11-30.csv");
     expect(csv.text!.startsWith("Project,Entries,Hours,Decimal hours,Share\n")).toBe(true);

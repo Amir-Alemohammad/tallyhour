@@ -114,6 +114,20 @@ describe("ReportsScreen", () => {
       return screen;
     }
 
+    it("using the range picker without Export leaves the export dialog closed", async () => {
+      const { findByText, getByRole, queryByRole } = render(ReportsScreen, props());
+      await findByText("Hours per day");
+      await user.click(getByRole("button", { name: /Nov 1 – Nov 30, 2026/ }));
+      await user.click(getByRole("button", { name: lastWeek.label }));
+      await user.click(getByRole("button", { name: "Apply" }));
+      await vi.waitFor(() => expect(reportsApi.getReport).toHaveBeenCalledTimes(2));
+      await user.click(getByRole("button", { name: /Nov 1 – Nov 30, 2026/ }));
+      await user.click(getByRole("button", { name: "Cancel" }));
+      expect(queryByRole("dialog", { name: "Pick a period" })).toBeNull();
+      expect(queryByRole("dialog", { name: "Export report" })).toBeNull();
+      expect(exportApi.preview).not.toHaveBeenCalled();
+    });
+
     it("Export opens the dialog for the current scope", async () => {
       const { findByText, getByRole, findByRole } = render(ReportsScreen, props());
       await findByText("Nov 1 – Nov 30, 2026");

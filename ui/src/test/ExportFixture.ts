@@ -1,4 +1,6 @@
+import { DEFAULT_EXPORT_OPTIONS } from "../constants/export";
 import type { ExportPreview } from "../types/generated/ExportPreview";
+import type { ExportRequest } from "../types/generated/ExportRequest";
 import type { PagePreview as PagePreviewModel } from "../types/generated/PagePreview";
 import type { PreviewColumn } from "../types/generated/PreviewColumn";
 import type { PreviewRow } from "../types/generated/PreviewRow";
@@ -11,6 +13,19 @@ export class ExportFixture {
       locked: "salary",
       page: ExportFixture.page(),
       text: null,
+      ...patch,
+    };
+  }
+
+  /** November 2026, every entry, by project: a Summary CSV with the default options. */
+  static request(patch: Partial<ExportRequest> = {}): ExportRequest {
+    return {
+      period: { start: "2026-11-01", end: "2026-11-30" },
+      filter: { project_id: null, tag_id: null, billable: "any" },
+      group_by: "project",
+      format: "csv",
+      kind: "summary",
+      options: DEFAULT_EXPORT_OPTIONS,
       ...patch,
     };
   }

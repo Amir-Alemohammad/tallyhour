@@ -12,6 +12,7 @@ import type { ReportView } from "../types/generated/ReportView";
 import type { DurationKpi } from "../types/generated/DurationKpi";
 import type { MockDb } from "./MockDb";
 import { MockPeriods } from "./MockPeriods";
+import { MockExportCopy } from "./MockExportCopy";
 import type { MockReport } from "./MockReport";
 
 /**
@@ -66,11 +67,11 @@ export class MockExport {
       title: MOCK_EXPORT.titles[request.kind],
       period_label: MockPeriods.view(MockPeriods.parse(request.period)).label,
       employee: settings.your_name,
-      manager_line: settings.manager_name ? MOCK_EXPORT.managerLine(settings.manager_name) : "",
+      manager_line: settings.manager_name ? MockExportCopy.managerLine(settings.manager_name) : "",
       filters: null,
       tables,
       signature: request.options.signature ? [...MOCK_EXPORT.signature] : [],
-      footer: MOCK_EXPORT.footer(view.hourly_rate),
+      footer: MockExportCopy.footer(view.hourly_rate),
     };
   }
 
@@ -88,7 +89,7 @@ export class MockExport {
         [labels.rate, view.hourly_rate],
         [labels.due, money],
       ],
-      [4],
+      [MOCK_EXPORT.dueRow],
     );
   }
 
@@ -96,8 +97,8 @@ export class MockExport {
     const noun = ReportsCopy.groupNoun(request.group_by);
     const column = ReportsCopy.groupColumn(request.group_by);
     return this.table(
-      MOCK_EXPORT.groupsTitle(noun),
-      [column, MOCK_EXPORT.csvColumns[1], MOCK_EXPORT.csvColumns[3]],
+      MockExportCopy.groupsTitle(noun),
+      [column, MOCK_EXPORT.columns.hours, MOCK_EXPORT.columns.share],
       view.groups.map((group) => [group.name, group.hours, group.share]),
     );
   }
@@ -111,7 +112,7 @@ export class MockExport {
       [date, description, project, duration],
       shown.map((row) => [row.date, row.description, row.entry.project_name, row.duration]),
     );
-    return { ...table, note: rest > 0 ? MOCK_EXPORT.more(rest) : null };
+    return { ...table, note: rest > 0 ? MockExportCopy.more(rest) : null };
   }
 
   private table(
@@ -180,9 +181,9 @@ export class MockExport {
   private sheets(request: ExportRequest): string[] {
     const column = ReportsCopy.groupColumn(request.group_by);
     return [
-      MOCK_EXPORT.sheetOutline("Summary", [...MOCK_EXPORT.statementColumns]),
-      MOCK_EXPORT.sheetOutline(`${column}s`, [column, ...MOCK_EXPORT.csvColumns]),
-      MOCK_EXPORT.sheetOutline("Entries", [...MOCK_EXPORT.entryColumns]),
+      MockExportCopy.sheetOutline(MOCK_EXPORT.sheets.summary, MOCK_EXPORT.statementColumns),
+      MockExportCopy.sheetOutline(`${column}s`, [column, ...MOCK_EXPORT.csvColumns]),
+      MockExportCopy.sheetOutline(MOCK_EXPORT.sheets.entries, MOCK_EXPORT.entryColumns),
     ];
   }
 

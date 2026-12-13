@@ -69,6 +69,22 @@ describe("RangePicker", () => {
     expect(onapply).toHaveBeenCalledTimes(1);
   });
 
+  it("starts a fresh draft when opened from outside", async () => {
+    const { getByRole, getByLabelText, queryByRole, rerender, onapply } = mount();
+    await rerender({ open: true });
+    expect(getByRole("dialog", { name: "Pick a period" })).toBeInTheDocument();
+    expect(getByRole("button", { name: "Last month" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(getByRole("button", { name: "Tue, Nov 10" }));
+    expect(getByLabelText("From")).toHaveValue("Nov 10, 2026");
+    await rerender({ open: false });
+    expect(queryByRole("dialog", { name: "Pick a period" })).toBeNull();
+    await rerender({ open: true });
+    expect(getByRole("button", { name: "Last month" })).toHaveAttribute("aria-pressed", "true");
+    expect(getByLabelText("From")).toHaveValue("Nov 1, 2026");
+    expect(getByLabelText("To")).toHaveValue("Nov 30, 2026");
+    expect(onapply).not.toHaveBeenCalled();
+  });
+
   it("steps the months and closes on Escape without applying", async () => {
     const { getByRole, getByText, queryByRole, onapply } = mount();
     await user.click(getByRole("button", { name: OPENER }));
