@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tallyhour
+Comment={{comment}}
+Exec=tallyhour
+Icon=tallyhour
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=time;tracker;timer;hours;timesheet;salary;
+StartupWMClass=tallyhour

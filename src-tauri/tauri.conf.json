@@ -35,6 +35,28 @@
       "icons/icon.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "Tallyhour contributors",
+    "copyright": "Copyright (c) 2026 Tallyhour contributors",
+    "category": "Productivity",
+    "shortDescription": "Time tracker for monthly salary reports",
+    "longDescription": "Tallyhour tracks your working hours against projects and turns each month into a salary statement: required hours, hours worked, extra or missing hours, and the salary. All data stays in a local SQLite file.",
+    "resources": {
+      "../LICENSE": "licenses/LICENSE",
+      "../crates/tallyhour-export/assets/fonts/OFL.txt": "licenses/NotoSans-OFL.txt",
+      "../node_modules/@fontsource/inter/LICENSE": "licenses/Inter-OFL.txt",
+      "../node_modules/@fontsource/jetbrains-mono/LICENSE": "licenses/JetBrainsMono-OFL.txt",
+      "../node_modules/@fontsource/space-grotesk/LICENSE": "licenses/SpaceGrotesk-OFL.txt"
+    },
+    "linux": {
+      "deb": {
+        "depends": ["libwebkit2gtk-4.1-0", "libayatana-appindicator3-1"],
+        "desktopTemplate": "bundle/tallyhour.desktop"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "13.0",
+      "signingIdentity": "-"
+    }
   }
 }
