@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tallyhour app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+body{margin:0} a{color:inherit;text-decoration:none}
+.app{--bg:#0B0F17;--panel:#111827;--raise:#1A2233;--line:#243047;--text:#E6EAF2;--muted:#8A96AD;--accent:#6E8BFF;--accentInk:#0A1030;--soft:rgba(110,139,255,.14);--ok:#34C38F;--okSoft:rgba(52,195,143,.12);--warn:#F2A541;--danger:#F26D6D}
+.app.light{--bg:#F5F7FA;--panel:#FFFFFF;--raise:#EEF1F6;--line:#DDE3EC;--text:#0F172A;--muted:#5B6577;--accent:#3651D4;--accentInk:#FFFFFF;--soft:rgba(54,81,212,.09);--ok:#16794F;--okSoft:rgba(22,121,79,.09);--warn:#9A5A00;--danger:#C2373A}
+.app button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;text-align:left} .app button:disabled{cursor:default}
+.app input,.app select{font:inherit;color:var(--text);background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;box-sizing:border-box;color-scheme:dark} .app.light input,.app.light select{color-scheme:light}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums} .h{font-family:'Space Grotesk',Inter,sans-serif;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.app .btn{display:inline-flex;align-items:center;gap:8px;padding:0 14px;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:500;box-sizing:border-box}
+.app .btnp{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;min-height:40px;border-radius:8px;background:var(--accent);color:var(--accentInk);font-weight:700;box-sizing:border-box}
+.app .ib{width:40px;height:40px;display:inline-grid;place-items:center;border-radius:8px;color:var(--muted);flex:none} .app .ib:hover,.app .slot:hover{background:var(--raise)}
+.seg{display:inline-flex;flex-wrap:wrap;padding:3px;gap:2px;border-radius:9px;background:var(--raise);border:1px solid var(--line)} .app .seg button{padding:7px 12px;border-radius:7px;font-size:13px;font-weight:600;min-height:36px}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:13px} .t th,.t td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+.t thead th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600} .t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.t tfoot td,.t tfoot th{border-top:1px solid var(--line);border-bottom:0;font-weight:700}
+.pt{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:10px;color:#1b1f22} .pt th,.pt td{padding:4px 6px;border-bottom:1px solid #d9dcdf;text-align:left}
+.kpi{font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;line-height:38px;font-weight:700;margin-top:6px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap} .kpi .u{font-size:16px;font-weight:500;color:var(--muted);margin:0 6px 0 2px} .kpi .u:last-child{margin-right:0} .kpi.money{font-size:26px;white-space:normal;overflow-wrap:anywhere} .bar{height:6px;border-radius:3px;background:var(--raise);overflow:hidden;margin-top:10px} .bar>i{display:block;height:100%;border-radius:3px}
+.pk{position:relative} .app .pk>.btn{gap:8px;font-weight:500;padding:0 10px 0 12px} .pk .chev{color:var(--muted);transition:transform .15s} .pk .chev.up{transform:rotate(180deg)} .pk .pre{color:var(--muted)} .scrim{position:fixed;inset:0;z-index:5;background:transparent} .pop{position:absolute;top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-width:min(340px,calc(100vw - 48px));padding:6px;z-index:6;box-shadow:0 16px 40px rgba(0,0,0,.35);box-sizing:border-box} .pop .list{max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:1px} .app .opt{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:7px;min-height:38px;text-align:left;font-size:14px;box-sizing:border-box} .app .opt:hover{background:var(--raise)} .opt .meta{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;color:var(--muted);margin-left:auto;padding-left:12px} .opt .ck{width:16px;color:var(--accent);font-weight:700;text-align:center;flex:none} .app .dcell:not(:disabled):hover{outline:1px solid var(--line)} .pop .sep{height:1px;background:var(--line);margin:4px 2px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none} .lbl{font-size:12px;color:var(--muted);font-weight:600}
+.app input.cb{-webkit-appearance:none;appearance:none;width:18px;height:18px;min-height:18px;padding:0;margin:0;border:1.5px solid var(--muted);border-radius:5px;background:transparent center/13px 13px no-repeat;cursor:pointer;flex:none;transition:background-color .12s,border-color .12s} .app input.cb:hover{border-color:var(--accent)} .app input.cb:checked{background-color:var(--accent);border-color:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A1030' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")} .app.light input.cb:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")} .app input.sw{-webkit-appearance:none;appearance:none;position:relative;width:36px;height:20px;min-height:20px;padding:0;margin:0;border:none;border-radius:10px;background:color-mix(in srgb,var(--muted) 40%,transparent);cursor:pointer;flex:none;transition:background-color .15s} .app input.sw::before{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .15s} .app input.sw:checked{background:var(--accent)} .app input.sw:checked::before{transform:translateX(16px)} .app input.cb:focus-visible,.app input.sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.overlay{position:fixed;inset:0;background:rgba(4,7,15,.66);z-index:20;display:flex;justify-content:center;align-items:flex-start;padding:40px 16px;box-sizing:border-box;overflow:auto}
+</style>
+</helmet>
+<div class="app {{themeClass}}" style="position: relative; min-height: 980px; display: flex; flex-wrap: wrap; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; font-size: 14px">
+
+<nav aria-label="Main" style="flex: 1 1 248px; max-width: 100%; box-sizing: border-box; padding: 20px 14px; position: sticky; top: 0; align-self: flex-start; height: 100vh; min-height: 560px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; background: var(--panel); border-right: 1px solid var(--line)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 20px">
+<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="8" fill="var(--accent)"></rect><path d="M9 8v12M14 8v12M19 8v12M7 17l14-6" stroke="var(--accentInk)" stroke-width="2.2" stroke-linecap="round"></path></svg>
+<span class="h" style="font-size: 19px; font-weight: 700; letter-spacing: -.01em">Tallyhour</span>
+</div>
+<button onClick="{{nav.tracker.go}}" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; min-height: 44px; white-space: nowrap; background: {{nav.tracker.bg}}; color: {{nav.tracker.fg}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2M9 2h6"></path></svg><span style="flex: 1; min-width: 0">Time tracker</span><sc-if value="{{running}}" hint-placeholder-val="{{ true }}"><span class="mono" style="flex: none; font-size: 11px; line-height: 18px; padding: 1px 7px; border-radius: 6px; background: var(--soft); color: var(--accent)">{{clock}}</span></sc-if></button>
+<button onClick="{{nav.calendar.go}}" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; min-height: 44px; white-space: nowrap; background: {{nav.calendar.bg}}; color: {{nav.calendar.fg}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>Calendar</button>
+<button onClick="{{nav.reports.go}}" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; min-height: 44px; white-space: nowrap; background: {{nav.reports.bg}}; color: {{nav.reports.fg}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>Reports</button>
+<button onClick="{{nav.projects.go}}" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; min-height: 44px; white-space: nowrap; background: {{nav.projects.bg}}; color: {{nav.projects.fg}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Projects</button>
+<button onClick="{{nav.settings.go}}" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; min-height: 44px; white-space: nowrap; background: {{nav.settings.bg}}; color: {{nav.settings.fg}}; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Settings</button>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line)">
+<button onClick="{{toggleTheme}}" class="btn" style="justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>{{themeLabel}}</button>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 64px; display: flex; flex-direction: column; gap: 20px">
+
+<!-- ===== TRACKER ===== -->
+<sc-if value="{{is.tracker}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h1 class="h" style="font-size: 24px">Time tracker</h1>
+<div class="lbl">This week <span class="mono" style="color: var(--text); font-size: 15px; margin-left: 6px">{{t.weekTotal}}</span></div>
+</div>
+<div class="card" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 10px 10px 14px">
+<input aria-label="What are you working on?" placeholder="What are you working on?" value="{{t.desc}}" onChange="{{t.onDesc}}" onKeyDown="{{t.descKey}}" style="flex: 1 1 240px; border-color: transparent; background: transparent; font-size: 15px">
+<div style="position: relative">
+<button onClick="{{t.toggleProj}}" class="btn" style="border-color: transparent"><span class="dot" style="background: {{t.projColor}}"></span><span style="font-weight: 600; color: {{t.projFg}}">{{t.projName}}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
+<sc-if value="{{t.projOpen}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="position: absolute; top: calc(100% + 6px); left: 0; width: 320px; max-width: calc(100vw - 64px); padding: 8px; z-index: 6; box-shadow: 0 16px 40px rgba(0,0,0,.35)">
+<input aria-label="Find or create project" placeholder="Find or create project…" value="{{t.projQuery}}" onChange="{{t.onProjQuery}}" style="width: 100%; margin-bottom: 6px">
+<button onClick="{{t.noProj}}" style="display: flex; width: 100%; padding: 9px 10px; border-radius: 7px; color: var(--muted); min-height: 38px">No project</button>
+<sc-for list="{{t.projList}}" as="pr" hint-placeholder-count="5">
+<button onClick="{{pr.pick}}" style="display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 7px; min-height: 40px; background: {{pr.bg}}"><span class="dot" style="background: {{pr.color}}"></span><span style="flex: 1; font-weight: 600">{{pr.name}}</span></button>
+</sc-for>
+<sc-if value="{{t.canCreate}}" hint-placeholder-val="{{ false }}"><button onClick="{{t.createProj}}" style="display: flex; width: 100%; padding: 10px; margin-top: 4px; border-top: 1px solid var(--line); color: var(--accent); font-weight: 600">+ Create “{{t.projQuery}}”</button></sc-if>
+<sc-if value="{{t.cantCreate}}" hint-placeholder-val="{{ true }}"><button onClick="{{t.newProjDialog}}" style="display: flex; width: 100%; padding: 10px; margin-top: 4px; border-top: 1px solid var(--line); color: var(--accent); font-weight: 600">+ New project…</button></sc-if>
+</div>
+</sc-if>
+</div>
+<div style="position: relative">
+<button onClick="{{t.toggleTags}}" class="btn" aria-label="Tags" style="border-color: transparent; color: {{t.tagFg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>{{t.tagCount}}</button>
+<sc-if value="{{t.tagOpen}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="position: absolute; top: calc(100% + 6px); left: 0; width: 260px; max-width: calc(100vw - 64px); padding: 8px; z-index: 6; box-shadow: 0 16px 40px rgba(0,0,0,.35)">
+<sc-for list="{{t.tagList}}" as="tg" hint-placeholder-count="5">
+<button onClick="{{tg.pick}}" style="display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; min-height: 38px; background: {{tg.bg}}"><span style="width: 16px; color: var(--accent); font-weight: 700">{{tg.mark}}</span>{{tg.name}}</button>
+</sc-for>
+<div style="display: flex; gap: 6px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 8px"><input aria-label="New tag" placeholder="New tag" value="{{t.newTag}}" onChange="{{t.onNewTag}}" onKeyDown="{{t.newTagKey}}" style="flex: 1; min-width: 0"><button onClick="{{t.addTag}}" class="btn">Add</button></div>
+</div>
+</sc-if>
+</div>
+<button onClick="{{t.toggleBill}}" class="btn" aria-label="Billable" aria-pressed="{{t.billable}}" style="border-color: transparent; color: {{t.billFg}}; font-weight: 700; font-size: 16px">$</button>
+<sc-if value="{{notManual}}" hint-placeholder-val="{{ true }}">
+<span class="mono" style="font-size: 22px; font-weight: 600; min-width: 112px; text-align: right">{{clock}}</span>
+<button onClick="{{t.toggleRun}}" class="btnp" style="min-width: 96px; background: {{t.runBg}}; color: {{t.runFg}}">{{t.runLabel}}</button>
+<sc-if value="{{running}}" hint-placeholder-val="{{ true }}"><button onClick="{{t.discard}}" class="ib" aria-label="Discard running entry" title="Discard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg></button></sc-if>
+</sc-if>
+<sc-if value="{{manual}}" hint-placeholder-val="{{ false }}">
+<div class="pk" onKeyDown="{{t.dp.key}}"><button onClick="{{t.dp.toggle}}" class="btn" aria-haspopup="dialog" aria-expanded="{{t.dp.open}}" aria-label="{{t.dp.aria}}" style="justify-content: flex-start; border-color: {{t.dp.border}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--muted)"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><span style="font-weight: 600; flex: 1; text-align: left; white-space: nowrap">{{t.dp.label}}</span><svg class="chev {{t.dp.chev}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{t.dp.open}}" hint-placeholder-val="{{ false }}"><div class="scrim" onClick="{{t.dp.close}}"></div><div class="card pop" role="dialog" aria-label="Choose a date" style="width: 288px; max-width: calc(100vw - 48px); padding: 12px"><div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px"><button onClick="{{t.dp.prev}}" class="ib" aria-label="Previous month" style="width: 32px; height: 32px">‹</button><span style="font-weight: 600; font-size: 14px">{{t.dp.title}}</span><button onClick="{{t.dp.next}}" class="ib" aria-label="Next month" style="width: 32px; height: 32px">›</button></div><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px"><sc-for list="{{weekdays}}" as="dw" hint-placeholder-count="7"><span class="lbl" style="padding: 4px 0; font-size: 11px; text-align: center">{{dw}}</span></sc-for><sc-for list="{{t.dp.cells}}" as="dc" hint-placeholder-count="35"><button onClick="{{dc.pick}}" disabled="{{dc.empty}}" aria-label="{{dc.aria}}" aria-pressed="{{dc.sel}}" class="mono dcell" style="height: 34px; text-align: center; border-radius: 7px; font-size: 12px; background: {{dc.bg}}; color: {{dc.fg}}; font-weight: {{dc.fw}}; box-shadow: {{dc.ring}}">{{dc.label}}</button></sc-for></div><div style="display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line)"><button onClick="{{t.dp.today}}" class="btn" style="min-height: 32px; font-size: 13px; padding: 0 10px">Today</button><button onClick="{{t.dp.yesterday}}" class="btn" style="min-height: 32px; font-size: 13px; padding: 0 10px">Yesterday</button></div></div></sc-if></div>
+<input aria-label="From" class="mono" inputMode="numeric" placeholder="09:00" maxLength="5" value="{{t.mFrom}}" onChange="{{t.onMFrom}}" onBlur="{{t.fixMFrom}}" style="width: 84px; text-align: center">
+<span class="lbl">to</span>
+<input aria-label="To" class="mono" inputMode="numeric" placeholder="09:00" maxLength="5" value="{{t.mTo}}" onChange="{{t.onMTo}}" onBlur="{{t.fixMTo}}" style="width: 84px; text-align: center">
+<span class="mono" style="font-size: 17px; font-weight: 600; min-width: 52px; text-align: right">{{t.mDur}}</span>
+<button onClick="{{t.addManual}}" class="btnp">Add</button>
+</sc-if>
+<div class="seg" role="group" aria-label="Entry mode">
+<button onClick="{{t.timerMode}}" aria-label="Timer mode" style="padding: 0; width: 34px; display: grid; place-items: center; color: {{t.modeTimerFg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2"></path></svg></button>
+<button onClick="{{t.manualMode}}" aria-label="Manual entry mode" style="padding: 0; width: 34px; display: grid; place-items: center; color: {{t.modeManualFg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg></button>
+</div>
+
+</div>
+
+<h2 class="h" style="font-size: 16px; margin-top: 4px">Recent entries</h2>
+<sc-if value="{{t.noGroups}}" hint-placeholder-val="{{ false }}"><div class="card" style="padding: 28px; text-align: center; color: var(--muted)">No time in the last {{t.listDays}} days. Start the timer or add time by hand.</div></sc-if>
+<sc-for list="{{t.groups}}" as="g" hint-placeholder-count="3">
+<div class="card" style="overflow: hidden">
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 142px 10px 16px; background: var(--raise); font-size: 13px"><span style="font-weight: 600">{{g.day}}</span><span class="lbl">Total <span class="mono" style="color: var(--text); margin-left: 4px">{{g.total}}</span></span></div>
+<sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 6px 10px 6px 16px; border-top: 1px solid var(--line)">
+<button onClick="{{it.edit}}" style="flex: 1 1 200px; font-weight: 500; color: {{it.descFg}}; padding: 6px 0">{{it.desc}}</button>
+<span style="display: inline-flex; align-items: center; gap: 8px; width: 170px; min-width: 0"><span class="dot" style="background: {{it.color}}"></span><span style="color: {{it.color}}; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.proj}}</span></span>
+<span style="font-size: 12px; color: var(--muted); width: 90px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.tags}}</span>
+<span style="color: {{it.billFg}}; font-weight: 700" aria-label="{{it.billLabel}}">$</span>
+<button onClick="{{it.edit}}" class="mono" style="color: var(--muted); font-size: 13px; width: 112px; padding: 6px 0">{{it.range}}</button>
+<span class="mono" style="font-weight: 600; width: 52px; text-align: right">{{it.dur}}</span>
+<span style="display: flex">
+<button onClick="{{it.cont}}" class="ib" aria-label="Continue this entry" title="Continue"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"></path></svg></button>
+<button onClick="{{it.edit}}" class="ib" aria-label="Edit entry" title="Edit"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></button>
+<button onClick="{{it.del}}" class="ib" aria-label="Delete entry" title="Delete"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg></button>
+</span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<button onClick="{{t.showOlder}}" class="btn" style="align-self: center">Show 14 more days</button>
+</sc-if>
+
+<!-- ===== CALENDAR ===== -->
+<sc-if value="{{is.calendar}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<h1 class="h" style="font-size: 24px">Calendar</h1>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><button onClick="{{cal.prev}}" class="btn" aria-label="Previous week">‹</button><button onClick="{{cal.thisWeek}}" class="btn">{{cal.label}}</button><button onClick="{{cal.next}}" class="btn" aria-label="Next week">›</button></div>
+</div>
+<p style="margin: 0; color: var(--muted); font-size: 13px">Click an empty hour to add time there. Click a block to edit it.</p>
+<div class="card" style="overflow-x: auto; padding: 12px 12px 16px">
+<div style="display: flex; min-width: 780px">
+<div style="width: 52px; flex: none; padding-top: 34px">
+<sc-for list="{{cal.hours}}" as="hr" hint-placeholder-count="13"><div class="mono" style="height: 40px; font-size: 11px; color: var(--muted)">{{hr}}</div></sc-for>
+</div>
+<sc-for list="{{cal.days}}" as="d" hint-placeholder-count="7">
+<div style="flex: 1; min-width: 0; border-left: 1px solid var(--line)">
+<div style="height: 34px; text-align: center; font-size: 12px; font-weight: 600; color: {{d.labelFg}}">{{d.label}} <span class="mono" style="color: var(--text)">{{d.total}}</span></div>
+<div style="position: relative; height: 520px">
+<sc-for list="{{d.slots}}" as="sl" hint-placeholder-count="13"><button class="slot" onClick="{{sl.pick}}" aria-label="{{sl.label}}" style="display: block; width: 100%; height: 40px; border-top: 1px solid var(--line)"></button></sc-for>
+<sc-for list="{{d.blocks}}" as="b" hint-placeholder-count="3">
+<button onClick="{{b.open}}" style="position: absolute; left: 3px; right: 3px; top: {{b.top}}; height: {{b.height}}; box-sizing: border-box; border-radius: 6px; padding: 4px 6px; overflow: hidden; background: {{b.bg}}; border-left: 3px solid {{b.color}}; font-size: 11px; line-height: 1.3; display: block">
+<span style="display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{b.label}}</span><span class="mono" style="display: block; color: var(--muted)">{{b.sub}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<!-- ===== REPORTS ===== -->
+<sc-if value="{{is.reports}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap">
+<h1 class="h" style="font-size: 24px">Reports</h1>
+<div class="seg" role="tablist"><button role="tab" onClick="{{rt.summary.pick}}" style="background: {{rt.summary.bg}}; color: {{rt.summary.fg}}">Summary</button><button role="tab" onClick="{{rt.detailed.pick}}" style="background: {{rt.detailed.bg}}; color: {{rt.detailed.fg}}">Detailed</button><button role="tab" onClick="{{rt.weekly.pick}}" style="background: {{rt.weekly.bg}}; color: {{rt.weekly.fg}}">Weekly</button></div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button onClick="{{prevRange}}" class="btn" aria-label="Previous period">‹</button>
+<div style="position: relative">
+<button onClick="{{toggleRange}}" class="btn" aria-expanded="{{rangeOpen}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>{{rangeLabel}}</button>
+<sc-if value="{{rangeOpen}}" hint-placeholder-val="{{ false }}">
+<div role="dialog" aria-label="Pick a period" class="card" style="position: absolute; top: 48px; right: 0; width: 640px; max-width: calc(100vw - 48px); z-index: 8; display: flex; flex-wrap: wrap; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.45)">
+<div style="flex: 1 0 150px; padding: 10px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{presets}}" as="ps" hint-placeholder-count="9"><button onClick="{{ps.pick}}" style="padding: 8px 10px; border-radius: 7px; font-size: 13px; min-height: 36px; font-weight: 600; background: {{ps.bg}}; color: {{ps.fg}}">{{ps.label}}</button></sc-for>
+</div>
+<div style="flex: 999 1 420px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<label for="rf" class="lbl">From</label><input id="rf" class="mono" value="{{rangeFrom}}" readOnly="{{ true }}" style="width: 128px">
+<label for="rto" class="lbl">To</label><input id="rto" class="mono" value="{{rangeTo}}" readOnly="{{ true }}" style="width: 128px">
+<span style="margin-left: auto; display: flex; gap: 4px"><button onClick="{{calPrev}}" class="btn" aria-label="Previous month" style="padding: 0 12px">‹</button><button onClick="{{calNext}}" class="btn" aria-label="Next month" style="padding: 0 12px">›</button></span>
+</div>
+<div style="display: flex; gap: 20px; flex-wrap: wrap">
+<sc-for list="{{months}}" as="mo" hint-placeholder-count="2">
+<div style="flex: 1 1 200px">
+<div style="font-weight: 600; font-size: 13px; margin-bottom: 6px; text-align: center">{{mo.title}}</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px">
+<sc-for list="{{weekdays}}" as="wd" hint-placeholder-count="7"><span class="lbl" style="padding: 4px 0; font-size: 11px; text-align: center">{{wd}}</span></sc-for>
+<sc-for list="{{mo.cells}}" as="c" hint-placeholder-count="35"><button onClick="{{c.pick}}" disabled="{{c.empty}}" class="mono" style="height: 32px; text-align: center; border-radius: 6px; font-size: 12px; background: {{c.bg}}; color: {{c.fg}}; font-weight: {{c.fw}}">{{c.label}}</button></sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px">
+<span class="lbl">{{rangeHint}}</span>
+<span style="display: flex; gap: 8px"><button onClick="{{closeRange}}" class="btn">Cancel</button><button onClick="{{applyRange}}" class="btnp" style="min-height: 40px">Apply</button></span>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+<button onClick="{{nextRange}}" class="btn" aria-label="Next period">›</button>
+<button onClick="{{openExport}}" class="btnp"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"></path></svg>Export</button>
+</div>
+</div>
+
+<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+<div class="pk" onKeyDown="{{pk.proj.key}}"><button onClick="{{pk.proj.toggle}}" class="btn" aria-haspopup="listbox" aria-expanded="{{pk.proj.open}}" aria-label="{{pk.proj.aria}}" style="border-color: {{pk.proj.border}}; background: {{pk.proj.bg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--muted)"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><sc-if value="{{pk.proj.hasDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="background: {{pk.proj.color}}"></span></sc-if><span class="pre">{{pk.proj.prefix}}</span><span style="font-weight: 600; color: {{pk.proj.fg}}">{{pk.proj.label}}</span><svg class="chev {{pk.proj.chev}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{pk.proj.open}}" hint-placeholder-val="{{ false }}"><div class="scrim" onClick="{{pk.proj.close}}"></div><div class="card pop" role="listbox" aria-label="{{pk.proj.aria}}"><sc-if value="{{pk.proj.search}}" hint-placeholder-val="{{ false }}"><input aria-label="Search {{pk.proj.aria}}" placeholder="Search…" value="{{pk.proj.query}}" onChange="{{pk.proj.onQuery}}" style="width: 100%; margin-bottom: 6px; min-height: 36px"></sc-if><div class="list"><sc-for list="{{pk.proj.items}}" as="po" hint-placeholder-count="5"><sc-if value="{{po.sep}}" hint-placeholder-val="{{ false }}"><div class="sep" role="separator"></div></sc-if><button role="option" aria-selected="{{po.sel}}" onClick="{{po.pick}}" class="opt" style="background: {{po.bg}}"><span class="ck">{{po.mark}}</span><sc-if value="{{po.hasDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="background: {{po.color}}"></span></sc-if><span style="font-weight: {{po.weight}}; color: {{po.fg}}">{{po.label}}</span><span class="meta">{{po.meta}}</span></button></sc-for><sc-if value="{{pk.proj.empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 10px; color: var(--muted); font-size: 13px">No matches</div></sc-if></div></div></sc-if></div>
+<div class="pk" onKeyDown="{{pk.tag.key}}"><button onClick="{{pk.tag.toggle}}" class="btn" aria-haspopup="listbox" aria-expanded="{{pk.tag.open}}" aria-label="{{pk.tag.aria}}" style="border-color: {{pk.tag.border}}; background: {{pk.tag.bg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--muted)"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg><sc-if value="{{pk.tag.hasDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="background: {{pk.tag.color}}"></span></sc-if><span class="pre">{{pk.tag.prefix}}</span><span style="font-weight: 600; color: {{pk.tag.fg}}">{{pk.tag.label}}</span><svg class="chev {{pk.tag.chev}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{pk.tag.open}}" hint-placeholder-val="{{ false }}"><div class="scrim" onClick="{{pk.tag.close}}"></div><div class="card pop" role="listbox" aria-label="{{pk.tag.aria}}"><sc-if value="{{pk.tag.search}}" hint-placeholder-val="{{ false }}"><input aria-label="Search {{pk.tag.aria}}" placeholder="Search…" value="{{pk.tag.query}}" onChange="{{pk.tag.onQuery}}" style="width: 100%; margin-bottom: 6px; min-height: 36px"></sc-if><div class="list"><sc-for list="{{pk.tag.items}}" as="to" hint-placeholder-count="5"><sc-if value="{{to.sep}}" hint-placeholder-val="{{ false }}"><div class="sep" role="separator"></div></sc-if><button role="option" aria-selected="{{to.sel}}" onClick="{{to.pick}}" class="opt" style="background: {{to.bg}}"><span class="ck">{{to.mark}}</span><sc-if value="{{to.hasDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="background: {{to.color}}"></span></sc-if><span style="font-weight: {{to.weight}}; color: {{to.fg}}">{{to.label}}</span><span class="meta">{{to.meta}}</span></button></sc-for><sc-if value="{{pk.tag.empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 10px; color: var(--muted); font-size: 13px">No matches</div></sc-if></div></div></sc-if></div>
+<div class="pk" onKeyDown="{{pk.bill.key}}"><button onClick="{{pk.bill.toggle}}" class="btn" aria-haspopup="listbox" aria-expanded="{{pk.bill.open}}" aria-label="{{pk.bill.aria}}" style="border-color: {{pk.bill.border}}; background: {{pk.bill.bg}}"><span aria-hidden="true" style="color: var(--muted); font-weight: 700; width: 16px; text-align: center">$</span><sc-if value="{{pk.bill.hasDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="background: {{pk.bill.color}}"></span></sc-if><span class="pre">{{pk.bill.prefix}}</span><span style="font-weight: 600; color: {{pk.bill.fg}}">{{pk.bill.label}}</span><svg class="chev {{pk.bill.chev}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{pk.bill.open}}" hint-placeholder-val="{{ false }}"><div class="scrim" onClick="{{pk.bill.close}}"></div><div class="card pop" role="listbox" aria-label="{{pk.bill.aria}}"><sc-if value="{{pk.bill.search}}" hint-placeholder-val="{{ false }}"><input aria-label="Search {{pk.bill.aria}}" placeholder="Search…" value="{{pk.bill.query}}" onChange="{{pk.bill.onQuery}}" style="width: 100%; margin-bottom: 6px; min-height: 36px"></sc-if><div class="list"><sc-for list="{{pk.bill.items}}" as="bo" hint-placeholder-count="5"><sc-if value="{{bo.sep}}" hint-placeholder-val="{{ false }}"><div class="sep" role="separator"></div></sc-if><button role="option" aria-selected="{{bo.sel}}" onClick="{{bo.pick}}" class="opt" style="background: {{bo.bg}}"><span class="ck">{{bo.mark}}</span><sc-if value="{{bo.hasDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="background: {{bo.color}}"></span></sc-if><span style="font-weight: {{bo.weight}}; color: {{bo.fg}}">{{bo.label}}</span><span class="meta">{{bo.meta}}</span></button></sc-for><sc-if value="{{pk.bill.empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 10px; color: var(--muted); font-size: 13px">No matches</div></sc-if></div></div></sc-if></div>
+<div class="pk" onKeyDown="{{pk.group.key}}"><button onClick="{{pk.group.toggle}}" class="btn" aria-haspopup="listbox" aria-expanded="{{pk.group.open}}" aria-label="{{pk.group.aria}}" style="border-color: {{pk.group.border}}; background: {{pk.group.bg}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--muted)"><path d="m12 3 9 5-9 5-9-5z"></path><path d="m3 13 9 5 9-5"></path></svg><sc-if value="{{pk.group.hasDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="background: {{pk.group.color}}"></span></sc-if><span class="pre">{{pk.group.prefix}}</span><span style="font-weight: 600; color: {{pk.group.fg}}">{{pk.group.label}}</span><svg class="chev {{pk.group.chev}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{pk.group.open}}" hint-placeholder-val="{{ false }}"><div class="scrim" onClick="{{pk.group.close}}"></div><div class="card pop" role="listbox" aria-label="{{pk.group.aria}}"><sc-if value="{{pk.group.search}}" hint-placeholder-val="{{ false }}"><input aria-label="Search {{pk.group.aria}}" placeholder="Search…" value="{{pk.group.query}}" onChange="{{pk.group.onQuery}}" style="width: 100%; margin-bottom: 6px; min-height: 36px"></sc-if><div class="list"><sc-for list="{{pk.group.items}}" as="go" hint-placeholder-count="5"><sc-if value="{{go.sep}}" hint-placeholder-val="{{ false }}"><div class="sep" role="separator"></div></sc-if><button role="option" aria-selected="{{go.sel}}" onClick="{{go.pick}}" class="opt" style="background: {{go.bg}}"><span class="ck">{{go.mark}}</span><sc-if value="{{go.hasDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="background: {{go.color}}"></span></sc-if><span style="font-weight: {{go.weight}}; color: {{go.fg}}">{{go.label}}</span><span class="meta">{{go.meta}}</span></button></sc-for><sc-if value="{{pk.group.empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 10px; color: var(--muted); font-size: 13px">No matches</div></sc-if></div></div></sc-if></div>
+<sc-if value="{{f.any}}" hint-placeholder-val="{{ false }}"><button onClick="{{f.clear}}" class="btn" style="color: var(--accent); border-color: transparent">Clear filters</button></sc-if>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px">
+<div class="card" style="padding: 16px"><div class="lbl">Worked</div><div class="kpi"><span>{{kw.sign}}{{kw.h}}</span><span class="u">h</span><sc-if value="{{kw.showM}}" hint-placeholder-val="{{ true }}"><span>{{kw.m}}</span><span class="u">m</span></sc-if></div><div class="bar" role="img" aria-label="{{kw.pctLabel}}"><i style="width: {{kw.bar}}; background: {{kw.barBg}}"></i></div><div style="font-size: 12px; color: var(--muted); margin-top: 6px">{{rep.count}} · {{kw.pctLabel}}</div></div>
+<div class="card" style="padding: 16px"><div class="lbl">Required</div><div class="kpi"><span>{{kr.sign}}{{kr.h}}</span><span class="u">h</span><sc-if value="{{kr.showM}}" hint-placeholder-val="{{ true }}"><span>{{kr.m}}</span><span class="u">m</span></sc-if></div><div style="font-size: 12px; color: var(--muted); margin-top: 6px">{{rep.reqNote}}</div></div>
+<div class="card" style="padding: 16px"><div class="lbl">{{rep.diffLabel}}</div><div class="kpi" style="color: {{rep.diffFg}}"><span>{{kd.sign}}{{kd.h}}</span><span class="u">h</span><sc-if value="{{kd.showM}}" hint-placeholder-val="{{ true }}"><span>{{kd.m}}</span><span class="u">m</span></sc-if></div><div style="font-size: 12px; color: var(--muted); margin-top: 6px">{{rep.diffNote}}</div></div>
+<div class="card" style="padding: 16px; background: var(--okSoft); border-color: transparent"><div class="lbl">Salary for this period</div><div class="kpi money" style="color: var(--ok)"><span class="u" style="margin: 0 2px 0 0; color: inherit; opacity: .75">{{kp.pre}}</span><span>{{kp.amt}}</span><span class="u" style="color: inherit; opacity: .75; margin-left: 6px">{{kp.suf}}</span></div><div style="font-size: 12px; color: var(--muted); margin-top: 6px">{{pay.basis}}</div></div>
+</div>
+
+<sc-if value="{{rep.empty}}" hint-placeholder-val="{{ false }}"><div class="card" style="padding: 36px; text-align: center; color: var(--muted)">No time entries match this period and these filters.</div></sc-if>
+
+<sc-if value="{{r.summary}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; gap: 14px">
+<div class="card" style="flex: 2 1 420px; padding: 16px 18px; min-width: 0">
+<div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap"><span style="font-weight: 600">{{chart.title}}</span><span class="lbl">dashed line = target {{chart.target}}</span></div>
+<div style="position: relative; height: 180px; margin-top: 16px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--line)">
+<div style="position: absolute; left: 0; right: 0; bottom: {{chart.targetPct}}; border-top: 1px dashed var(--muted)"></div>
+<sc-for list="{{chart.bars}}" as="b" hint-placeholder-count="30"><div title="{{b.tip}}" style="flex: 1; height: {{b.h}}; background: {{b.c}}; border-radius: 3px 3px 0 0; min-width: 2px"></div></sc-for>
+</div>
+<div class="mono" style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 6px"><sc-for list="{{chart.ticks}}" as="tk" hint-placeholder-count="5"><span>{{tk}}</span></sc-for></div>
+</div>
+<div class="card" style="flex: 1 1 280px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<span style="font-weight: 600">{{groupTitle}}</span>
+<sc-for list="{{splitTop}}" as="sp" hint-placeholder-count="5">
+<div><div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px"><span style="display: inline-flex; gap: 8px; align-items: center; min-width: 0"><span class="dot" style="background: {{sp.color}}"></span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{sp.name}}</span></span><span class="mono">{{sp.pct}}</span></div><div style="height: 6px; border-radius: 3px; background: var(--raise); margin-top: 6px"><div style="height: 100%; border-radius: 3px; width: {{sp.pct}}; background: {{sp.color}}"></div></div></div>
+</sc-for>
+</div>
+</div>
+<div class="card" style="overflow-x: auto">
+<table class="t" style="min-width: 560px">
+<thead><tr><th scope="col" style="width: 40%">{{groupCol}}</th><th scope="col" style="width: 20%">Entries</th><th scope="col" style="width: 13%; text-align: right">Hours</th><th scope="col" style="width: 11%; text-align: right">Share</th><th scope="col" style="width: 16%; text-align: right">Value</th></tr></thead>
+<tbody>
+<sc-for list="{{split}}" as="sp" hint-placeholder-count="5"><tr><th scope="row"><span class="dot" style="background: {{sp.color}}; margin-right: 8px"></span>{{sp.name}}</th><td style="color: var(--muted)">{{sp.sub}}</td><td class="mono" style="text-align: right">{{sp.hours}}</td><td class="mono" style="text-align: right">{{sp.pct}}</td><td class="mono" style="text-align: right">{{sp.value}}</td></tr></sc-for>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><td><br></td><td class="mono" style="text-align: right">{{rep.worked}}</td><td class="mono" style="text-align: right">100%</td><td class="mono" style="text-align: right">{{rep.value}}</td></tr></tfoot>
+</table>
+</div>
+<p style="margin: 0; font-size: 12px; color: var(--muted)">Value = hours × effective hourly rate ({{pay.hourly}}/h). Salary also counts overtime at the overtime rate, from Settings › Pay.</p>
+</sc-if>
+
+<sc-if value="{{r.detailed}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="overflow-x: auto">
+<table class="t" style="min-width: 820px">
+<thead><tr><th scope="col" style="width: 12%">Date</th><th scope="col" style="width: 26%">Description</th><th scope="col" style="width: 19%">Project</th><th scope="col" style="width: 11%">Tags</th><th scope="col" style="width: 13%">Time</th><th scope="col" style="width: 8%; text-align: right">Duration</th><th scope="col" style="width: 11%; text-align: right">Actions</th></tr></thead>
+<tbody>
+<sc-for list="{{detail}}" as="dr" hint-placeholder-count="8"><tr><td class="mono">{{dr.date}}</td><td style="color: {{dr.descFg}}">{{dr.desc}}</td><td><span class="dot" style="background: {{dr.color}}; margin-right: 8px"></span>{{dr.proj}}</td><td style="color: var(--muted)">{{dr.tags}}</td><td class="mono">{{dr.range}}</td><td class="mono" style="text-align: right">{{dr.dur}}</td><td style="text-align: right; padding: 4px 8px"><button onClick="{{dr.edit}}" class="ib" aria-label="Edit entry"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></button><button onClick="{{dr.del}}" class="ib" aria-label="Delete entry"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg></button></td></tr></sc-for>
+</tbody>
+<tfoot><tr><td>{{detailCount}}</td><td><br></td><td><br></td><td><br></td><td>Total</td><td class="mono" style="text-align: right">{{rep.worked}}</td><td><br></td></tr></tfoot>
+</table>
+</div>
+<sc-if value="{{detailMore}}" hint-placeholder-val="{{ false }}"><button onClick="{{showMoreDetail}}" class="btn" style="align-self: center">Show 50 more</button></sc-if>
+</sc-if>
+
+<sc-if value="{{r.weekly}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="overflow-x: auto">
+<table class="t" style="min-width: 720px">
+<thead><tr><th scope="col" style="width: 26%">{{groupCol}}</th><sc-for list="{{wk.cols}}" as="wc" hint-placeholder-count="5"><th scope="col" style="text-align: right">{{wc.label}}</th></sc-for><th scope="col" style="width: 11%; text-align: right">Total</th></tr></thead>
+<tbody>
+<sc-for list="{{wk.rows}}" as="wr" hint-placeholder-count="5"><tr><th scope="row"><span class="dot" style="background: {{wr.color}}; margin-right: 8px"></span>{{wr.name}}</th><sc-for list="{{wr.cells}}" as="wcell" hint-placeholder-count="5"><td class="mono" style="text-align: right; color: {{wcell.fg}}">{{wcell.v}}</td></sc-for><td class="mono" style="text-align: right; font-weight: 600">{{wr.total}}</td></tr></sc-for>
+</tbody>
+<tfoot><tr><th scope="row">Total</th><sc-for list="{{wk.totals}}" as="wt" hint-placeholder-count="5"><td class="mono" style="text-align: right">{{wt.v}}</td></sc-for><td class="mono" style="text-align: right; color: var(--accent)">{{rep.worked}}</td></tr></tfoot>
+</table>
+</div>
+</sc-if>
+</sc-if>
+
+<!-- ===== PROJECTS ===== -->
+<sc-if value="{{is.projects}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; align-items: center; gap: 20px; flex-wrap: wrap">
+<h1 class="h" style="font-size: 24px">Projects</h1>
+<div class="seg" role="tablist"><button role="tab" onClick="{{ptab.projects.pick}}" style="background: {{ptab.projects.bg}}; color: {{ptab.projects.fg}}">Projects</button><button role="tab" onClick="{{ptab.tags.pick}}" style="background: {{ptab.tags.bg}}; color: {{ptab.tags.fg}}">Tags</button></div>
+</div>
+<sc-if value="{{pv.isProjects}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap"><label style="display: flex; gap: 8px; align-items: center; font-size: 13px; min-height: 40px"><input type="checkbox" class="sw" role="switch" checked="{{pv.showArchived}}" onChange="{{pv.toggleArchived}}">Show archived</label><button onClick="{{pv.newProject}}" class="btnp">+ New project</button></div></sc-if>
+</div>
+
+<sc-if value="{{pv.isProjects}}" hint-placeholder-val="{{ true }}">
+<div class="card" style="overflow-x: auto">
+<table class="t" style="min-width: 760px">
+<thead><tr><th scope="col" style="width: 30%">Name</th><th scope="col" style="width: 13%; text-align: right">This month</th><th scope="col" style="width: 21%">Estimate</th><th scope="col" style="width: 10%">Billable</th><th scope="col" style="width: 26%; text-align: right">Actions</th></tr></thead>
+<tbody>
+<sc-for list="{{pv.projects}}" as="pj" hint-placeholder-count="5"><tr>
+<th scope="row" style="color: {{pj.nameFg}}"><span class="dot" style="background: {{pj.color}}; margin-right: 8px"></span>{{pj.name}} <span style="font-size: 11px; color: var(--muted); font-weight: 500">{{pj.status}}</span></th>
+<td class="mono" style="text-align: right">{{pj.month}}</td>
+<td><sc-if value="{{pj.hasEst}}" hint-placeholder-val="{{ true }}"><div style="height: 6px; border-radius: 3px; background: var(--raise)"><div style="width: {{pj.estW}}; height: 100%; border-radius: 3px; background: {{pj.color}}"></div></div><div style="font-size: 11px; color: var(--muted); margin-top: 4px">{{pj.estText}}</div></sc-if><sc-if value="{{pj.noEst}}" hint-placeholder-val="{{ false }}"><span style="color: var(--muted)">No estimate</span></sc-if></td>
+<td>{{pj.billable}}</td>
+<td style="text-align: right; padding: 4px 8px; white-space: nowrap"><span style="display: inline-flex; gap: 6px; align-items: center"><button onClick="{{pj.edit}}" class="btn" style="min-height: 34px; padding: 0 12px; font-size: 13px">Edit</button><button onClick="{{pj.arch}}" class="btn" style="min-height: 34px; padding: 0 12px; font-size: 13px">{{pj.archLabel}}</button> <button onClick="{{pj.del}}" class="ib" aria-label="Delete project"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"></path></svg></button></span></td>
+</tr></sc-for>
+</tbody>
+</table>
+</div>
+</sc-if>
+
+
+<sc-if value="{{pv.isTags}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><input aria-label="New tag name" placeholder="New tag" value="{{pv.newTag}}" onChange="{{pv.onNewTag}}" onKeyDown="{{pv.newTagKey}}" style="width: 260px"><button onClick="{{pv.addTag}}" class="btnp">+ Add tag</button></div>
+<div class="card" style="padding: 16px; display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{pv.tags}}" as="tgx" hint-placeholder-count="5"><span class="btn" style="padding: 0 4px 0 14px; gap: 6px">{{tgx.name}} <span class="lbl">{{tgx.count}}</span><button onClick="{{tgx.del}}" class="ib" aria-label="Delete tag" style="width: 32px; height: 32px">✕</button></span></sc-for>
+</div>
+</sc-if>
+</sc-if>
+
+<!-- ===== SETTINGS ===== -->
+<sc-if value="{{is.settings}}" hint-placeholder-val="{{ false }}">
+<h1 class="h" style="font-size: 24px">Settings</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div style="flex: 3 1 440px; display: flex; flex-direction: column; gap: 16px">
+<div class="card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 20px">
+<div><h2 class="h" style="font-size: 17px">Pay</h2><p style="margin: 4px 0 0; color: var(--muted); font-size: 13px">Reports and every export use these to work out your salary.</p></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">I am paid by</span>
+<div class="seg"><button onClick="{{sv.pm.monthly.pick}}" style="background: {{sv.pm.monthly.bg}}; color: {{sv.pm.monthly.fg}}">Monthly salary</button><button onClick="{{sv.pm.hourly.pick}}" style="background: {{sv.pm.hourly.bg}}; color: {{sv.pm.hourly.fg}}">Hourly rate</button></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Currency</span>
+<div class="seg"><button onClick="{{sv.cu.USD.pick}}" style="background: {{sv.cu.USD.bg}}; color: {{sv.cu.USD.fg}}">USD $</button><button onClick="{{sv.cu.EUR.pick}}" style="background: {{sv.cu.EUR.bg}}; color: {{sv.cu.EUR.fg}}">EUR €</button><button onClick="{{sv.cu.IRT.pick}}" style="background: {{sv.cu.IRT.bg}}; color: {{sv.cu.IRT.fg}}">IRT (Toman)</button></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px"><label for="amt" class="lbl">{{sv.amountLabel}}</label><input id="amt" type="number" min="0" class="mono" value="{{sv.amount}}" onChange="{{sv.onAmount}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px"><label for="req" class="lbl">Required hours per month</label><input id="req" type="number" min="1" class="mono" value="{{sv.reqHours}}" onChange="{{sv.onReq}}"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Overtime is paid at</span>
+<div class="seg"><button onClick="{{sv.om.m1.pick}}" style="background: {{sv.om.m1.bg}}; color: {{sv.om.m1.fg}}">1× normal</button><button onClick="{{sv.om.m125.pick}}" style="background: {{sv.om.m125.bg}}; color: {{sv.om.m125.fg}}">1.25×</button><button onClick="{{sv.om.m15.pick}}" style="background: {{sv.om.m15.bg}}; color: {{sv.om.m15.fg}}">1.5×</button><button onClick="{{sv.om.m2.pick}}" style="background: {{sv.om.m2.bg}}; color: {{sv.om.m2.fg}}">2×</button><button onClick="{{sv.om.m0.pick}}" style="background: {{sv.om.m0.bg}}; color: {{sv.om.m0.fg}}">Not paid</button></div></div>
+<sc-if value="{{sv.isMonthly}}" hint-placeholder-val="{{ true }}"><label style="display: flex; gap: 10px; align-items: center; min-height: 44px"><input type="checkbox" class="sw" role="switch" checked="{{sv.deduct}}" onChange="{{sv.toggleDeduct}}">Deduct missing hours when I work less than required</label></sc-if>
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Round each entry in reports to</span>
+<div class="seg"><button onClick="{{sv.rd.off.pick}}" style="background: {{sv.rd.off.bg}}; color: {{sv.rd.off.fg}}">Off</button><button onClick="{{sv.rd.r5.pick}}" style="background: {{sv.rd.r5.bg}}; color: {{sv.rd.r5.fg}}">5 min</button><button onClick="{{sv.rd.r15.pick}}" style="background: {{sv.rd.r15.bg}}; color: {{sv.rd.r15.fg}}">15 min</button><button onClick="{{sv.rd.r30.pick}}" style="background: {{sv.rd.r30.bg}}; color: {{sv.rd.r30.fg}}">30 min</button></div></div>
+</div>
+<div class="card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 14px">
+<h2 class="h" style="font-size: 17px">Report header</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px"><label for="nm" class="lbl">Your name</label><input id="nm" value="{{sv.name}}" onChange="{{sv.onName}}"></div>
+<div style="display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px"><label for="mg" class="lbl">Manager</label><input id="mg" value="{{sv.manager}}" onChange="{{sv.onManager}}"></div>
+</div>
+</div>
+</div>
+
+<div style="flex: 2 1 300px; display: flex; flex-direction: column; gap: 16px">
+<div class="card" style="padding: 20px 22px; background: var(--okSoft); border-color: transparent; display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 600">Preview · {{sv.period}}</span>
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px"><span style="color: var(--muted)">Worked / required</span><span class="mono">{{sv.p.worked}} / {{sv.p.req}}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px"><span style="color: var(--muted)">Effective hourly rate</span><span class="mono">{{sv.p.hourly}}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px"><span style="color: var(--muted)">{{sv.p.regularLabel}}</span><span class="mono">{{sv.p.regular}}</span></div>
+<div style="display: flex; justify-content: space-between; gap: 10px; font-size: 13px"><span style="color: var(--muted)">Overtime {{sv.p.otHours}} × {{sv.multShort}}</span><span class="mono">{{sv.p.ot}}</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; border-top: 1px solid var(--line); padding-top: 10px"><span>Salary</span><span class="mono" style="color: var(--ok)">{{sv.p.total}}</span></div>
+<span style="font-size: 12px; color: var(--muted)">Uses the period picked in Reports.</span>
+</div>
+<div class="card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 10px">
+<h2 class="h" style="font-size: 17px">Tracking</h2>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 13px; min-height: 32px"><input type="checkbox" class="sw" role="switch" checked="{{sv.idle}}" onChange="{{sv.toggleIdle}}">Ask about idle time after 10 min away</label>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 13px; min-height: 32px"><input type="checkbox" class="sw" role="switch" checked="{{sv.remind}}" onChange="{{sv.toggleRemind}}">Remind me to start at 09:30 on workdays</label>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 13px; min-height: 32px"><input type="checkbox" class="sw" role="switch" checked="{{sv.longWarn}}" onChange="{{sv.toggleLong}}">Warn when a timer runs over 10 h</label>
+<label style="display: flex; gap: 10px; align-items: center; font-size: 13px; min-height: 32px"><input type="checkbox" class="sw" role="switch" checked="{{sv.topbar}}" onChange="{{sv.toggleTopbar}}">Show the running timer in the top bar</label>
+<button onClick="{{sv.previewIdle}}" class="btn" style="align-self: flex-start">Preview the idle prompt</button>
+</div>
+<div class="card" style="padding: 20px 22px; display: flex; flex-direction: column; gap: 12px">
+<h2 class="h" style="font-size: 17px">Data</h2>
+<div><span class="lbl">Database</span><div class="mono" style="font-size: 12px; margin-top: 4px">~/.local/share/tallyhour/tallyhour.db</div></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<label class="btn" style="cursor: pointer; position: relative; overflow: hidden">Import from Clockify (CSV)…<input type="file" accept=".csv,text/csv" onChange="{{sv.importFile}}" style="position: absolute; inset: 0; opacity: 0; cursor: pointer; min-height: 0; padding: 0"></label>
+<a href="{{sv.backupUrl}}" download="{{sv.backupName}}" class="btn">Back up (JSON)</a>
+<button onClick="{{sv.reset}}" class="btn" style="color: var(--danger)">Reset demo data</button>
+</div>
+<span style="font-size: 12px; color: var(--muted)">Import reads Clockify's Detailed report CSV and creates missing projects and tags.</span>
+</div>
+</div>
+</div>
+</sc-if>
+</main>
+
+<!-- ===== EXPORT DIALOG ===== -->
+<sc-if value="{{exportOpen}}" hint-placeholder-val="{{ false }}">
+<div class="overlay">
+<div role="dialog" aria-label="Export report" class="card" style="width: 100%; max-width: 1000px; display: flex; flex-wrap: wrap; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5)">
+<div style="flex: 1 1 320px; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="h" style="font-size: 20px">Export report</h2><button onClick="{{closeExport}}" class="ib" aria-label="Close">✕</button></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Format</span>
+<div class="seg"><button onClick="{{ex.fm.pdf.pick}}" style="background: {{ex.fm.pdf.bg}}; color: {{ex.fm.pdf.fg}}">PDF</button><button onClick="{{ex.fm.xls.pick}}" style="background: {{ex.fm.xls.bg}}; color: {{ex.fm.xls.fg}}">Excel</button><button onClick="{{ex.fm.csv.pick}}" style="background: {{ex.fm.csv.bg}}; color: {{ex.fm.csv.fg}}">CSV</button><button onClick="{{ex.fm.json.pick}}" style="background: {{ex.fm.json.bg}}; color: {{ex.fm.json.fg}}">JSON</button></div></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span class="lbl">Report</span><div class="seg"><button onClick="{{ex.rt.salary.pick}}" style="background: {{ex.rt.salary.bg}}; color: {{ex.rt.salary.fg}}">Salary statement</button><button onClick="{{ex.rt.summary.pick}}" style="background: {{ex.rt.summary.bg}}; color: {{ex.rt.summary.fg}}">Summary</button><button onClick="{{ex.rt.detailed.pick}}" style="background: {{ex.rt.detailed.bg}}; color: {{ex.rt.detailed.fg}}">Detailed</button><button onClick="{{ex.rt.weekly.pick}}" style="background: {{ex.rt.weekly.bg}}; color: {{ex.rt.weekly.fg}}">Weekly</button></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Period</span><button onClick="{{ex.changePeriod}}" class="btn" style="justify-content: space-between">{{rangeLabel}} <span style="color: var(--accent); font-size: 13px">Change</span></button></div>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+<label style="display: flex; gap: 10px; align-items: center; min-height: 30px"><input type="checkbox" class="cb" checked="{{ex.o.salary}}" onChange="{{ex.t.salary}}">Salary summary (required, worked, extra hours)</label>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 30px"><input type="checkbox" class="cb" checked="{{ex.o.projects}}" onChange="{{ex.t.projects}}">Hours by project</label>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 30px"><input type="checkbox" class="cb" checked="{{ex.o.entries}}" onChange="{{ex.t.entries}}">Every time entry</label>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 30px"><input type="checkbox" class="cb" checked="{{ex.o.signature}}" onChange="{{ex.t.signature}}">Signature lines (PDF)</label>
+</div>
+<div style="font-size: 12px; color: var(--muted)">Uses the filters set in Reports. File: <span class="mono">{{ex.fileName}}</span></div>
+<div style="display: flex; gap: 10px; margin-top: auto; flex-wrap: wrap">
+<sc-if value="{{ex.isFile}}" hint-placeholder-val="{{ false }}"><a href="{{ex.url}}" download="{{ex.fileName}}" onClick="{{ex.saved}}" class="btnp" style="flex: 1">Download {{ex.fmtName}}</a></sc-if>
+<sc-if value="{{ex.isPdf}}" hint-placeholder-val="{{ true }}"><button onClick="{{ex.pdfNote}}" class="btnp" style="flex: 1">Save PDF</button></sc-if>
+<button onClick="{{closeExport}}" class="btn">Close</button>
+</div>
+</div>
+<div style="flex: 1 1 420px; background: var(--raise); padding: 22px; display: flex; justify-content: center; min-width: 0">
+<sc-if value="{{ex.isPdf}}" hint-placeholder-val="{{ true }}">
+<div style="width: 100%; max-width: 440px; background: #FFFFFF; color: #1b1f22; border-radius: 4px; padding: 26px 26px 22px; box-sizing: border-box; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 10px; display: flex; flex-direction: column; gap: 12px; align-self: flex-start">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px"><div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 700">{{ex.title}}</div><div style="color: #4d565c; margin-top: 2px">{{rangeLabel}}</div></div><div style="text-align: right; color: #4d565c">{{ex.name}}<br>To: {{ex.manager}}</div></div>
+<sc-if value="{{ex.showProjects}}" hint-placeholder-val="{{ true }}">
+<table class="pt"><thead><tr><th scope="col" style="width: 56%">Project</th><th scope="col" style="width: 22%; text-align: right">Hours</th><th scope="col" style="width: 22%; text-align: right">Share</th></tr></thead>
+<tbody><sc-for list="{{ex.projRows}}" as="xp" hint-placeholder-count="5"><tr><td>{{xp.name}}</td><td style="text-align: right">{{xp.hours}}</td><td style="text-align: right">{{xp.pct}}</td></tr></sc-for></tbody></table>
+</sc-if>
+<sc-if value="{{ex.showWeekly}}" hint-placeholder-val="{{ false }}">
+<table class="pt"><thead><tr><th scope="col" style="width: 60%">Week</th><th scope="col" style="width: 40%; text-align: right">Hours</th></tr></thead>
+<tbody><sc-for list="{{ex.weekRows}}" as="xw" hint-placeholder-count="5"><tr><td>{{xw.label}}</td><td style="text-align: right">{{xw.v}}</td></tr></sc-for></tbody></table>
+</sc-if>
+<sc-if value="{{ex.showEntries}}" hint-placeholder-val="{{ false }}">
+<table class="pt"><thead><tr><th scope="col" style="width: 18%">Date</th><th scope="col" style="width: 44%">Description</th><th scope="col" style="width: 24%">Project</th><th scope="col" style="width: 14%; text-align: right">Time</th></tr></thead>
+<tbody><sc-for list="{{ex.entryRows}}" as="xe" hint-placeholder-count="6"><tr><td>{{xe.date}}</td><td>{{xe.desc}}</td><td>{{xe.proj}}</td><td style="text-align: right">{{xe.dur}}</td></tr></sc-for></tbody></table>
+<div style="color: #6b747a">{{ex.entryMore}}</div>
+</sc-if>
+<sc-if value="{{ex.o.salary}}" hint-placeholder-val="{{ true }}">
+<table class="pt"><tbody>
+<tr><td>Required hours</td><td style="text-align: right">{{rep.req}}</td></tr>
+<tr><td>Worked hours</td><td style="text-align: right">{{rep.worked}}</td></tr>
+<tr><td>{{rep.diffLabel}}</td><td style="text-align: right; font-weight: 700">{{rep.diff}}</td></tr>
+<tr><td>{{pay.regularLabel}}</td><td style="text-align: right">{{pay.regular}}</td></tr>
+<tr><td>Overtime pay ({{pay.otHours}} × {{multShort}})</td><td style="text-align: right">{{pay.ot}}</td></tr>
+<tr><td style="font-weight: 700; font-size: 11px">Salary due</td><td style="text-align: right; font-weight: 700; font-size: 11px">{{pay.total}}</td></tr>
+</tbody></table>
+</sc-if>
+<sc-if value="{{ex.o.signature}}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 20px; margin-top: 14px"><div style="flex: 1; border-top: 1px solid #8a9298; padding-top: 4px; color: #4d565c">Employee signature</div><div style="flex: 1; border-top: 1px solid #8a9298; padding-top: 4px; color: #4d565c">Manager approval</div></div></sc-if>
+<div style="color: #6b747a; font-size: 9px">Made with Tallyhour · rate {{pay.hourly}}/h · {{ex.roundNote}}</div>
+</div>
+</sc-if>
+<sc-if value="{{ex.isFile}}" hint-placeholder-val="{{ false }}">
+<pre class="mono" style="margin: 0; width: 100%; max-height: 520px; overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; font-size: 11px; line-height: 1.5; white-space: pre; align-self: flex-start; box-sizing: border-box">{{ex.preview}}</pre>
+</sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+
+<!-- ===== ENTRY DIALOG ===== -->
+<sc-if value="{{ed.open}}" hint-placeholder-val="{{ false }}">
+<div class="overlay">
+<div role="dialog" aria-label="{{ed.title}}" class="card" style="width: 100%; max-width: 540px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.5)">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="h" style="font-size: 20px">{{ed.title}}</h2><button onClick="{{ed.close}}" class="ib" aria-label="Close">✕</button></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="edd" class="lbl">Description</label><input id="edd" value="{{ed.desc}}" onChange="{{ed.onDesc}}" placeholder="What did you work on?"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span id="edp" class="lbl">Project</span><div class="pk" onKeyDown="{{ed.pk.key}}" style="width: 100%"><button onClick="{{ed.pk.toggle}}" class="btn" aria-haspopup="listbox" aria-expanded="{{ed.pk.open}}" aria-labelledby="edp" style="border-color: {{ed.pk.border}}; background: {{ed.pk.bg}}; width: 100%; justify-content: flex-start"><sc-if value="{{ed.pk.hasDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="background: {{ed.pk.color}}"></span></sc-if><span class="pre">{{ed.pk.prefix}}</span><span style="font-weight: 600; color: {{ed.pk.fg}}; flex: 1; text-align: left">{{ed.pk.label}}</span><svg class="chev {{ed.pk.chev}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{ed.pk.open}}" hint-placeholder-val="{{ false }}"><div class="scrim" onClick="{{ed.pk.close}}"></div><div class="card pop" role="listbox" aria-label="{{ed.pk.aria}}" style="width: 100%; max-width: none"><sc-if value="{{ed.pk.search}}" hint-placeholder-val="{{ false }}"><input aria-label="Search {{ed.pk.aria}}" placeholder="Search…" value="{{ed.pk.query}}" onChange="{{ed.pk.onQuery}}" style="width: 100%; margin-bottom: 6px; min-height: 36px"></sc-if><div class="list"><sc-for list="{{ed.pk.items}}" as="eo" hint-placeholder-count="5"><sc-if value="{{eo.sep}}" hint-placeholder-val="{{ false }}"><div class="sep" role="separator"></div></sc-if><button role="option" aria-selected="{{eo.sel}}" onClick="{{eo.pick}}" class="opt" style="background: {{eo.bg}}"><span class="ck">{{eo.mark}}</span><sc-if value="{{eo.hasDot}}" hint-placeholder-val="{{ false }}"><span class="dot" style="background: {{eo.color}}"></span></sc-if><span style="font-weight: {{eo.weight}}; color: {{eo.fg}}">{{eo.label}}</span><span class="meta">{{eo.meta}}</span></button></sc-for><sc-if value="{{ed.pk.empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 10px; color: var(--muted); font-size: 13px">No matches</div></sc-if></div></div></sc-if></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Tags</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ed.tags}}" as="et" hint-placeholder-count="5"><button onClick="{{et.pick}}" class="btn" style="min-height: 34px; font-size: 13px; background: {{et.bg}}; color: {{et.fg}}">{{et.name}}</button></sc-for></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 6px"><span id="edt" class="lbl">Date</span><div class="pk" onKeyDown="{{ed.dp.key}}"><button onClick="{{ed.dp.toggle}}" class="btn" aria-haspopup="dialog" aria-expanded="{{ed.dp.open}}" aria-labelledby="edt" style="justify-content: flex-start; border-color: {{ed.dp.border}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="color: var(--muted)"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg><span style="font-weight: 600; flex: 1; text-align: left; white-space: nowrap">{{ed.dp.label}}</span><svg class="chev {{ed.dp.chev}}" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><sc-if value="{{ed.dp.open}}" hint-placeholder-val="{{ false }}"><div class="scrim" onClick="{{ed.dp.close}}"></div><div class="card pop" role="dialog" aria-label="Choose a date" style="width: 288px; max-width: calc(100vw - 48px); padding: 12px"><div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px"><button onClick="{{ed.dp.prev}}" class="ib" aria-label="Previous month" style="width: 32px; height: 32px">‹</button><span style="font-weight: 600; font-size: 14px">{{ed.dp.title}}</span><button onClick="{{ed.dp.next}}" class="ib" aria-label="Next month" style="width: 32px; height: 32px">›</button></div><div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px"><sc-for list="{{weekdays}}" as="dw" hint-placeholder-count="7"><span class="lbl" style="padding: 4px 0; font-size: 11px; text-align: center">{{dw}}</span></sc-for><sc-for list="{{ed.dp.cells}}" as="dc" hint-placeholder-count="35"><button onClick="{{dc.pick}}" disabled="{{dc.empty}}" aria-label="{{dc.aria}}" aria-pressed="{{dc.sel}}" class="mono dcell" style="height: 34px; text-align: center; border-radius: 7px; font-size: 12px; background: {{dc.bg}}; color: {{dc.fg}}; font-weight: {{dc.fw}}; box-shadow: {{dc.ring}}">{{dc.label}}</button></sc-for></div><div style="display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line)"><button onClick="{{ed.dp.today}}" class="btn" style="min-height: 32px; font-size: 13px; padding: 0 10px">Today</button><button onClick="{{ed.dp.yesterday}}" class="btn" style="min-height: 32px; font-size: 13px; padding: 0 10px">Yesterday</button></div></div></sc-if></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="edf" class="lbl">From</label><input id="edf" class="mono" inputMode="numeric" placeholder="09:00" maxLength="5" value="{{ed.from}}" onChange="{{ed.onFrom}}" onBlur="{{ed.fixFrom}}" style="width: 92px; text-align: center"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="edto" class="lbl">To</label><input id="edto" class="mono" inputMode="numeric" placeholder="09:00" maxLength="5" value="{{ed.to}}" onChange="{{ed.onTo}}" onBlur="{{ed.fixTo}}" style="width: 92px; text-align: center"></div>
+<span class="mono" style="font-size: 18px; font-weight: 600; min-height: 40px; display: inline-flex; align-items: center">{{ed.dur}}</span>
+</div>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 36px"><input type="checkbox" class="cb" checked="{{ed.billable}}" onChange="{{ed.toggleBill}}">Billable</label>
+<div style="display: flex; gap: 10px; flex-wrap: wrap"><button onClick="{{ed.save}}" class="btnp" style="flex: 1">Save</button><button onClick="{{ed.close}}" class="btn">Cancel</button><sc-if value="{{ed.canDelete}}" hint-placeholder-val="{{ true }}"><button onClick="{{ed.del}}" class="btn" style="color: var(--danger)">Delete</button></sc-if></div>
+</div>
+</div>
+</sc-if>
+
+<!-- ===== PROJECT DIALOG ===== -->
+<sc-if value="{{pd.open}}" hint-placeholder-val="{{ false }}">
+<div class="overlay">
+<div role="dialog" aria-label="{{pd.title}}" class="card" style="width: 100%; max-width: 500px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.5)">
+<div style="display: flex; justify-content: space-between; align-items: center"><h2 class="h" style="font-size: 20px">{{pd.title}}</h2><button onClick="{{pd.close}}" class="ib" aria-label="Close">✕</button></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="pdn" class="lbl">Name</label><input id="pdn" value="{{pd.name}}" onChange="{{pd.onName}}" placeholder="Project name"></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Color</span><div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{pd.colors}}" as="pc" hint-placeholder-count="8"><button onClick="{{pc.pick}}" aria-label="{{pc.label}}" style="width: 32px; height: 32px; border-radius: 50%; background: {{pc.c}}; box-shadow: {{pc.ring}}"></button></sc-for></div></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="pde" class="lbl">Estimate (hours, 0 = none)</label><input id="pde" type="number" min="0" class="mono" value="{{pd.estimate}}" onChange="{{pd.onEst}}" style="width: 160px"></div>
+<label style="display: flex; gap: 10px; align-items: center; min-height: 40px"><input type="checkbox" class="cb" checked="{{pd.billable}}" onChange="{{pd.toggleBill}}">Billable by default</label>
+</div>
+<div style="display: flex; gap: 10px"><button onClick="{{pd.save}}" class="btnp" style="flex: 1">Save project</button><button onClick="{{pd.close}}" class="btn">Cancel</button></div>
+</div>
+</div>
+</sc-if>
+
+<!-- ===== IDLE DIALOG ===== -->
+<sc-if value="{{idle.open}}" hint-placeholder-val="{{ false }}">
+<div class="overlay">
+<div role="dialog" aria-label="You were away" class="card" style="width: 100%; max-width: 460px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.5)">
+<h2 class="h" style="font-size: 20px">You were away for 12 min</h2>
+<p style="margin: 0; color: var(--muted)">Your computer was idle since {{idle.since}} while the timer was running on {{idle.proj}}. What should happen to that time?</p>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button onClick="{{idle.keep}}" class="btnp">Keep the time</button>
+<button onClick="{{idle.discard}}" class="btn" style="justify-content: center">Remove the idle time and keep going</button>
+<button onClick="{{idle.stop}}" class="btn" style="justify-content: center">Remove it and stop the timer</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 30; background: var(--text); color: var(--bg); padding: 12px 18px; border-radius: 10px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.35)">{{toast}}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    const now = new Date();
+    const rs = this.key(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+    const re = this.key(new Date(now.getFullYear(), now.getMonth(), 0));
+    this.state = Object.assign({
+      screen: 'tracker', now: Date.now(), dark: true,
+      manual: false, mDate: this.iso(now), mFrom: '09:00', mTo: '10:00',
+      projOpen: false, projQuery: '', tagOpen: false, dd: '', ddQuery: '', dpM: null, newTag: '', listDays: 14, edit: null,
+      calOffset: 0,
+      rtab: 'summary', filters: { proj: 'all', tag: 'all', bill: 'all' }, groupBy: 'project', detailLimit: 50,
+      rs, re, ds: rs, de: re, rangeOpen: false, picking: false, preset: 'lastMonth', calM: this.monthIdx(rs),
+      exportOpen: false, fmt: 'pdf', rtype: 'salary', exOpts: { salary: true, projects: true, entries: false, signature: true },
+      ptab: 'projects', showArchived: false, projDraft: null, idleOpen: false, toast: ''
+    }, this.load() || this.seed());
+  }
+
+  /* ---------- lifecycle & storage ---------- */
+  componentDidMount() { this.tick = setInterval(() => this.setState({ now: Date.now() }), 1000); }
+  componentWillUnmount() { clearInterval(this.tick); clearTimeout(this.toastTimer); }
+  componentDidUpdate(pp, ps) {
+    const s = this.state;
+    if (['entries', 'projects', 'tags', 'running', 'cur', 'settings', 'dark'].some((k) => ps[k] !== s[k])) this.save();
+  }
+  load() { try { const t = window.localStorage.getItem('tallyhour-mock-v1'); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+  save() {
+    const s = this.state;
+    try { window.localStorage.setItem('tallyhour-mock-v1', JSON.stringify({ entries: s.entries, projects: s.projects, tags: s.tags, running: s.running, cur: s.cur, settings: s.settings, dark: s.dark })); } catch (e) { /* storage blocked */ }
+  }
+  seed() {
+    let x = 20261213;
+    const rnd = () => { x = (x * 1103515245 + 12345) % 2147483648; return x / 2147483648; };
+    const projects = [
+      { id: 'p1', name: 'Platform API', color: '#4C8DFF', billable: true, estimate: 400, archived: false },
+      { id: 'p2', name: 'Dashboard UI', color: '#F28C38', billable: true, estimate: 0, archived: false },
+      { id: 'p3', name: 'Billing migration', color: '#A77BF3', billable: true, estimate: 200, archived: false },
+      { id: 'p4', name: 'Meetings', color: '#8A949B', billable: true, estimate: 0, archived: false },
+      { id: 'p5', name: 'Research', color: '#2BB3A3', billable: false, estimate: 0, archived: false }
+    ];
+    const words = {
+      p1: ['Rate limiter for public API', 'Payment webhook retries', 'Pagination for /v2/orders', 'Webhook signature checks', 'Fix flaky auth test'],
+      p2: ['Report filters panel', 'Chart tooltip polish', 'Filter chips component', 'Dark theme fixes'],
+      p3: ['Invoice export job', 'Data model for refunds', 'Move old invoices'],
+      p4: ['Standup + planning', 'Sprint review', '1:1 with manager', 'Weekly sync'],
+      p5: ['Read papers on CRDT sync', 'Benchmark notes', 'SQLite WAL tuning']
+    };
+    const tagOf = { p1: 'backend', p2: 'frontend', p3: 'backend', p4: 'team', p5: 'reading' };
+    const pick = () => { const r = rnd(); return r < 0.4 ? 'p1' : r < 0.66 ? 'p2' : r < 0.86 ? 'p3' : r < 0.94 ? 'p4' : 'p5'; };
+    const entries = [];
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    for (let back = 80; back >= 1; back--) {
+      const day = this.addDays(today, -back);
+      if (day.getDay() === 0 || day.getDay() === 6) continue;
+      let t = day.getTime() + (9 * 60 + Math.floor(rnd() * 3) * 10) * 60000;
+      const n = 3 + (rnd() < 0.5 ? 1 : 0);
+      for (let i = 0; i < n; i++) {
+        const p = i === 0 && rnd() < 0.5 ? 'p4' : pick();
+        const mins = p === 'p4' ? 30 + Math.floor(rnd() * 4) * 15 : 95 + Math.floor(rnd() * 22) * 5;
+        const list = words[p];
+        entries.push({ id: 'e' + entries.length, desc: list[Math.floor(rnd() * list.length)], projId: p, tags: [tagOf[p]], billable: p !== 'p5', start: t, end: t + mins * 60000 });
+        t += (mins + (i === 1 ? 45 : 5 + Math.floor(rnd() * 4) * 5)) * 60000;
+      }
+    }
+    return {
+      projects, entries, tags: ['backend', 'frontend', 'team', 'reading', 'bugfix'],
+      running: { start: Date.now() - 84 * 60000 },
+      cur: { desc: 'Export spec for salary report', projId: 'p1', tags: ['backend'], billable: true },
+      settings: { payMode: 'monthly', cur: 'USD', salary: { USD: 2600, EUR: 2400, IRT: 180000000 }, rate: { USD: 18, EUR: 16.5, IRT: 1250000 }, reqHours: 145, mult: 1, deduct: true, round: 'off', idle: true, remind: true, longWarn: true, topbar: true, name: '[YOUR NAME]', manager: '[MANAGER NAME]' }
+    };
+  }
+
+  /* ---------- small helpers ---------- */
+  pad(n) { return String(n).padStart(2, '0'); }
+  key(dt) { return dt.getFullYear() * 10000 + (dt.getMonth() + 1) * 100 + dt.getDate(); }
+  date(k) { return new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100); }
+  monthIdx(k) { return Math.floor(k / 10000) * 12 + Math.floor(k / 100) % 100 - 1; }
+  iso(dt) { return dt.getFullYear() + '-' + this.pad(dt.getMonth() + 1) + '-' + this.pad(dt.getDate()); }
+  at(isoDate, hhmm) {
+    const [y, m, d] = String(isoDate).split('-').map(Number);
+    const [h, mi] = String(hhmm || '').split(':').map(Number);
+    return new Date(y, m - 1, d, h, mi).getTime();
+  }
+  addDays(dt, n) { const d = new Date(dt); d.setDate(d.getDate() + n); return d; }
+  monday(dt) { const d = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
+  hhmm(ms) { const d = new Date(ms); return this.pad(d.getHours()) + ':' + this.pad(d.getMinutes()); }
+  hm(min) { const m = Math.max(0, Math.round(min)); return Math.floor(m / 60) + ':' + this.pad(m % 60); }
+  hms(ms) { const t = Math.max(0, Math.floor(ms / 1000)); return Math.floor(t / 3600) + ':' + this.pad(Math.floor(t % 3600 / 60)) + ':' + this.pad(t % 60); }
+  mins(e) { return Math.round((e.end - e.start) / 60000); }
+  MN() { return ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']; }
+  WD() { return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; }
+  dayLabel(dt) { return this.WD()[dt.getDay()] + ', ' + this.MN()[dt.getMonth()] + ' ' + dt.getDate(); }
+  short(k) { return this.MN()[Math.floor(k / 100) % 100 - 1] + ' ' + (k % 100); }
+  full(k) { return this.short(k) + ', ' + Math.floor(k / 10000); }
+  span(a, b) { const ya = Math.floor(a / 10000), yb = Math.floor(b / 10000); return a === b ? this.full(a) : this.short(a) + (ya !== yb ? ', ' + ya : '') + ' – ' + this.full(b); }
+  uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  proj(id) { return this.state.projects.find((p) => p.id === id) || { id: '', name: 'No project', color: '#8A949B', billable: false }; }
+  toast(msg) { clearTimeout(this.toastTimer); this.setState({ toast: msg }); this.toastTimer = setTimeout(() => this.setState({ toast: '' }), 2800); }
+  palette() { return ['#4C8DFF', '#F28C38', '#A77BF3', '#2BB3A3', '#E5484D', '#E6B422', '#3DD68C', '#8A949B']; }
+  setCur(patch) { this.setState({ cur: Object.assign({}, this.state.cur, patch) }); }
+  setSetting(patch) { this.setState({ settings: Object.assign({}, this.state.settings, patch) }); }
+  money(v) {
+    const c = this.state.settings.cur, dec = c === 'IRT' ? 0 : 2;
+    const n = (isFinite(v) ? v : 0).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    return c === 'USD' ? '$' + n : c === 'EUR' ? '€' + n : n + ' IRT';
+  }
+  kpiDur(min, sign) { const m = Math.max(0, Math.round(min)); return { sign: sign || '', h: Math.floor(m / 60).toLocaleString('en-US'), m: this.pad(m % 60), showM: m % 60 !== 0 }; }
+  kpiMoney(v) { const t = this.money(v), c = this.state.settings.cur; return c === 'IRT' ? { pre: '', amt: t.replace(' IRT', ''), suf: 'IRT' } : { pre: t.charAt(0), amt: t.slice(1), suf: '' }; }
+  reportPickers(by) {
+    const s = this.state, f = s.filters;
+    const setF = (k) => (v) => this.setState({ filters: Object.assign({}, this.state.filters, { [k]: v }), detailLimit: 50 });
+    const all = this.report(false).rows, perProj = {}, perTag = {};
+    all.forEach(({ e, m }) => { perProj[e.projId] = (perProj[e.projId] || 0) + m; e.tags.forEach((t) => { perTag[t] = (perTag[t] || 0) + m; }); });
+    const meta = (m) => (m ? this.hm(m) : '');
+    const projs = s.projects.filter((p) => !p.archived || perProj[p.id]);
+    return {
+      proj: this.picker('rproj', { aria: 'Filter by project', value: f.proj, neutral: 'all', search: projs.length > 6, pick: setF('proj'),
+        items: [{ v: 'all', label: 'All projects', meta: meta(all.reduce((a, x) => a + x.m, 0)) }].concat(projs.map((p, i) => ({ v: p.id, label: p.name, color: p.color, meta: meta(perProj[p.id]), sep: i === 0 }))) }),
+      tag: this.picker('rtag', { aria: 'Filter by tag', value: f.tag, neutral: 'all', search: s.tags.length > 6, pick: setF('tag'),
+        items: [{ v: 'all', label: 'All tags' }].concat(s.tags.map((t, i) => ({ v: t, label: t, meta: meta(perTag[t]), sep: i === 0 }))) }),
+      bill: this.picker('rbill', { aria: 'Filter by billable', value: f.bill, neutral: 'all', pick: setF('bill'),
+        items: [{ v: 'all', label: 'Billable and not', short: 'Any billing' }, { v: 'yes', label: 'Billable only', short: 'Billable', sep: true }, { v: 'no', label: 'Non-billable only', short: 'Non-billable' }] }),
+      group: this.picker('rgroup', { aria: 'Group by', prefix: 'Group by', value: by, pick: (v) => this.setState({ groupBy: v }),
+        items: [{ v: 'project', label: 'Project' }, { v: 'tag', label: 'Tag' }, { v: 'day', label: 'Day' }, { v: 'desc', label: 'Description' }] })
+    };
+  }
+  /* Single-date picker; value and result are ISO dates (YYYY-MM-DD). Month in view lives in state.dpM. */
+  datePicker(id, value, onPick, aria) {
+    const s = this.state, open = s.dd === id, MN = this.MN();
+    const [vy, vm, vd] = String(value).split('-').map(Number); const valid = !!(vy && vm && vd);
+    const sel = valid ? vy * 10000 + vm * 100 + vd : 0, today = new Date(), todayK = this.key(today);
+    const view = open && s.dpM !== null ? s.dpM : valid ? vy * 12 + vm - 1 : today.getFullYear() * 12 + today.getMonth();
+    const y = Math.floor(view / 12), m = view % 12, off = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+    const close = () => this.setState({ dd: '', dpM: null });
+    const choose = (dt) => { close(); onPick(this.iso(dt)); };
+    const cells = [];
+    if (open) {
+      for (let i = 0; i < off; i++) cells.push({ label: '', empty: true, aria: '', sel: 'false', pick: () => {}, bg: 'transparent', fg: 'var(--muted)', fw: 400, ring: 'none' });
+      for (let d = 1; d <= n; d++) {
+        const dt = new Date(y, m, d), k = this.key(dt), isSel = k === sel, isToday = k === todayK, wk = dt.getDay() === 0 || dt.getDay() === 6;
+        cells.push({ label: String(d), empty: false, aria: this.dayLabel(dt), sel: String(isSel), pick: () => choose(dt),
+          bg: isSel ? 'var(--accent)' : 'transparent', fg: isSel ? 'var(--accentInk)' : isToday ? 'var(--accent)' : wk ? 'var(--muted)' : 'var(--text)',
+          fw: isSel || isToday ? 700 : 500, ring: isToday && !isSel ? 'inset 0 0 0 1px var(--accent)' : 'none' });
+      }
+    }
+    const shown = valid ? new Date(vy, vm - 1, vd) : null;
+    return {
+      open, chev: open ? 'up' : '', aria, title: new Date(y, m, 1).toLocaleString('en-US', { month: 'long' }) + ' ' + y, cells, close,
+      label: shown ? this.dayLabel(shown) + (vy !== today.getFullYear() ? ', ' + vy : '') : 'Pick a date', border: open ? 'var(--accent)' : 'var(--line)',
+      toggle: () => this.setState({ dd: open ? '' : id, dpM: null, projOpen: false, tagOpen: false }),
+      key: (ev) => { if (ev.key === 'Escape' && open) { ev.stopPropagation(); close(); } },
+      prev: () => this.setState({ dpM: view - 1 }), next: () => this.setState({ dpM: view + 1 }),
+      today: () => choose(new Date()), yesterday: () => choose(this.addDays(new Date(), -1))
+    };
+  }
+  /* Accepts 9, 930, 0930, 9:30, 9.30 and returns HH:MM; anything else is returned unchanged. */
+  normTime(t) {
+    const m = String(t).trim().match(/^(\d{1,2})(?:[:.]?(\d{2}))?$/);
+    if (!m) return t;
+    const h = Number(m[1]), mi = Number(m[2] || 0);
+    return h < 24 && mi < 60 ? this.pad(h) + ':' + this.pad(mi) : t;
+  }
+  /* Custom list picker: one open at a time, tracked by state.dd. */
+  picker(id, o) {
+    const s = this.state, open = s.dd === id, q = open ? s.ddQuery.trim().toLowerCase() : '';
+    const close = () => this.setState({ dd: '', ddQuery: '' });
+    const cur = o.items.find((it) => it.v === o.value) || o.items[0];
+    const active = o.neutral !== undefined && o.value !== o.neutral;
+    const shown = o.items.filter((it) => !q || it.label.toLowerCase().includes(q));
+    const items = shown.map((it, i) => {
+      const sel = it.v === o.value;
+      return { label: it.label, meta: it.meta || '', hasDot: !!it.color, color: it.color || '', sep: !q && i > 0 && !!it.sep, sel: String(sel), mark: sel ? '✓' : '',
+        bg: sel ? 'var(--soft)' : 'transparent', weight: sel ? 600 : 500, fg: it.muted ? 'var(--muted)' : 'var(--text)', pick: () => { close(); o.pick(it.v); } };
+    });
+    return {
+      open, chev: open ? 'up' : '', aria: o.aria, prefix: o.prefix || '', label: cur.short || cur.label, hasDot: !!cur.color, color: cur.color || '', fg: cur.muted ? 'var(--muted)' : 'var(--text)',
+      border: active ? 'var(--accent)' : 'var(--line)', bg: active ? 'var(--soft)' : 'var(--panel)',
+      toggle: () => this.setState({ dd: open ? '' : id, ddQuery: '', projOpen: false, tagOpen: false, rangeOpen: false }), close,
+      key: (ev) => { if (ev.key === 'Escape' && open) { ev.stopPropagation(); close(); } },
+      search: !!o.search, query: s.ddQuery, onQuery: (ev) => this.setState({ ddQuery: ev.target.value }),
+      items, empty: open && items.length === 0
+    };
+  }
+  multShort() { const m = this.state.settings.mult; return m === 0 ? 'unpaid' : m + '×'; }
+
+  /* ---------- timer & entries ---------- */
+  runningEntry(end) { const s = this.state; return Object.assign({ id: this.uid('e') }, s.cur, { tags: s.cur.tags.slice(), start: s.running.start, end }); }
+  startTimer() { if (!this.state.running) this.setState({ running: { start: Date.now() }, projOpen: false, tagOpen: false }); }
+  stopTimer(end) {
+    const s = this.state; if (!s.running) return;
+    const e = this.runningEntry(end || Date.now());
+    this.setState({ entries: s.entries.concat([e]), running: null, cur: Object.assign({}, s.cur, { desc: '' }) });
+    this.toast('Saved ' + this.hm(this.mins(e)) + ' on ' + this.proj(e.projId).name);
+  }
+  continueEntry(e) {
+    const s = this.state;
+    const entries = s.running ? s.entries.concat([this.runningEntry(Date.now())]) : s.entries;
+    this.setState({ entries, cur: { desc: e.desc, projId: e.projId, tags: e.tags.slice(), billable: e.billable }, running: { start: Date.now() }, manual: false, screen: 'tracker' });
+    this.toast('Timer started');
+  }
+  addManual() {
+    const s = this.state; const start = this.at(s.mDate, s.mFrom); let end = this.at(s.mDate, s.mTo);
+    if (isNaN(start) || isNaN(end)) { this.toast('Check the date and times'); return; }
+    if (end <= start) end += 86400000;
+    this.setState({ entries: s.entries.concat([Object.assign({ id: this.uid('e') }, s.cur, { tags: s.cur.tags.slice(), start, end })]), cur: Object.assign({}, s.cur, { desc: '' }) });
+    this.toast('Added ' + this.hm((end - start) / 60000));
+  }
+  openEdit(e) { this.setState({ edit: { id: e.id, desc: e.desc, projId: e.projId, tags: e.tags.slice(), billable: e.billable, date: this.iso(new Date(e.start)), from: this.hhmm(e.start), to: this.hhmm(e.end) } }); }
+  openNew(dt, hour) {
+    const p = this.state.cur.projId;
+    this.setState({ edit: { id: null, desc: '', projId: p, tags: [], billable: this.proj(p).billable, date: this.iso(dt), from: this.pad(hour) + ':00', to: this.pad(hour + 1) + ':00' } });
+  }
+  setEdit(patch) { this.setState({ edit: Object.assign({}, this.state.edit, patch) }); }
+  saveEdit() {
+    const s = this.state, d = s.edit; const start = this.at(d.date, d.from); let end = this.at(d.date, d.to);
+    if (isNaN(start) || isNaN(end)) { this.toast('Check the date and times'); return; }
+    if (end <= start) end += 86400000;
+    const e = { id: d.id || this.uid('e'), desc: d.desc, projId: d.projId, tags: d.tags, billable: d.billable, start, end };
+    this.setState({ entries: d.id ? s.entries.map((x) => (x.id === d.id ? e : x)) : s.entries.concat([e]), edit: null });
+    this.toast(d.id ? 'Entry updated' : 'Entry added');
+  }
+  deleteEntry(id) { this.setState({ entries: this.state.entries.filter((e) => e.id !== id), edit: null }); this.toast('Entry deleted'); }
+
+  /* ---------- projects & tags ---------- */
+  openProject(p) {
+    const s = this.state;
+    this.setState({ projOpen: false, projDraft: p ? Object.assign({}, p) : { id: null, name: s.projQuery || '', color: this.palette()[s.projects.length % 8], billable: true, estimate: 0, archived: false } });
+  }
+  saveProject() {
+    const s = this.state, d = s.projDraft;
+    if (!d.name.trim()) { this.toast('Give the project a name'); return; }
+    const p = Object.assign({}, d, { name: d.name.trim(), estimate: Number(d.estimate) || 0, id: d.id || this.uid('p') });
+    this.setState({ projects: d.id ? s.projects.map((x) => (x.id === d.id ? p : x)) : s.projects.concat([p]), projDraft: null });
+    this.toast(d.id ? 'Project saved' : 'Project created');
+  }
+  quickProject(name) {
+    const s = this.state; const p = { id: this.uid('p'), name: name.trim(), color: this.palette()[s.projects.length % 8], billable: true, estimate: 0, archived: false };
+    this.setState({ projects: s.projects.concat([p]), cur: Object.assign({}, s.cur, { projId: p.id, billable: true }), projOpen: false, projQuery: '' });
+    this.toast('Project “' + p.name + '” created');
+  }
+  deleteProject(p) {
+    if (this.state.entries.some((e) => e.projId === p.id)) { this.toast('It has time entries. Archive it instead.'); return; }
+    this.setState({ projects: this.state.projects.filter((x) => x.id !== p.id) }); this.toast('Project deleted');
+  }
+  toggleArchive(p) { this.setState({ projects: this.state.projects.map((x) => (x.id === p.id ? Object.assign({}, x, { archived: !x.archived }) : x)) }); this.toast(p.archived ? 'Project restored' : 'Project archived'); }
+  addTag(name) {
+    const s = this.state; name = String(name || '').trim(); if (!name) return '';
+    this.setState({ tags: s.tags.includes(name) ? s.tags : s.tags.concat([name]), newTag: '' });
+    return name;
+  }
+  deleteTag(t) {
+    const s = this.state;
+    this.setState({ tags: s.tags.filter((x) => x !== t), entries: s.entries.map((e) => (e.tags.includes(t) ? Object.assign({}, e, { tags: e.tags.filter((x) => x !== t) }) : e)), cur: Object.assign({}, s.cur, { tags: s.cur.tags.filter((x) => x !== t) }) });
+    this.toast('Tag deleted');
+  }
+
+  /* ---------- Clockify import ---------- */
+  parseCsv(text) {
+    const rows = []; let row = [], f = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',') { row.push(f); f = ''; }
+      else if (ch === '\n') { row.push(f); rows.push(row); row = []; f = ''; }
+      else if (ch !== '\r') f += ch;
+    }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  importClockify(text) {
+    const rows = this.parseCsv(text); if (rows.length < 2) { this.toast('That file has no rows'); return; }
+    const head = rows[0].map((h) => h.replace(/^﻿/, '').trim().toLowerCase());
+    const col = (n) => head.indexOf(n);
+    if (['start date', 'start time', 'end date', 'end time'].some((n) => col(n) < 0)) { this.toast('Not a Clockify Detailed report CSV'); return; }
+    const s = this.state; const projects = s.projects.slice(), tags = s.tags.slice(), entries = s.entries.slice();
+    let added = 0;
+    rows.slice(1).forEach((r) => {
+      const get = (n) => (col(n) >= 0 ? (r[col(n)] || '').trim() : '');
+      const start = Date.parse(get('start date') + ' ' + get('start time')), end = Date.parse(get('end date') + ' ' + get('end time'));
+      if (isNaN(start) || isNaN(end) || end <= start) return;
+      let projId = '';
+      const pn = get('project');
+      if (pn) { let p = projects.find((x) => x.name === pn); if (!p) { p = { id: this.uid('p') + added, name: pn, color: this.palette()[projects.length % 8], billable: true, estimate: 0, archived: false }; projects.push(p); } projId = p.id; }
+      const et = get('tags') ? get('tags').split(',').map((t) => t.trim()).filter(Boolean) : [];
+      et.forEach((t) => { if (!tags.includes(t)) tags.push(t); });
+      entries.push({ id: this.uid('e') + added, desc: get('description'), projId, tags: et, billable: /^(yes|true)$/i.test(get('billable')), start, end });
+      added++;
+    });
+    this.setState({ projects, tags, entries });
+    this.toast('Imported ' + added + ' entries from Clockify');
+  }
+
+  /* ---------- period picker ---------- */
+  pickDay(k) {
+    if (!this.state.picking) { this.setState({ ds: k, de: null, picking: true, preset: 'custom' }); return; }
+    const a = this.state.ds; this.setState({ ds: Math.min(a, k), de: Math.max(a, k), picking: false });
+  }
+  shiftRange(dir) {
+    const a = this.date(this.state.rs), b = this.date(this.state.re);
+    const whole = a.getDate() === 1 && new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate() === b.getDate();
+    let na, nb;
+    if (whole) {
+      const n = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() + 1;
+      na = new Date(a.getFullYear(), a.getMonth() + dir * n, 1); nb = new Date(na.getFullYear(), na.getMonth() + n, 0);
+    } else {
+      const len = Math.round((b - a) / 86400000) + 1; na = this.addDays(a, dir * len); nb = this.addDays(b, dir * len);
+    }
+    this.setState({ rs: this.key(na), re: this.key(nb), preset: 'custom', detailLimit: 50 });
+  }
+  presetDefs() {
+    const t = new Date(); const y = t.getFullYear(), m = t.getMonth(); const mon = this.monday(t); const k = (d) => this.key(d);
+    return [
+      ['today', 'Today', k(t), k(t)], ['thisWeek', 'This week', k(mon), k(this.addDays(mon, 6))], ['lastWeek', 'Last week', k(this.addDays(mon, -7)), k(this.addDays(mon, -1))],
+      ['thisMonth', 'This month', k(new Date(y, m, 1)), k(new Date(y, m + 1, 0))], ['lastMonth', 'Last month', k(new Date(y, m - 1, 1)), k(new Date(y, m, 0))],
+      ['last30', 'Last 30 days', k(this.addDays(t, -29)), k(t)], ['thisYear', 'This year', y * 10000 + 101, y * 10000 + 1231], ['lastYear', 'Last year', (y - 1) * 10000 + 101, (y - 1) * 10000 + 1231]
+    ];
+  }
+  rangeVals() {
+    const s = this.state; const MN = this.MN(); const today = this.key(new Date());
+    const lo = s.de ? Math.min(s.ds, s.de) : s.ds, hi = s.de ? Math.max(s.ds, s.de) : s.ds;
+    const month = (idx) => {
+      const y = Math.floor(idx / 12), m = idx % 12; const off = (new Date(y, m, 1).getDay() + 6) % 7; const n = new Date(y, m + 1, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < off; i++) cells.push({ label: '', empty: true, pick: () => {}, bg: 'transparent', fg: 'var(--muted)', fw: 400 });
+      for (let d = 1; d <= n; d++) {
+        const k = y * 10000 + (m + 1) * 100 + d; const edge = k === lo || k === hi; const inside = k > lo && k < hi;
+        cells.push({ label: String(d), empty: false, pick: () => this.pickDay(k), bg: edge ? 'var(--accent)' : inside ? 'var(--soft)' : 'transparent', fg: edge ? 'var(--accentInk)' : k === today ? 'var(--accent)' : 'var(--text)', fw: edge || k === today ? 700 : 400 });
+      }
+      return { title: MN[m] + ' ' + y, cells };
+    };
+    const on = (id) => ({ bg: s.preset === id ? 'var(--soft)' : 'transparent', fg: s.preset === id ? 'var(--accent)' : 'var(--text)' });
+    const presets = this.presetDefs().map(([id, label, a, b]) => Object.assign({ label, pick: () => this.setState({ preset: id, ds: a, de: b, picking: false, calM: this.monthIdx(a) }) }, on(id)));
+    presets.push(Object.assign({ label: 'Custom range', pick: () => this.setState({ preset: 'custom', picking: false }) }, on('custom')));
+    const days = Math.round((this.date(hi) - this.date(lo)) / 86400000) + 1;
+    return {
+      rangeOpen: s.rangeOpen, rangeLabel: this.span(s.rs, s.re), presets, weekdays: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+      months: s.rangeOpen ? [month(s.calM), month(s.calM + 1)] : [],
+      rangeFrom: this.full(lo), rangeTo: s.de ? this.full(hi) : '—',
+      rangeHint: s.picking ? 'Now click the end date' : days + (days === 1 ? ' day' : ' days') + ' selected',
+      toggleRange: () => this.setState({ rangeOpen: !s.rangeOpen, ds: s.rs, de: s.re, picking: false, calM: this.monthIdx(s.rs) }),
+      closeRange: () => this.setState({ rangeOpen: false }),
+      applyRange: () => this.setState({ rangeOpen: false, rs: lo, re: hi, picking: false, detailLimit: 50 }),
+      calPrev: () => this.setState({ calM: s.calM - 1 }), calNext: () => this.setState({ calM: s.calM + 1 }),
+      prevRange: () => this.shiftRange(-1), nextRange: () => this.shiftRange(1)
+    };
+  }
+
+  /* ---------- report maths ---------- */
+  requiredMin(lo, hi) {
+    const req = this.state.settings.reqHours * 60, cache = {}; let t = 0;
+    for (let d = this.date(lo); this.key(d) <= hi; d = this.addDays(d, 1)) {
+      if (d.getDay() === 0 || d.getDay() === 6) continue;
+      const mk = d.getFullYear() * 12 + d.getMonth();
+      if (!cache[mk]) { let n = 0; const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); for (let i = 1; i <= last; i++) { const w = new Date(d.getFullYear(), d.getMonth(), i).getDay(); if (w && w !== 6) n++; } cache[mk] = n; }
+      t += req / cache[mk];
+    }
+    return Math.round(t);
+  }
+  payFor(worked, req) {
+    const st = this.state.settings, c = st.cur;
+    const hourly = st.payMode === 'monthly' ? (Number(st.salary[c]) || 0) / Math.max(1, st.reqHours) : Number(st.rate[c]) || 0;
+    const regMin = st.payMode === 'monthly' && !st.deduct ? req : Math.min(worked, req);
+    const otMin = Math.max(0, worked - req);
+    const regular = regMin / 60 * hourly, ot = otMin / 60 * hourly * st.mult;
+    return { hourlyN: hourly, regularN: regular, otN: ot, totalN: regular + ot, hourly: this.money(hourly), regular: this.money(regular), ot: this.money(ot), total: this.money(regular + ot), otHours: this.hm(otMin), basis: st.payMode === 'monthly' ? 'Monthly salary, overtime at ' + this.multShort() : 'Hourly rate × hours', regularLabel: st.payMode === 'monthly' ? (st.deduct ? 'Salary for hours worked (up to required)' : 'Salary for the period') : 'Regular pay' };
+  }
+  report(useFilters) {
+    const s = this.state, st = s.settings, f = useFilters ? s.filters : { proj: 'all', tag: 'all', bill: 'all' };
+    const loT = this.date(s.rs).getTime(), hiT = this.addDays(this.date(s.re), 1).getTime();
+    const r = st.round === 'off' ? 0 : Number(st.round);
+    const rows = s.entries
+      .filter((e) => e.start >= loT && e.start < hiT && (f.proj === 'all' || e.projId === f.proj) && (f.tag === 'all' || e.tags.includes(f.tag)) && (f.bill === 'all' || (f.bill === 'yes') === !!e.billable))
+      .map((e) => { const m = this.mins(e); return { e, m: r ? Math.round(m / r) * r : m }; })
+      .sort((a, b) => b.e.start - a.e.start);
+    const worked = rows.reduce((a, x) => a + x.m, 0), req = this.requiredMin(s.rs, s.re);
+    return { rows, worked, req, pay: this.payFor(worked, req) };
+  }
+  groupKeys(e, by) {
+    const p = this.proj(e.projId);
+    if (by === 'project') return [[p.id || '-', p.name, p.color, '']];
+    if (by === 'tag') return (e.tags.length ? e.tags : ['(no tag)']).map((t) => [t, t, '', '']);
+    if (by === 'day') { const d = new Date(e.start); return [[this.key(d), this.dayLabel(d), '', '']]; }
+    return [[e.desc || '(no description)', e.desc || '(no description)', p.color, p.name]];
+  }
+  groupRows(rows, by) {
+    const map = new Map();
+    rows.forEach(({ e, m }) => this.groupKeys(e, by).forEach(([k, name, color, sub]) => { const g = map.get(k) || { k, name, color, sub, m: 0, n: 0 }; g.m += m; g.n += 1; map.set(k, g); }));
+    const list = Array.from(map.values()).sort((a, b) => (by === 'day' ? a.k - b.k : b.m - a.m));
+    list.forEach((g, i) => { if (!g.color) g.color = this.palette()[i % 8]; });
+    return list;
+  }
+  chart(rows) {
+    const s = this.state, MN = this.MN(); const lo = s.rs, hi = s.re;
+    const days = Math.round((this.date(hi) - this.date(lo)) / 86400000) + 1;
+    const daily = days <= 62; const buckets = new Map();
+    if (daily) { for (let d = this.date(lo); this.key(d) <= hi; d = this.addDays(d, 1)) buckets.set(this.key(d), { label: MN[d.getMonth()] + ' ' + d.getDate(), m: 0, wk: d.getDay() === 0 || d.getDay() === 6 }); }
+    else { for (let d = this.date(lo); this.key(d) <= hi; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) buckets.set(d.getFullYear() * 100 + d.getMonth(), { label: MN[d.getMonth()] + ' ' + d.getFullYear(), m: 0 }); }
+    rows.forEach(({ e, m }) => { const d = new Date(e.start); const b = buckets.get(daily ? this.key(d) : d.getFullYear() * 100 + d.getMonth()); if (b) b.m += m; });
+    const list = Array.from(buckets.values());
+    const target = daily ? Math.round(s.settings.reqHours * 60 / 21.7) : s.settings.reqHours * 60;
+    const max = Math.max(target * 1.3, 60, ...list.map((b) => b.m));
+    const ticks = []; const step = Math.max(1, Math.floor((list.length - 1) / 4));
+    for (let i = 0; i < list.length && ticks.length < 5; i += step) ticks.push(list[i].label);
+    return {
+      title: daily ? 'Hours per day' : 'Hours per month', target: this.hm(target), targetPct: (target / max * 100).toFixed(1) + '%', ticks,
+      bars: list.map((b) => ({ h: (b.m / max * 100).toFixed(1) + '%', c: b.m >= target || b.wk ? 'var(--ok)' : 'var(--warn)', tip: b.label + ': ' + this.hm(b.m) }))
+    };
+  }
+  weekly(rows, by) {
+    const s = this.state; const cols = [];
+    for (let d = this.monday(this.date(s.rs)); this.key(d) <= s.re; d = this.addDays(d, 7)) {
+      const a = Math.max(this.key(d), s.rs), b = Math.min(this.key(this.addDays(d, 6)), s.re);
+      const sameMonth = Math.floor(a / 100) === Math.floor(b / 100);
+      cols.push({ a, b, label: a === b ? this.short(a) : this.short(a) + '–' + (sameMonth ? b % 100 : this.short(b)) });
+    }
+    const colOf = (e) => { const k = this.key(new Date(e.start)); return cols.findIndex((c) => k >= c.a && k <= c.b); };
+    const groups = this.groupRows(rows, by); const idx = new Map(groups.map((g, i) => [g.k, i]));
+    const grid = groups.map(() => cols.map(() => 0)); const tot = cols.map(() => 0);
+    rows.forEach(({ e, m }) => { const c = colOf(e); if (c < 0) return; tot[c] += m; this.groupKeys(e, by).forEach(([k]) => { grid[idx.get(k)][c] += m; }); });
+    return {
+      cols: cols.map((c) => ({ label: c.label })), totals: tot.map((m) => ({ v: this.hm(m) })),
+      rows: groups.map((g, i) => ({ name: g.name, color: g.color, total: this.hm(g.m), cells: grid[i].map((m) => ({ v: this.hm(m), fg: m ? 'var(--text)' : 'var(--muted)' })) }))
+    };
+  }
+
+  /* ---------- export ---------- */
+  exportData(rep) {
+    const s = this.state, st = s.settings, o = s.exOpts, p = rep.pay;
+    const asc = rep.rows.slice().sort((a, b) => a.e.start - b.e.start);
+    const projRows = this.groupRows(rep.rows, 'project');
+    const summary = [['Employee', st.name], ['Manager', st.manager], ['Period', this.span(s.rs, s.re)], ['Currency', st.cur], ['Required hours', this.hm(rep.req)], ['Worked hours', this.hm(rep.worked)], ['Extra hours', this.hm(Math.max(0, rep.worked - rep.req))], ['Missing hours', this.hm(Math.max(0, rep.req - rep.worked))], ['Hourly rate', p.hourlyN.toFixed(2)], ['Regular pay', p.regularN.toFixed(2)], ['Overtime pay (' + this.multShort() + ')', p.otN.toFixed(2)], ['Salary due', p.totalN.toFixed(2)]];
+    const sections = [];
+    if (o.salary) sections.push(['Salary', [['Item', 'Value']].concat(summary)]);
+    if (o.projects || s.rtype === 'summary' || s.rtype === 'salary') sections.push(['Hours by project', [['Project', 'Entries', 'Hours', 'Decimal hours', 'Share']].concat(projRows.map((g) => [g.name, g.n, this.hm(g.m), (g.m / 60).toFixed(2), (rep.worked ? g.m / rep.worked * 100 : 0).toFixed(1) + '%']))]);
+    if (s.rtype === 'weekly') { const w = this.weekly(rep.rows, 'project'); sections.push(['Weekly', [['Project'].concat(w.cols.map((c) => c.label), ['Total'])].concat(w.rows.map((r) => [r.name].concat(r.cells.map((c) => c.v), [r.total])))]); }
+    if (o.entries || s.rtype === 'detailed') sections.push(['Time entries', [['Date', 'Start', 'End', 'Duration', 'Decimal hours', 'Project', 'Description', 'Tags', 'Billable']].concat(asc.map(({ e, m }) => { const pr = this.proj(e.projId); return [this.iso(new Date(e.start)), this.hhmm(e.start), this.hhmm(e.end), this.hm(m), (m / 60).toFixed(2), pr.name, e.desc, e.tags.join(', '), e.billable ? 'Yes' : 'No']; }))]);
+    return { sections, projRows, asc };
+  }
+  exportFile(data) {
+    const s = this.state;
+    if (s.fmt === 'json') {
+      const obj = {}; data.sections.forEach(([title, rows]) => { const head = rows[0]; obj[title] = rows.slice(1).map((r) => { const o = {}; head.forEach((k, i) => { o[k] = r[i]; }); return o; }); });
+      return { text: JSON.stringify(Object.assign({ app: 'Tallyhour', from: this.iso(this.date(s.rs)), to: this.iso(this.date(s.re)) }, obj), null, 2), mime: 'application/json' };
+    }
+    if (s.fmt === 'csv') {
+      const esc = (v) => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      return { text: data.sections.map(([title, rows]) => [esc(title)].concat(rows.map((r) => r.map(esc).join(','))).join('\n')).join('\n\n'), mime: 'text/csv' };
+    }
+    const x = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const sheets = data.sections.map(([title, rows]) => '<Worksheet ss:Name="' + x(title.slice(0, 30)) + '"><Table>' + rows.map((r, i) => '<Row>' + r.map((c) => '<Cell' + (i === 0 ? ' ss:StyleID="h"' : '') + '><Data ss:Type="String">' + x(c) + '</Data></Cell>').join('') + '</Row>').join('') + '</Table></Worksheet>').join('\n');
+    return { text: '<?xml version="1.0"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n<Styles><Style ss:ID="h"><Font ss:Bold="1"/></Style></Styles>\n' + sheets + '\n</Workbook>', mime: 'application/vnd.ms-excel' };
+  }
+  blobUrl(slot, text, mime) {
+    this.blobs = this.blobs || {}; const b = this.blobs[slot];
+    if (b && b.text === text) return b.url;
+    try { if (b) URL.revokeObjectURL(b.url); const url = URL.createObjectURL(new Blob([text], { type: mime })); this.blobs[slot] = { text, url }; return url; } catch (e) { return ''; }
+  }
+
+  /* ---------- views ---------- */
+  trackerVals(clock) {
+    const s = this.state, cur = s.cur, cp = this.proj(cur.projId); const set = (o) => this.setState(o);
+    const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+    const from = this.addDays(today0, -(s.listDays - 1)).getTime(); const groups = new Map();
+    s.entries.filter((e) => e.start >= from).sort((a, b) => b.start - a.start).forEach((e) => {
+      const d = new Date(e.start), k = this.key(d);
+      if (!groups.has(k)) groups.set(k, { day: (k === this.key(today0) ? 'Today · ' : '') + this.dayLabel(d), m: 0, items: [] });
+      const g = groups.get(k); g.m += this.mins(e);
+      const p = this.proj(e.projId);
+      g.items.push({ desc: e.desc || '(no description)', descFg: e.desc ? 'var(--text)' : 'var(--muted)', proj: p.name, color: p.color, tags: e.tags.join(', '), billFg: e.billable ? 'var(--accent)' : 'var(--muted)', billLabel: e.billable ? 'Billable' : 'Not billable', range: this.hhmm(e.start) + ' – ' + this.hhmm(e.end), dur: this.hm(this.mins(e)), cont: () => this.continueEntry(e), edit: () => this.openEdit(e), del: () => this.deleteEntry(e.id) });
+    });
+    const mon = this.monday(new Date()).getTime();
+    const week = s.entries.filter((e) => e.start >= mon).reduce((a, e) => a + this.mins(e), 0) + (s.running ? (s.now - s.running.start) / 60000 : 0);
+    const q = s.projQuery.trim().toLowerCase();
+    const projList = s.projects.filter((p) => !p.archived && (!q || p.name.toLowerCase().includes(q))).map((p) => ({ name: p.name, color: p.color, bg: p.id === cur.projId ? 'var(--soft)' : 'transparent', pick: () => set({ cur: Object.assign({}, cur, { projId: p.id, billable: p.billable }), projOpen: false, projQuery: '' }) }));
+    const exact = s.projects.some((p) => p.name.toLowerCase() === q);
+    const mDur = this.at(s.mDate, s.mTo) - this.at(s.mDate, s.mFrom);
+    const addAndUse = () => { const n = this.addTag(s.newTag); if (n && !cur.tags.includes(n)) this.setCur({ tags: cur.tags.concat([n]) }); };
+    return {
+      desc: cur.desc, onDesc: (ev) => this.setCur({ desc: ev.target.value }), descKey: (ev) => { if (ev.key === 'Enter' && !s.running && !s.manual) this.startTimer(); },
+      projName: cur.projId ? cp.name : 'Project', projFg: cur.projId ? 'var(--text)' : 'var(--muted)', projColor: cur.projId ? cp.color : 'var(--line)',
+      toggleProj: () => set({ projOpen: !s.projOpen, tagOpen: false }), projOpen: s.projOpen, projQuery: s.projQuery, onProjQuery: (ev) => set({ projQuery: ev.target.value }),
+      projList, canCreate: !!q && !exact, cantCreate: !q || exact, createProj: () => this.quickProject(s.projQuery), newProjDialog: () => this.openProject(null),
+      noProj: () => set({ cur: Object.assign({}, cur, { projId: '' }), projOpen: false }),
+      toggleTags: () => set({ tagOpen: !s.tagOpen, projOpen: false }), tagOpen: s.tagOpen, tagCount: cur.tags.length ? String(cur.tags.length) : '', tagFg: cur.tags.length ? 'var(--accent)' : 'var(--muted)',
+      tagList: s.tags.map((t) => { const on = cur.tags.includes(t); return { name: t, mark: on ? '✓' : '', bg: on ? 'var(--soft)' : 'transparent', pick: () => this.setCur({ tags: on ? cur.tags.filter((x) => x !== t) : cur.tags.concat([t]) }) }; }),
+      newTag: s.newTag, onNewTag: (ev) => set({ newTag: ev.target.value }), addTag: addAndUse, newTagKey: (ev) => { if (ev.key === 'Enter') addAndUse(); },
+      toggleBill: () => this.setCur({ billable: !cur.billable }), billable: !!cur.billable, billFg: cur.billable ? 'var(--accent)' : 'var(--muted)',
+      toggleRun: () => (s.running ? this.stopTimer() : this.startTimer()), runLabel: s.running ? 'Stop' : 'Start', runBg: s.running ? '#E5484D' : 'var(--accent)', runFg: s.running ? '#FFFFFF' : 'var(--accentInk)',
+      discard: () => { this.setState({ running: null }); this.toast('Running entry discarded'); },
+      timerMode: () => set({ manual: false }), manualMode: () => set({ manual: true }),
+      modeTimerFg: s.manual ? 'var(--muted)' : 'var(--accent)', modeManualFg: s.manual ? 'var(--accent)' : 'var(--muted)',
+      mDate: s.mDate, mFrom: s.mFrom, mTo: s.mTo, onMDate: (ev) => set({ mDate: ev.target.value }), dp: this.datePicker('mdate', s.mDate, (v) => set({ mDate: v }), 'Date'), fixMFrom: (ev) => set({ mFrom: this.normTime(ev.target.value) }), fixMTo: (ev) => set({ mTo: this.normTime(ev.target.value) }), onMFrom: (ev) => set({ mFrom: ev.target.value }), onMTo: (ev) => set({ mTo: ev.target.value }),
+      mDur: isNaN(mDur) ? '–' : this.hm((mDur <= 0 ? mDur + 86400000 : mDur) / 60000), addManual: () => this.addManual(),
+      groups: Array.from(groups.values()).map((g) => ({ day: g.day, total: this.hm(g.m), items: g.items })), noGroups: groups.size === 0, listDays: s.listDays,
+      weekTotal: this.hm(week), showOlder: () => set({ listDays: s.listDays + 14 })
+    };
+  }
+  calendarVals() {
+    const s = this.state, H0 = 7, H1 = 20, PX = 40; const mon = this.addDays(this.monday(new Date()), s.calOffset * 7);
+    const days = [0, 1, 2, 3, 4, 5, 6].map((i) => this.addDays(mon, i)); const todayK = this.key(new Date());
+    const list = s.entries.slice(); if (s.running) list.push(Object.assign({ id: 'run', live: true }, s.cur, { start: s.running.start, end: s.now }));
+    return {
+      label: this.span(this.key(mon), this.key(days[6])), hours: Array.from({ length: H1 - H0 }, (_, i) => this.pad(H0 + i) + ':00'),
+      prev: () => this.setState({ calOffset: s.calOffset - 1 }), next: () => this.setState({ calOffset: s.calOffset + 1 }), thisWeek: () => this.setState({ calOffset: 0 }),
+      days: days.map((d) => {
+        const d0 = d.getTime(), d1 = this.addDays(d, 1).getTime(); const es = list.filter((e) => e.start >= d0 && e.start < d1);
+        return {
+          label: this.WD()[d.getDay()] + ' ' + d.getDate(), labelFg: this.key(d) === todayK ? 'var(--accent)' : 'var(--muted)', total: this.hm(es.reduce((a, e) => a + this.mins(e), 0)),
+          slots: Array.from({ length: H1 - H0 }, (_, i) => ({ pick: () => this.openNew(d, H0 + i), label: 'Add time on ' + this.dayLabel(d) + ' at ' + this.pad(H0 + i) + ':00' })),
+          blocks: es.map((e) => {
+            const p = this.proj(e.projId); const sm = (e.start - d0) / 60000, em = Math.min((e.end - d0) / 60000, 1440);
+            const top = Math.max(0, (sm - H0 * 60) / 60 * PX), bot = Math.min((H1 - H0) * PX, (em - H0 * 60) / 60 * PX);
+            return { show: bot > top, top: top + 'px', height: Math.max(bot - top - 2, 18) + 'px', label: e.desc || p.name, sub: (e.live ? 'running · ' : '') + this.hhmm(e.start) + '–' + (e.live ? 'now' : this.hhmm(e.end)), color: p.color, bg: p.color + '33', open: () => (e.live ? this.setState({ screen: 'tracker' }) : this.openEdit(e)) };
+          }).filter((b) => b.show)
+        };
+      })
+    };
+  }
+  reportVals() {
+    const s = this.state, rep = this.report(true), by = s.groupBy;
+    const split = this.groupRows(rep.rows, by).map((g) => ({ name: g.name, sub: (g.sub ? g.sub + ' · ' : '') + g.n + (g.n === 1 ? ' entry' : ' entries'), color: g.color, hours: this.hm(g.m), pct: (rep.worked ? g.m / rep.worked * 100 : 0).toFixed(1) + '%', value: this.money(g.m / 60 * rep.pay.hourlyN) }));
+    const diff = rep.worked - rep.req; const setF = (k) => (ev) => this.setState({ filters: Object.assign({}, this.state.filters, { [k]: ev.target.value }) });
+    const f = s.filters; const names = { project: 'Project', tag: 'Tag', day: 'Day', desc: 'Description' };
+    const detail = rep.rows.slice(0, s.detailLimit).map(({ e, m }) => { const p = this.proj(e.projId); return { date: this.short(this.key(new Date(e.start))), desc: e.desc || '(no description)', descFg: e.desc ? 'var(--text)' : 'var(--muted)', proj: p.name, color: p.color, tags: e.tags.join(', '), range: this.hhmm(e.start) + ' – ' + this.hhmm(e.end), dur: this.hm(m), edit: () => this.openEdit(e), del: () => this.deleteEntry(e.id) }; });
+    return {
+      rep: { worked: this.hm(rep.worked), req: this.hm(rep.req), count: rep.rows.length + ' entries', reqNote: s.settings.reqHours + ' h a month, spread over working days', diffLabel: diff >= 0 ? 'Extra hours' : 'Missing hours', diff: (diff >= 0 ? '+' : '−') + this.hm(Math.abs(diff)), diffFg: diff >= 0 ? 'var(--warn)' : 'var(--danger)', diffNote: diff >= 0 ? 'Paid at ' + this.multShort() : s.settings.payMode === 'monthly' && s.settings.deduct ? 'Deducted from salary' : 'Not deducted', value: this.money(rep.worked / 60 * rep.pay.hourlyN), empty: rep.rows.length === 0 },
+      kw: Object.assign(this.kpiDur(rep.worked), { bar: (rep.req ? Math.min(100, rep.worked / rep.req * 100) : 0).toFixed(1) + '%', barBg: rep.worked >= rep.req ? 'var(--ok)' : 'var(--warn)', pctLabel: (rep.req ? Math.round(rep.worked / rep.req * 100) : 0) + '% of required' }),
+      kr: this.kpiDur(rep.req), kd: this.kpiDur(Math.abs(diff), diff >= 0 ? '+' : '−'), kp: this.kpiMoney(rep.pay.totalN),
+      pay: rep.pay, chart: this.chart(rep.rows), split, splitTop: split.slice(0, 6), groupTitle: 'By ' + names[by].toLowerCase(), groupCol: names[by],
+      detail, detailCount: rep.rows.length + ' entries', detailMore: rep.rows.length > s.detailLimit, showMoreDetail: () => this.setState({ detailLimit: s.detailLimit + 50 }),
+      wk: s.rtab === 'weekly' ? this.weekly(rep.rows, by) : { cols: [], rows: [], totals: [] },
+      pk: this.reportPickers(by),
+      f: { proj: f.proj, tag: f.tag, bill: f.bill, group: by, onProj: setF('proj'), onTag: setF('tag'), onBill: setF('bill'), onGroup: (ev) => this.setState({ groupBy: ev.target.value }), any: f.proj !== 'all' || f.tag !== 'all' || f.bill !== 'all', clear: () => this.setState({ filters: { proj: 'all', tag: 'all', bill: 'all' } }) },
+      ex: s.exportOpen ? this.exportVals(rep) : {}
+    };
+  }
+  exportVals(rep) {
+    const s = this.state, o = s.exOpts; const names = { pdf: 'PDF', xls: 'Excel', csv: 'CSV', json: 'JSON' };
+    const seg = (v) => ({ pick: () => this.setState({ fmt: v }), bg: s.fmt === v ? 'var(--accent)' : 'transparent', fg: s.fmt === v ? 'var(--accentInk)' : 'var(--muted)' });
+    const tog = (k) => () => this.setState({ exOpts: Object.assign({}, this.state.exOpts, { [k]: !this.state.exOpts[k] }) });
+    const fileName = 'tallyhour-' + this.iso(this.date(s.rs)) + '_' + this.iso(this.date(s.re)) + '.' + s.fmt;
+    const data = this.exportData(rep);
+    const isFile = s.fmt !== 'pdf'; const file = isFile ? this.exportFile(data) : null;
+    const lines = file ? file.text.split('\n') : [];
+    const titles = { salary: 'Monthly time report', summary: 'Summary report', detailed: 'Detailed report', weekly: 'Weekly report' };
+    const wkp = s.rtype === 'weekly' ? this.weekly(rep.rows, 'project') : null;
+    return {
+      fm: { pdf: seg('pdf'), xls: seg('xls'), csv: seg('csv'), json: seg('json') }, rtype: s.rtype, rt: ['salary', 'summary', 'detailed', 'weekly'].reduce((o, v) => Object.assign(o, { [v]: { pick: () => this.setState({ rtype: v }), bg: s.rtype === v ? 'var(--accent)' : 'transparent', fg: s.rtype === v ? 'var(--accentInk)' : 'var(--muted)' } }), {}),
+      changePeriod: () => this.setState({ exportOpen: false, rangeOpen: true, ds: s.rs, de: s.re, picking: false, calM: this.monthIdx(s.rs) }),
+      o, t: { salary: tog('salary'), projects: tog('projects'), entries: tog('entries'), signature: tog('signature') },
+      fileName, fmtName: names[s.fmt], isFile, isPdf: !isFile, url: file ? this.blobUrl('export', file.text, file.mime) : '',
+      preview: lines.slice(0, 60).join('\n') + (lines.length > 60 ? '\n…' : ''),
+      saved: () => this.toast('Saved ' + fileName), pdfNote: () => this.toast('In the app, Rust draws this page into ' + fileName),
+      title: titles[s.rtype], name: s.settings.name, manager: s.settings.manager,
+      showProjects: o.projects || s.rtype === 'summary' || s.rtype === 'salary', showWeekly: s.rtype === 'weekly', showEntries: o.entries || s.rtype === 'detailed',
+      projRows: data.projRows.map((g) => ({ name: g.name, hours: this.hm(g.m), pct: (rep.worked ? g.m / rep.worked * 100 : 0).toFixed(1) + '%' })),
+      weekRows: wkp ? wkp.cols.map((c, i) => ({ label: c.label, v: wkp.totals[i].v })) : [],
+      entryRows: data.asc.slice(0, 14).map(({ e, m }) => ({ date: this.short(this.key(new Date(e.start))), desc: e.desc || '—', proj: this.proj(e.projId).name, dur: this.hm(m) })),
+      entryMore: data.asc.length > 14 ? '… and ' + (data.asc.length - 14) + ' more entries' : '',
+      roundNote: s.settings.round === 'off' ? 'exact times' : 'rounded to ' + s.settings.round + ' min'
+    };
+  }
+  projectVals() {
+    const s = this.state; const now = new Date(); const m0 = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const sum = (list) => list.reduce((a, e) => a + this.mins(e), 0);
+    const tab = (v) => ({ pick: () => this.setState({ ptab: v }), bg: s.ptab === v ? 'var(--accent)' : 'transparent', fg: s.ptab === v ? 'var(--accentInk)' : 'var(--muted)' });
+    const addTagHere = () => { if (this.addTag(s.newTag)) this.toast('Tag added'); };
+    return {
+      ptab: { projects: tab('projects'), tags: tab('tags') },
+      pv: {
+        isProjects: s.ptab === 'projects', isTags: s.ptab === 'tags',
+        showArchived: s.showArchived, toggleArchived: () => this.setState({ showArchived: !s.showArchived }), newProject: () => this.openProject(null),
+        projects: s.projects.filter((p) => s.showArchived || !p.archived).map((p) => {
+          const all = s.entries.filter((e) => e.projId === p.id); const total = sum(all);
+          return { name: p.name, color: p.color, nameFg: p.archived ? 'var(--muted)' : 'var(--text)', status: p.archived ? 'archived' : '', month: this.hm(sum(all.filter((e) => e.start >= m0))), hasEst: !!p.estimate, noEst: !p.estimate, estW: (p.estimate ? Math.min(100, total / 60 / p.estimate * 100) : 0) + '%', estText: Math.round(total / 60) + ' of ' + p.estimate + ' h, all time', billable: p.billable ? 'Yes' : 'No', archLabel: p.archived ? 'Restore' : 'Archive', edit: () => this.openProject(p), arch: () => this.toggleArchive(p), del: () => this.deleteProject(p) };
+        }),
+        tags: s.tags.map((t) => ({ name: t, count: s.entries.filter((e) => e.tags.includes(t)).length, del: () => this.deleteTag(t) })),
+        newTag: s.newTag, onNewTag: (ev) => this.setState({ newTag: ev.target.value }), addTag: addTagHere, newTagKey: (ev) => { if (ev.key === 'Enter') addTagHere(); }
+      }
+    };
+  }
+  settingsVals() {
+    const s = this.state, st = s.settings; const rep = this.report(false);
+    const sseg = (k, v) => ({ pick: () => this.setSetting({ [k]: v }), bg: st[k] === v ? 'var(--accent)' : 'transparent', fg: st[k] === v ? 'var(--accentInk)' : 'var(--muted)' });
+    const tog = (k) => () => this.setSetting({ [k]: !st[k] });
+    const monthly = st.payMode === 'monthly'; const amount = monthly ? st.salary[st.cur] : st.rate[st.cur];
+    const backup = JSON.stringify({ app: 'Tallyhour', projects: s.projects, tags: s.tags, entries: s.entries, settings: st }, null, 2);
+    return {
+      sv: {
+        pm: { monthly: sseg('payMode', 'monthly'), hourly: sseg('payMode', 'hourly') }, cu: { USD: sseg('cur', 'USD'), EUR: sseg('cur', 'EUR'), IRT: sseg('cur', 'IRT') },
+        om: { m1: sseg('mult', 1), m125: sseg('mult', 1.25), m15: sseg('mult', 1.5), m2: sseg('mult', 2), m0: sseg('mult', 0) }, rd: { off: sseg('round', 'off'), r5: sseg('round', '5'), r15: sseg('round', '15'), r30: sseg('round', '30') },
+        isMonthly: monthly, amountLabel: (monthly ? 'Monthly salary' : 'Hourly rate') + ' (' + st.cur + ')', amount: String(amount),
+        onAmount: (ev) => { const v = parseFloat(ev.target.value) || 0; const k = monthly ? 'salary' : 'rate'; this.setSetting({ [k]: Object.assign({}, st[k], { [st.cur]: v }) }); },
+        reqHours: String(st.reqHours), onReq: (ev) => this.setSetting({ reqHours: Math.max(1, parseFloat(ev.target.value) || 1) }),
+        deduct: st.deduct, toggleDeduct: tog('deduct'), idle: st.idle, toggleIdle: tog('idle'), remind: st.remind, toggleRemind: tog('remind'), longWarn: st.longWarn, toggleLong: tog('longWarn'), topbar: st.topbar, toggleTopbar: tog('topbar'),
+        name: st.name, onName: (ev) => this.setSetting({ name: ev.target.value }), manager: st.manager, onManager: (ev) => this.setSetting({ manager: ev.target.value }),
+        period: this.span(s.rs, s.re), multShort: this.multShort(), p: Object.assign({}, rep.pay, { worked: this.hm(rep.worked), req: this.hm(rep.req) }),
+        previewIdle: () => this.setState({ idleOpen: true }),
+        importFile: (ev) => { const file = ev.target.files && ev.target.files[0]; if (!file) return; const r = new FileReader(); r.onload = () => this.importClockify(String(r.result)); r.readAsText(file); ev.target.value = ''; },
+        backupUrl: this.blobUrl('backup', backup, 'application/json'), backupName: 'tallyhour-backup-' + this.iso(new Date()) + '.json',
+        reset: () => { this.setState(Object.assign({ edit: null }, this.seed())); this.toast('Demo data reset'); }
+      }
+    };
+  }
+  dialogVals() {
+    const s = this.state, d = s.edit, pdft = s.projDraft;
+    const ed = d ? {
+      open: true, title: d.id ? 'Edit time entry' : 'Add time', desc: d.desc, projId: d.projId, date: d.date, from: d.from, to: d.to, billable: d.billable, canDelete: !!d.id,
+      dur: (() => { const a = this.at(d.date, d.from), b = this.at(d.date, d.to); if (isNaN(a) || isNaN(b)) return '–'; return this.hm((b <= a ? b + 86400000 - a : b - a) / 60000); })(),
+      tags: s.tags.map((t) => { const on = d.tags.includes(t); return { name: t, bg: on ? 'var(--accent)' : 'var(--panel)', fg: on ? 'var(--accentInk)' : 'var(--text)', pick: () => this.setEdit({ tags: on ? d.tags.filter((x) => x !== t) : d.tags.concat([t]) }) }; }),
+      pk: this.picker('edproj', { aria: 'Project', value: d.projId, search: s.projects.length > 6, pick: (v) => this.setEdit({ projId: v, billable: this.proj(v).billable }),
+        items: [{ v: '', label: 'No project', muted: true }].concat(s.projects.filter((p) => !p.archived || p.id === d.projId).map((p, i) => ({ v: p.id, label: p.name, color: p.color, sep: i === 0 }))) }),
+      onDesc: (ev) => this.setEdit({ desc: ev.target.value }), onProj: (ev) => this.setEdit({ projId: ev.target.value, billable: this.proj(ev.target.value).billable }), onDate: (ev) => this.setEdit({ date: ev.target.value }), dp: this.datePicker('eddate', d.date, (v) => this.setEdit({ date: v }), 'Date'), fixFrom: (ev) => this.setEdit({ from: this.normTime(ev.target.value) }), fixTo: (ev) => this.setEdit({ to: this.normTime(ev.target.value) }), onFrom: (ev) => this.setEdit({ from: ev.target.value }), onTo: (ev) => this.setEdit({ to: ev.target.value }),
+      toggleBill: () => this.setEdit({ billable: !d.billable }), save: () => this.saveEdit(), del: () => this.deleteEntry(d.id), close: () => this.setState({ edit: null })
+    } : { open: false };
+    const setP = (patch) => this.setState({ projDraft: Object.assign({}, this.state.projDraft, patch) });
+    const pd = pdft ? {
+      open: true, title: pdft.id ? 'Edit project' : 'New project', name: pdft.name, estimate: String(pdft.estimate), billable: pdft.billable,
+      colors: this.palette().map((c) => ({ c, label: 'Color ' + c, ring: c === pdft.color ? '0 0 0 3px var(--panel), 0 0 0 5px ' + c : 'none', pick: () => setP({ color: c }) })),
+      onName: (ev) => setP({ name: ev.target.value }), onEst: (ev) => setP({ estimate: ev.target.value }), toggleBill: () => setP({ billable: !pdft.billable }),
+      save: () => this.saveProject(), close: () => this.setState({ projDraft: null })
+    } : { open: false };
+    const idle = {
+      open: s.idleOpen, since: this.hhmm(Date.now() - 12 * 60000), proj: s.running ? this.proj(s.cur.projId).name : 'your last project',
+      keep: () => this.setState({ idleOpen: false }),
+      discard: () => { this.setState({ idleOpen: false, running: s.running ? { start: Math.min(Date.now(), s.running.start + 12 * 60000) } : null }); this.toast('Removed 12 min of idle time'); },
+      stop: () => { this.setState({ idleOpen: false }); if (s.running) this.stopTimer(Date.now() - 12 * 60000); }
+    };
+    return { ed, pd, idle };
+  }
+
+  renderVals() {
+    const s = this.state, st = s.settings;
+    const is = {}, nav = {};
+    ['tracker', 'calendar', 'reports', 'projects', 'settings'].forEach((k) => { is[k] = s.screen === k; nav[k] = { go: () => this.setState({ screen: k, projOpen: false, tagOpen: false, rangeOpen: false, dd: '' }), bg: s.screen === k ? 'var(--soft)' : 'transparent', fg: s.screen === k ? 'var(--text)' : 'var(--muted)' }; });
+    const clock = this.hms(s.running ? s.now - s.running.start : 0);
+    const rt = (v) => ({ pick: () => this.setState({ rtab: v }), bg: s.rtab === v ? 'var(--accent)' : 'transparent', fg: s.rtab === v ? 'var(--accentInk)' : 'var(--muted)' });
+    return Object.assign(
+      {
+        themeClass: s.dark ? '' : 'light', themeLabel: s.dark ? 'Light theme' : 'Dark theme', toggleTheme: () => this.setState({ dark: !s.dark }),
+        is, nav, clock, running: !!s.running, manual: s.manual, notManual: !s.manual,
+        rt: { summary: rt('summary'), detailed: rt('detailed'), weekly: rt('weekly') }, r: { summary: s.rtab === 'summary', detailed: s.rtab === 'detailed', weekly: s.rtab === 'weekly' },
+        projOpts: s.projects.map((p) => ({ id: p.id, name: p.name })), projOptsActive: s.projects.filter((p) => !p.archived).map((p) => ({ id: p.id, name: p.name })), tagOpts: s.tags,
+        multShort: this.multShort(), exportOpen: s.exportOpen, openExport: () => this.setState({ exportOpen: true, rangeOpen: false }), closeExport: () => this.setState({ exportOpen: false }),
+        toast: s.toast, hasToast: !!s.toast
+      },
+      this.rangeVals(), this.dialogVals(),
+      is.tracker ? { t: this.trackerVals(clock) } : {},
+      is.calendar ? { cal: this.calendarVals() } : {},
+      is.reports ? this.reportVals() : {},
+      is.projects ? this.projectVals() : {},
+      is.settings ? this.settingsVals() : {}
+    );
+  }
+}
+</script>
+</body>
+</html>
