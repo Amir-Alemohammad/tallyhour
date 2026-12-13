@@ -1,13 +1,13 @@
 use rust_decimal::Decimal;
 use tallyhour_core::duration::DurationFormat;
 use tallyhour_core::money::MoneyFormat;
+use tallyhour_core::number_text::NumberText;
 use tallyhour_core::types::report::Group;
 use tallyhour_core::types::Currency;
 
 use super::{DisplayText, GroupColors};
 use crate::constants::SUBTITLE_SEPARATOR;
 use crate::types::GroupView;
-use tallyhour_core::number_text::NumberText;
 
 /// Formats grouped report lines for the summary table.
 pub struct GroupMapper;

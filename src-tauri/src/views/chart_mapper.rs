@@ -1,10 +1,10 @@
 use rust_decimal::Decimal;
 use tallyhour_core::duration::DurationFormat;
+use tallyhour_core::number_text::NumberText;
 use tallyhour_core::types::report::{ChartBucket, ChartSeries};
 
 use crate::constants::{CHART_MAX_TICKS, CHART_TICK_GAPS, CHART_TITLE_DAILY, CHART_TITLE_MONTHLY};
 use crate::types::{ChartBarView, ChartView, StatusTone};
-use tallyhour_core::number_text::NumberText;
 
 /// Formats the chart series as bars, a target line and axis ticks.
 pub struct ChartMapper;

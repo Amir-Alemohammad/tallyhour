@@ -1,12 +1,12 @@
 use rust_decimal::Decimal;
 use tallyhour_core::duration::DurationFormat;
 use tallyhour_core::money::MoneyFormat;
+use tallyhour_core::number_text::NumberText;
 use tallyhour_core::pay_labels::PayLabels;
 use tallyhour_core::types::report::Report;
 use tallyhour_core::types::Settings;
 
 use crate::types::SalaryPreview;
-use tallyhour_core::number_text::NumberText;
 
 /// Turns a settled report into the preview lines; money comes from the report as it is.
 pub struct SalaryPreviewMapper;

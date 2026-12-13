@@ -66,3 +66,9 @@ fn rounding_exposes_its_step_in_minutes() {
         (None, Some(5), Some(30))
     );
 }
+
+#[test]
+fn plain_money_never_prints_negative_zero() {
+    assert_eq!(MoneyFormat::plain(dec!(-0.001), Currency::Usd), "0.00");
+    assert_eq!(MoneyFormat::plain(dec!(-0.4), Currency::Irt), "0");
+}
