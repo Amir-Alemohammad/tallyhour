@@ -472,6 +472,15 @@ describe("MockBackend", () => {
       expect((b.handle("get_running", {}) as EntryView).start_utc_ms).toBe(NOW);
     });
 
+    it("pending_idle drops a waiting prompt whose entry no longer runs", () => {
+      const b = backend();
+      b.idleSample();
+      b.handle("stop_timer", {});
+      expect(b.handle("pending_idle", {})).toBeNull();
+      b.handle("start_timer", { fields });
+      expect(b.handle("pending_idle", {})).toBeNull(); // not revived for the new entry
+    });
+
     it("drops a waiting prompt about an entry that no longer runs before sampling again", () => {
       const b = backend();
       b.idleSample();

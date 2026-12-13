@@ -34,7 +34,7 @@ export class MockIdle {
    */
   sample(): IdlePromptView | null {
     const running = this.timer.running();
-    if (this.waiting !== null && !this.isAbout(this.waiting.period, running)) this.waiting = null;
+    this.expireUnless(running);
     if (running === null || this.waiting !== null) return null;
     const back = this.now();
     const prompt = { ...IdleSample.preview(back, running), prompt_id: this.nextId++ };
@@ -50,8 +50,15 @@ export class MockIdle {
     return prompt;
   }
 
+  /** The waiting prompt; one about an entry that no longer runs is dropped first. */
   pending(): IdlePromptView | null {
+    this.expireUnless(this.timer.running());
     return this.waiting?.prompt ?? null;
+  }
+
+  /** Drops a waiting prompt not about `running`, like `IdleInbox::expire_unless`. */
+  private expireUnless(running: EntryView | null): void {
+    if (this.waiting !== null && !this.isAbout(this.waiting.period, running)) this.waiting = null;
   }
 
   /**
