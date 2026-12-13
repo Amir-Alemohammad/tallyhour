@@ -9,6 +9,18 @@ use tallyhour_lib::services::ProjectService;
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
 
+fn add_running(db: &Database, project: i64, start_ms: i64) {
+    let draft = EntryDraft {
+        description: "running".to_string(),
+        project_id: Some(ProjectId(project)),
+        billable: true,
+        tag_ids: Vec::new(),
+        start_utc_ms: start_ms,
+        end_utc_ms: None,
+    };
+    EntryRepo::new(db).start_timer(&draft, start_ms).unwrap();
+}
+
 fn add_entry(db: &Database, project: i64, start_ms: i64, minutes: i64) {
     EntryRepo::new(db)
         .create(&EntryDraft {
@@ -121,4 +133,63 @@ fn page_offers_the_palette_and_the_next_color() {
         .unwrap();
     assert_eq!(page.palette.len(), 8);
     assert_eq!(page.next_color, "#4C8DFF");
+}
+
+#[test]
+fn estimate_text_is_trimmed_capped_and_never_negative() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let svc = ProjectService::new(&db, &zone);
+    let refused = |text: &str| matches!(svc.add(&input("Z", "#2BB3A3", text)), Err(AppError::InvalidInput(m)) if m == "Enter the estimate as whole hours, 0 for none");
+    assert!(refused("-1"));
+    assert!(refused("100001"));
+    assert!(refused(""));
+    svc.add(&input("Padded", "#2BB3A3", " 12 ")).unwrap();
+    svc.add(&input("Max", "#2BB3A3", "100000")).unwrap();
+    let rows = svc.page(true, d(2026, 11, 15)).unwrap().rows;
+    let hours = |name: &str| rows.iter().find(|r| r.name == name).unwrap().estimate_hours;
+    assert_eq!(hours("Padded"), Some(12));
+    assert_eq!(hours("Max"), Some(100_000));
+}
+
+#[test]
+fn project_without_estimate_has_no_progress_fields() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let svc = ProjectService::new(&db, &zone);
+    let id = svc.add(&input("Free", "#2BB3A3", "0")).unwrap().id;
+    add_entry(&db, id, utc(2026, 11, 2, 8, 0), 90);
+    let row = &svc.page(false, d(2026, 11, 15)).unwrap().rows[0];
+    assert_eq!(
+        (row.estimate_percent, row.estimate_label.clone()),
+        (None, None)
+    );
+    assert_eq!(row.month_minutes, 90);
+}
+
+#[test]
+fn progress_is_capped_at_100_percent_when_over_the_estimate() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let svc = ProjectService::new(&db, &zone);
+    let id = svc.add(&input("Over", "#2BB3A3", "1")).unwrap().id;
+    add_entry(&db, id, utc(2026, 11, 2, 8, 0), 150);
+    let row = &svc.page(false, d(2026, 11, 15)).unwrap().rows[0];
+    assert_eq!(row.estimate_percent, Some(100));
+    assert_eq!(row.estimate_label.as_deref(), Some("3 of 1 h, all time"));
+}
+
+#[test]
+fn month_hours_skip_running_entries_and_keep_projects_apart() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let svc = ProjectService::new(&db, &zone);
+    let a = svc.add(&input("A", "#2BB3A3", "0")).unwrap().id;
+    let b = svc.add(&input("B", "#2BB3A3", "0")).unwrap().id;
+    add_entry(&db, a, utc(2026, 11, 2, 8, 0), 30);
+    add_entry(&db, b, utc(2026, 11, 3, 8, 0), 45);
+    add_running(&db, a, utc(2026, 11, 4, 8, 0));
+    let rows = svc.page(false, d(2026, 11, 15)).unwrap().rows;
+    assert_eq!((rows[0].name.as_str(), rows[0].month_minutes), ("A", 30));
+    assert_eq!((rows[1].name.as_str(), rows[1].month_minutes), ("B", 45));
 }

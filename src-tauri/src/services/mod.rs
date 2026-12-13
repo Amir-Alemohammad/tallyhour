@@ -1,6 +1,7 @@
 //! Application services: the use cases the commands call.
 
 mod catalog_service;
+mod checked_project_input;
 mod entries_in_period;
 mod entry_service;
 mod input_rules;

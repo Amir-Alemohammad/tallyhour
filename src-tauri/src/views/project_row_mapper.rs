@@ -27,6 +27,9 @@ impl ProjectRowMapper {
 
     /// Whole percent of the estimate used, floored and capped at 100.
     fn percent(total_minutes: i64, estimate_minutes: i64) -> u32 {
+        if estimate_minutes <= 0 {
+            return 0;
+        }
         (total_minutes * FULL_PERCENT / estimate_minutes).clamp(0, FULL_PERCENT) as u32
     }
 

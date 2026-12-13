@@ -8,6 +8,14 @@ use crate::errors::AppError;
 pub struct ProjectPalette;
 
 impl ProjectPalette {
+    /// Every swatch, in the order they are handed out.
+    pub fn all() -> Vec<String> {
+        PROJECT_PALETTE
+            .iter()
+            .map(|color| color.to_string())
+            .collect()
+    }
+
     /// The palette color after those already handed out; archived projects count.
     pub fn next(db: &Database) -> Result<&'static str, AppError> {
         let count = ProjectRepo::new(db).list(true)?.len();
