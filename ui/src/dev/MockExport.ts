@@ -94,10 +94,9 @@ export class MockExport {
   }
 
   private groups(view: ReportView, request: ExportRequest): PreviewTable {
-    const noun = ReportsCopy.groupNoun(request.group_by);
     const column = ReportsCopy.groupColumn(request.group_by);
     return this.table(
-      MockExportCopy.groupsTitle(noun),
+      null,
       [column, MOCK_EXPORT.columns.hours, MOCK_EXPORT.columns.share],
       view.groups.map((group) => [group.name, group.hours, group.share]),
     );

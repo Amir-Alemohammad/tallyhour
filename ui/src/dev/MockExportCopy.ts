@@ -3,10 +3,6 @@
  * (ruling F12) of the export crate's copy, only for `MockExport`.
  */
 export class MockExportCopy {
-  static groupsTitle(noun: string): string {
-    return `Hours by ${noun}`;
-  }
-
   static more(count: number): string {
     return `… and ${count} more entries`;
   }
