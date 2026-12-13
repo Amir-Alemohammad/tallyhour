@@ -7,6 +7,7 @@ use tallyhour_lib::services::TimerService;
 use tallyhour_lib::types::EntryFields;
 use tallyhour_store::repos::entries::EntryRepo;
 use tallyhour_store::repos::projects::ProjectRepo;
+use tallyhour_store::repos::tags::TagRepo;
 
 #[test]
 fn start_while_running_stops_previous_and_continue_copies_fields() {
@@ -106,9 +107,7 @@ fn start_last_continues_the_latest_entry_or_starts_blank() {
     let project = ProjectRepo::new(&db)
         .create("Platform API", "#4C8DFF", true, None)
         .unwrap();
-    let tag = tallyhour_store::repos::tags::TagRepo::new(&db)
-        .create("backend")
-        .unwrap();
+    let tag = TagRepo::new(&db).create("backend").unwrap();
     service
         .start(
             &EntryFields {
@@ -134,4 +133,6 @@ fn start_last_continues_the_latest_entry_or_starts_blank() {
     assert_eq!(next.start_utc_ms, utc(2026, 12, 9, 12, 0));
     let again = service.start_last(utc(2026, 12, 9, 12, 5)).unwrap();
     assert_eq!(again.id, next.id);
+    let all = EntryRepo::new(&db).list_between(0, i64::MAX).unwrap();
+    assert_eq!(all.len(), 3);
 }

@@ -210,3 +210,21 @@ fn latest_finished_ignores_the_running_entry() {
     repo.start_timer(&draft("running"), 9_000).unwrap();
     assert_eq!(repo.latest_finished().unwrap().unwrap().id, newer.id);
 }
+
+#[test]
+fn latest_finished_prefers_the_greatest_start_over_the_greatest_id() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    let latest = repo.create(&finished("latest", 5_000, 6_000)).unwrap();
+    repo.create(&finished("back-filled", 1_000, 2_000)).unwrap();
+    assert_eq!(repo.latest_finished().unwrap().unwrap().id, latest.id);
+}
+
+#[test]
+fn latest_finished_breaks_equal_starts_by_the_greater_id() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    repo.create(&finished("first", 5_000, 6_000)).unwrap();
+    let second = repo.create(&finished("second", 5_000, 7_000)).unwrap();
+    assert_eq!(repo.latest_finished().unwrap().unwrap().id, second.id);
+}
