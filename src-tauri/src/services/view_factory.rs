@@ -24,6 +24,26 @@ impl<'a> ViewFactory<'a> {
         self.mapper().map(entry)
     }
 
+    /// Loads the catalog and maps one entry.
+    pub fn view_of(
+        db: &Database,
+        zone: &'a dyn LocalZone,
+        entry: &TimeEntry,
+    ) -> Result<EntryView, AppError> {
+        Ok(Self::load(db, zone)?.view(entry))
+    }
+
+    /// As `view_of`, passing `None` through without loading the catalog.
+    pub fn view_of_option(
+        db: &Database,
+        zone: &'a dyn LocalZone,
+        entry: Option<&TimeEntry>,
+    ) -> Result<Option<EntryView>, AppError> {
+        entry
+            .map(|entry| Self::view_of(db, zone, entry))
+            .transpose()
+    }
+
     pub fn mapper(&self) -> EntryViewMapper<'_> {
         EntryViewMapper::new(&self.lookup, self.zone)
     }

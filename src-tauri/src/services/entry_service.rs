@@ -50,14 +50,14 @@ impl<'a> EntryService<'a> {
             }
         };
         let updated = repo.update(existing.id, &fields.draft(start, end))?;
-        self.view_of(&updated)
+        ViewFactory::view_of(self.db, self.zone, &updated)
     }
 
     /// Returns the deleted entry so the UI can offer Undo.
     pub fn delete(&self, id: i64) -> Result<EntryView, AppError> {
         let repo = EntryRepo::new(self.db);
         let entry = repo.get(EntryId(id))?;
-        let view = self.view_of(&entry)?;
+        let view = ViewFactory::view_of(self.db, self.zone, &entry)?;
         repo.delete(entry.id)?;
         Ok(view)
     }
@@ -71,7 +71,7 @@ impl<'a> EntryService<'a> {
     ) -> Result<EntryView, AppError> {
         let created =
             EntryRepo::new(self.db).create(&fields.draft(start_utc_ms, Some(end_utc_ms)))?;
-        self.view_of(&created)
+        ViewFactory::view_of(self.db, self.zone, &created)
     }
 
     pub fn recent(&self, today: NaiveDate, day_count: u32) -> Result<RecentEntries, AppError> {
@@ -118,9 +118,5 @@ impl<'a> EntryService<'a> {
     fn first_day(today: NaiveDate, day_count: u32) -> NaiveDate {
         let back = Days::new(u64::from(day_count - 1));
         today.checked_sub_days(back).unwrap_or(NaiveDate::MIN)
-    }
-
-    fn view_of(&self, entry: &TimeEntry) -> Result<EntryView, AppError> {
-        Ok(ViewFactory::load(self.db, self.zone)?.view(entry))
     }
 }

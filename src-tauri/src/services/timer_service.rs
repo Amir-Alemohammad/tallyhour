@@ -1,4 +1,3 @@
-use tallyhour_core::types::entry::TimeEntry;
 use tallyhour_core::types::ids::EntryId;
 use tallyhour_core::zone::LocalZone;
 use tallyhour_store::database::Database;
@@ -21,18 +20,18 @@ impl<'a> TimerService<'a> {
 
     pub fn running(&self) -> Result<Option<EntryView>, AppError> {
         let running = EntryRepo::new(self.db).running()?;
-        self.view_of(running.as_ref())
+        ViewFactory::view_of_option(self.db, self.zone, running.as_ref())
     }
 
     /// Stops any running entry first.
     pub fn start(&self, fields: &EntryFields, now_ms: i64) -> Result<EntryView, AppError> {
         let started = EntryRepo::new(self.db).start_timer(&fields.draft(now_ms, None), now_ms)?;
-        Ok(ViewFactory::load(self.db, self.zone)?.view(&started))
+        ViewFactory::view_of(self.db, self.zone, &started)
     }
 
     pub fn stop(&self, now_ms: i64) -> Result<Option<EntryView>, AppError> {
         let stopped = EntryRepo::new(self.db).stop_timer(now_ms)?;
-        self.view_of(stopped.as_ref())
+        ViewFactory::view_of_option(self.db, self.zone, stopped.as_ref())
     }
 
     pub fn discard(&self) -> Result<bool, AppError> {
@@ -46,19 +45,12 @@ impl<'a> TimerService<'a> {
             return Ok(None);
         };
         let updated = repo.update(running.id, &fields.draft(running.start_utc_ms, None))?;
-        self.view_of(Some(&updated))
+        ViewFactory::view_of(self.db, self.zone, &updated).map(Some)
     }
 
     /// Starts a timer with the fields of an earlier entry.
     pub fn continue_entry(&self, id: i64, now_ms: i64) -> Result<EntryView, AppError> {
         let entry = EntryRepo::new(self.db).get(EntryId(id))?;
         self.start(&EntryFields::of_entry(&entry), now_ms)
-    }
-
-    fn view_of(&self, entry: Option<&TimeEntry>) -> Result<Option<EntryView>, AppError> {
-        let Some(entry) = entry else {
-            return Ok(None);
-        };
-        Ok(Some(ViewFactory::load(self.db, self.zone)?.view(entry)))
     }
 }

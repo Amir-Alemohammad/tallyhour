@@ -165,3 +165,27 @@ fn recent_clamps_day_count_and_ignores_an_old_running_timer() {
     let capped = svc.recent(d(2026, 12, 11), u32::MAX).unwrap();
     assert_eq!((capped.day_count, capped.has_more), (3660, false));
 }
+
+#[test]
+fn week_total_splits_weeks_at_local_midnight_in_utc_plus_3_30() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(210);
+    let svc = EntryService::new(&db, &zone);
+    svc.create(&fields("Sun late"), &span("2026-12-13", "23:30", "23:45"))
+        .unwrap(); // 20:00 UTC Sunday: this week
+    svc.create(&fields("Mon early"), &span("2026-12-14", "00:30", "01:00"))
+        .unwrap(); // 21:00 UTC Sunday, but local Monday: next week
+    assert_eq!(svc.week_total(d(2026, 12, 13)).unwrap().minutes, 15);
+    assert_eq!(svc.week_total(d(2026, 12, 14)).unwrap().minutes, 30);
+}
+
+#[test]
+fn week_total_rounds_each_entry_half_up() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let svc = EntryService::new(&db, &zone);
+    for start in [utc(2026, 12, 8, 9, 0), utc(2026, 12, 8, 10, 0)] {
+        svc.restore(&fields("Half"), start, start + 30_000).unwrap();
+    }
+    assert_eq!(svc.week_total(d(2026, 12, 11)).unwrap().minutes, 2);
+}
