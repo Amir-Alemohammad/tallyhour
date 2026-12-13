@@ -52,7 +52,7 @@ impl<'a> ClockifyRows<'a> {
         let end = end_date.and_time(end_time);
         let start_utc_ms = self.utc_ms(start)?;
         let end_utc_ms = self.utc_ms(end)?;
-        self.one_end_repeated(start, end)?;
+        self.no_end_repeated(start, end)?;
         if end_utc_ms <= start_utc_ms {
             return Err(SkipReason::EndNotAfterStart);
         }
@@ -82,13 +82,14 @@ impl<'a> ClockifyRows<'a> {
         self.zone.utc_ms(local).ok_or(SkipReason::SkippedLocalTime)
     }
 
-    /// Both ends in a repeated hour keep the earliest instants, so the length
-    /// holds; only one end there could add or lose an hour.
-    fn one_end_repeated(&self, start: NaiveDateTime, end: NaiveDateTime) -> Result<(), SkipReason> {
-        if self.zone.is_ambiguous(start) == self.zone.is_ambiguous(end) {
-            Ok(())
-        } else {
+    /// An end in a repeated hour names two instants. Even with both ends there,
+    /// they may fall in different passes, so the length could be an hour off
+    /// unnoticed; the row is skipped and reported instead (ruling R20).
+    fn no_end_repeated(&self, start: NaiveDateTime, end: NaiveDateTime) -> Result<(), SkipReason> {
+        if self.zone.is_ambiguous(start) || self.zone.is_ambiguous(end) {
             Err(SkipReason::AmbiguousLocalTime)
+        } else {
+            Ok(())
         }
     }
 

@@ -117,29 +117,25 @@ fn a_time_skipped_by_dst_is_reported() {
 #[test]
 fn a_row_with_one_end_in_a_repeated_hour_is_skipped() {
     let read = ClockifyFixture::rows(ClockifyFixture::DST_FOLD, MonthFirst, &TestZone::fold());
-    let reasons: Vec<_> = read.skipped.iter().map(|s| (s.line, s.reason)).collect();
-    assert_eq!(
-        reasons,
-        vec![
-            (2, SkipReason::AmbiguousLocalTime),
-            (3, SkipReason::AmbiguousLocalTime),
-            (5, SkipReason::AmbiguousLocalTime)
-        ]
-    );
+    for line in [2, 3, 5] {
+        assert!(
+            read.skipped.contains(&SkippedRow {
+                line,
+                reason: SkipReason::AmbiguousLocalTime
+            }),
+            "line {line} is not skipped as ambiguous"
+        );
+    }
 }
 
 #[test]
-fn a_row_with_both_ends_in_a_repeated_hour_keeps_its_duration() {
+fn a_row_with_both_ends_in_a_repeated_hour_is_skipped() {
     let read = ClockifyFixture::rows(ClockifyFixture::DST_FOLD, MonthFirst, &TestZone::fold());
-    assert_eq!(read.rows.len(), 1);
-    assert_eq!(
-        (
-            read.rows[0].line,
-            read.rows[0].start_utc_ms,
-            read.rows[0].end_utc_ms
-        ),
-        (4, utc(2026, 10, 25, 0, 10), utc(2026, 10, 25, 0, 50))
-    );
+    assert!(read.skipped.contains(&SkippedRow {
+        line: 4,
+        reason: SkipReason::AmbiguousLocalTime
+    }));
+    assert!(read.rows.is_empty());
 }
 
 #[test]

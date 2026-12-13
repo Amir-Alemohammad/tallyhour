@@ -80,8 +80,8 @@ pub enum SkipReason {
     NoEnd,
     EndNotAfterStart,
     SkippedLocalTime,
-    /// Exactly one of the start and end falls in a repeated (fall-back) hour,
-    /// so the row's length cannot be known.
+    /// The start or the end (or both) falls in a repeated (fall-back) hour,
+    /// so the row's instants and length cannot be known.
     AmbiguousLocalTime,
     BadBillable,
 }
