@@ -8,6 +8,7 @@ use crate::constants::MINUTES_PER_HOUR;
 use crate::types::{Period, YearMonth};
 
 /// Required working time: a default monthly hour count with per-month overrides.
+#[derive(Debug, Clone, PartialEq)]
 pub struct RequiredHours {
     default_hours: u32,
     overrides: BTreeMap<YearMonth, u32>,

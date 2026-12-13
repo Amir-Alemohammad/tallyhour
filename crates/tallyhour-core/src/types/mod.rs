@@ -1,6 +1,7 @@
 pub mod currency;
 pub mod duration;
 pub mod error;
+pub mod pay;
 pub mod period;
 pub mod settings;
 
