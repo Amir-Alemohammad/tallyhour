@@ -20,12 +20,17 @@
   {#each page.tables as table, index (index)}
     <div class="block">
       {#if table.title}<div class="caption">{table.title}</div>{/if}
-      <table class="pt">
+      <table class="pt" class:headless={!table.header}>
+        <colgroup>
+          {#each table.columns as column, columnIndex (columnIndex)}
+            <col style:width="{column.width}%" />
+          {/each}
+        </colgroup>
         {#if table.header}
           <thead>
             <tr>
-              {#each table.columns as column (column.header)}
-                <th scope="col" class:right={column.right} style:width="{column.width}%">
+              {#each table.columns as column, columnIndex (columnIndex)}
+                <th scope="col" class:right={column.right}>
                   {column.header}
                 </th>
               {/each}
@@ -115,6 +120,9 @@
   }
   .pt tr.strong td {
     font-weight: 700;
+  }
+  .pt.headless tr.strong:last-child td {
+    font-size: 11px;
   }
   .note {
     color: #6b747a;

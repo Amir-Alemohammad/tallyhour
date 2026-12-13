@@ -23,8 +23,12 @@ describe("PagePreview", () => {
         },
       ],
     };
-    const { getByRole, getByText } = render(PagePreview, { page });
-    expect(getByRole("columnheader", { name: "Date" }).style.width).toBe("18%");
+    const { container, getByRole, getAllByRole, getByText } = render(PagePreview, { page });
+    const widths = [...container.querySelectorAll("col")].map((col) => col.style.width);
+    expect(widths).toEqual(["18%", "14%"]);
+    expect(getByRole("columnheader", { name: "Duration" })).toHaveClass("right");
+    expect(getByRole("columnheader", { name: "Date" })).not.toHaveClass("right");
+    expect(getAllByRole("cell", { name: "8:00" })[0]).toHaveClass("right");
     expect(getByRole("cell", { name: "Total" }).closest("tr")).toHaveClass("strong");
     expect(getByText("… and 3 more entries")).toBeInTheDocument();
   });
@@ -40,5 +44,16 @@ describe("PagePreview", () => {
     rerender({ page: { ...page, filters: null, signature: [] } });
     expect(queryByText("Filters: Project: Alpha")).toBeNull();
     expect(queryByText("Manager approval")).toBeNull();
+  });
+
+  it("keeps column widths on a table without a header row", () => {
+    const { container, queryAllByRole } = render(PagePreview, { page: ExportFixture.page() });
+    const first = container.querySelector("table") as HTMLTableElement;
+    expect([...first.querySelectorAll("col")].map((col) => col.style.width)).toEqual([
+      "70%",
+      "30%",
+    ]);
+    expect(first.querySelector("thead")).toBeNull();
+    expect(queryAllByRole("columnheader").length).toBe(3);
   });
 });

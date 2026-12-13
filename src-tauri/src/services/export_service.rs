@@ -83,14 +83,12 @@ impl<'a> ExportService<'a> {
         if has_it {
             return path;
         }
-        let mut name = path.into_os_string();
-        if name.to_string_lossy().ends_with('.') {
-            name = name
-                .to_string_lossy()
-                .trim_end_matches('.')
-                .to_owned()
-                .into();
-        }
+        let bare = if path.extension().is_some_and(|ext| ext.is_empty()) {
+            path.with_extension("")
+        } else {
+            path
+        };
+        let mut name = bare.into_os_string();
         name.push(".");
         name.push(wanted);
         PathBuf::from(name)

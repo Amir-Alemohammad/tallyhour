@@ -1,4 +1,5 @@
 import { render, within } from "@testing-library/svelte";
+import { get } from "svelte/store";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_FILTER } from "../../../constants/reports";
 import { ExportStore } from "../../../stores/ExportStore";
@@ -17,6 +18,7 @@ describe("ExportDialog", () => {
   };
   let api: FakeExportApi;
   let store: ExportStore;
+  let toasts: ToastStore;
   const onchangeperiod = vi.fn();
 
   async function mount(groupBy: GroupBy = "project") {
@@ -32,7 +34,8 @@ describe("ExportDialog", () => {
   beforeEach(() => {
     onchangeperiod.mockClear();
     api = new FakeExportApi();
-    store = new ExportStore(api, () => scope, new ToastStore());
+    toasts = new ToastStore();
+    store = new ExportStore(api, () => scope, toasts);
   });
 
   it("shows the choices, the period and the page preview", async () => {
@@ -73,6 +76,9 @@ describe("ExportDialog", () => {
     const groups = await findByRole("checkbox", { name: "Hours by tag" });
     expect(groups).toBeChecked();
     expect(groups).toBeDisabled();
+    await user.click(groups);
+    expect(groups).toBeChecked();
+    expect(api.preview).toHaveBeenCalledTimes(1);
     await user.click(getByRole("checkbox", { name: "Every time entry" }));
     expect(api.preview).toHaveBeenLastCalledWith(
       expect.objectContaining({ options: expect.objectContaining({ entries: true }) }),
@@ -85,6 +91,10 @@ describe("ExportDialog", () => {
     expect(onchangeperiod).toHaveBeenCalled();
     await user.click(getByRole("button", { name: "Download PDF" }));
     expect(api.save).toHaveBeenCalled();
+    expect(get(toasts.current)?.text).toBe(
+      "Saved tallyhour-salary-statement-2026-11-01_2026-11-30.pdf",
+    );
+    expect(queryByRole("dialog", { name: "Export report" })).toBeNull();
     await store.show();
     await user.click(getAllByRole("button", { name: "Close" })[0]);
     expect(queryByRole("dialog", { name: "Export report" })).toBeNull();
