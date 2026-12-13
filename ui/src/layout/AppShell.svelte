@@ -14,12 +14,16 @@
     ticker,
     runningStartMs,
     tracker,
+    projects,
+    settings,
   }: {
     nav: NavStore;
     theme: ThemeStore;
     ticker: Ticker;
     runningStartMs: Readable<number | null>;
     tracker: Snippet;
+    projects: Snippet;
+    settings: Snippet;
   } = $props();
 
   const screen = $derived(nav.screen);
@@ -40,6 +44,10 @@
   <main>
     {#if $screen === "tracker"}
       {@render tracker()}
+    {:else if $screen === "projects"}
+      {@render projects()}
+    {:else if $screen === "settings"}
+      {@render settings()}
     {:else}
       <PlaceholderScreen title={label} />
     {/if}
