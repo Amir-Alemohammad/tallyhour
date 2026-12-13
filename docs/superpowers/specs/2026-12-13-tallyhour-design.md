@@ -387,3 +387,7 @@ As in the mockup's tray artboard: minimal.
 - For periods that cover months with different required hours, the monthly salary is spread by weekdays and divided by the period's total required hours, giving one effective hourly rate for the period.
 - One salary or rate amount; switching currency only relabels it, with no conversion.
 - The Clockify importer detects the date and time format and asks only when the file is ambiguous.
+- The start reminder also fires late, up to 120 minutes after the set time. So if the laptop wakes at 09:45, or the app starts at 11:29, you still get the 09:30 reminder. It fires at most once a day, on weekdays only, and not at all if a timer was already running.
+- If the app restarts inside that 120-minute window and no timer is running, the start reminder can fire a second time that day. The app does not remember across restarts that it already reminded you.
+- "Remove the idle time and keep going" moves the running entry's start later by the time you were away. It stays one entry; no second entry is made. It never moves the start past the time you came back.
+- Two idle edge cases are accepted. If the idle source stops answering for a few seconds, the away time can end up to about 6 seconds late, which rounds away. If the app cannot read its database for 10 minutes or more, that gap looks like sleep, so you are asked about it.
