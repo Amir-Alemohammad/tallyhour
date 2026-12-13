@@ -1,0 +1,24 @@
+name: Setup build
+description: Install Linux build dependencies, the pinned Rust toolchain, pnpm and Node, then the locked dependencies.
+
+runs:
+  using: composite
+  steps:
+    - name: Install Linux build dependencies
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+    - name: Install Rust toolchain from rust-toolchain.toml
+      shell: bash
+      run: rustup toolchain install
+    - uses: Swatinem/rust-cache@v2 # verify at execution
+    - uses: pnpm/action-setup@v4 # verify at execution
+    - uses: actions/setup-node@v4 # verify at execution
+      with:
+        node-version: 23.6.0
+        cache: pnpm
+    - name: Install npm dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
