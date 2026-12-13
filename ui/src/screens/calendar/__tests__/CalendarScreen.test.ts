@@ -65,6 +65,12 @@ describe("CalendarScreen", () => {
     expect(sprint.getAttribute("style")).toContain(`border-left-color: ${color}`);
   });
 
+  it("a block carries its label and times as a hover title", async () => {
+    const { findByRole } = renderScreen();
+    const sprint = await findByRole("button", { name: /Sprint/ });
+    expect(sprint).toHaveAttribute("title", "Sprint · 09:00–10:30");
+  });
+
   it("‹ › and the week label move between weeks", async () => {
     const { findByRole, getByRole } = renderScreen();
     await user.click(await findByRole("button", { name: "Previous week" }));

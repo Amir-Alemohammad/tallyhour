@@ -43,7 +43,7 @@ fn inside_and_partly_outside_the_window() {
 fn wholly_outside_or_short_entries_get_the_minimum_at_the_edge() {
     assert_eq!(
         C::span((8, 5, 0), (8, 6, 30)),
-        C::block_span(0, 30, 0, true, false)
+        C::block_span(0, 30, -30, true, false)
     );
     assert_eq!(
         C::span((8, 22, 0), (9, 1, 30)),
@@ -64,7 +64,7 @@ fn a_wall_clock_that_goes_backwards_does_not_panic() {
     // fall-back: 02:30 first pass to 02:15 second pass
     assert_eq!(
         C::span((8, 2, 30), (8, 2, 15)),
-        C::block_span(0, 30, 0, true, false)
+        C::block_span(0, 30, -270, true, false)
     );
 }
 
@@ -76,6 +76,20 @@ fn growth_is_bounded_by_the_window_end() {
         LiveGrowth {
             visible_minutes: 60,
             limit_minutes: 648
+        }
+    );
+}
+
+#[test]
+fn growth_of_a_block_still_above_the_window_is_negative() {
+    // running since 06:00, now 06:30: the window has not opened yet
+    let s = C::span((8, 6, 0), (8, 6, 30));
+    assert_eq!(s.height, 30);
+    assert_eq!(
+        CalendarWindow::growth(&s),
+        LiveGrowth {
+            visible_minutes: -30,
+            limit_minutes: 780
         }
     );
 }

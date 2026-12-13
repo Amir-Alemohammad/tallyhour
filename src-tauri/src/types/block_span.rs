@@ -5,7 +5,8 @@ pub struct BlockSpan {
     pub top: i64,
     /// Drawn height in minutes, at least the minimum block height.
     pub height: i64,
-    /// The clipped length before the minimum applies; may be 0.
+    /// The length from the clamped top to the end (capped at the window end) before the
+    /// minimum applies; negative while the entry ends above the window.
     pub visible: i64,
     pub cut_top: bool,
     pub cut_bottom: bool,

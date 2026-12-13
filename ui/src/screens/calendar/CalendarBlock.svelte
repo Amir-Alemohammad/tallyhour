@@ -17,6 +17,7 @@
   class:cut-top={block.cut_top}
   class:cut-bottom={block.cut_bottom}
   style="{style}; background: {color}33; border-left-color: {color}"
+  title="{block.label} · {block.sub}"
   onclick={() => onopen(block)}
 >
   <span class="label">{block.label}</span>

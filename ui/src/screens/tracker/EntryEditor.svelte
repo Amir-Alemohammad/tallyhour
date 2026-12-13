@@ -31,7 +31,6 @@
     projects={$projects}
     tags={$tags}
     onsave={(fields, span, spanChanged) => void tracker.saveEdit(null, fields, span, spanChanged)}
-    ondelete={() => {}}
     onclose={() => tracker.closeEdit()}
   />
 {/if}

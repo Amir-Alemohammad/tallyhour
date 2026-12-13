@@ -30,7 +30,7 @@
     projects: ProjectView[];
     tags: TagView[];
     onsave: (fields: EntryFields, span: SpanInput, spanChanged: boolean) => void;
-    ondelete: () => void;
+    ondelete?: () => void;
     onclose: () => void;
   } = $props();
 

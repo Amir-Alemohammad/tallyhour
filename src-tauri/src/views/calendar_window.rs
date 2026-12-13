@@ -30,7 +30,7 @@ impl CalendarWindow {
         let first = CALENDAR_FIRST_HOUR * MINUTES_PER_HOUR;
         let last = CALENDAR_END_HOUR * MINUTES_PER_HOUR;
         let top = start_minute.clamp(first, last) - first;
-        let visible = end_minute.clamp(first, last) - first - top;
+        let visible = end_minute.min(last) - first - top;
         BlockSpan {
             top: top.min(Self::minutes() - CALENDAR_MIN_BLOCK_MINUTES),
             height: visible.max(CALENDAR_MIN_BLOCK_MINUTES),
@@ -40,7 +40,7 @@ impl CalendarWindow {
         }
     }
 
-    /// How much a running block shows now and how far it may grow.
+    /// How much a running block shows now (negative while it is still above the window) and how far it may grow.
     pub fn growth(span: &BlockSpan) -> LiveGrowth {
         LiveGrowth {
             visible_minutes: span.visible,

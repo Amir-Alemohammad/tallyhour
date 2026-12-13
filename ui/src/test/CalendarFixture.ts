@@ -2,17 +2,16 @@ import type { CalendarBlockView } from "../types/generated/CalendarBlockView";
 import type { CalendarDayView } from "../types/generated/CalendarDayView";
 import type { CalendarWeekView } from "../types/generated/CalendarWeekView";
 import type { EntryView } from "../types/generated/EntryView";
+import { MS_PER_MINUTE, WEEKDAY_SHORT } from "../constants/time";
 import { FakeTrackerApi } from "../stores/__tests__/support/FakeTrackerApi";
-
-const MINUTE_MS = 60_000;
-const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const ZONE_OFFSET_MINUTES = 210;
-const WINDOW_START_HOUR = 7;
-const HOUR_SLOTS = 13;
 
 /** The Task 3 week (Dec 7 – Dec 13, 2026, UTC+3:30) as a `CalendarWeekView`, shared by the calendar UI tests. */
 export class CalendarFixture {
-  /** Wednesday Dec 9, 2026, 09:12 local. */
+  private static readonly ZONE_OFFSET_MINUTES = 210;
+  private static readonly WINDOW_START_HOUR = 7;
+  private static readonly HOUR_SLOTS = 13;
+
+  /** Wednesday Dec 9, 2026, 10:12 local; the running block started at 09:12. */
   static readonly AS_OF = Date.UTC(2026, 11, 9, 6, 42);
 
   static week(patch: Partial<CalendarWeekView> = {}): CalendarWeekView {
@@ -21,7 +20,7 @@ export class CalendarFixture {
       label: "Dec 7 – Dec 13, 2026",
       window_minutes: 780,
       hours: CalendarFixture.hours(),
-      days: DAY_NAMES.map((name, index) => CalendarFixture.day(name, index)),
+      days: WEEKDAY_SHORT.map((name, index) => CalendarFixture.day(name, index)),
       as_of_utc_ms: CalendarFixture.AS_OF,
       ...patch,
     };
@@ -36,9 +35,9 @@ export class CalendarFixture {
   }
 
   private static hours(): CalendarWeekView["hours"] {
-    return Array.from({ length: HOUR_SLOTS }, (_, index) => ({
-      from: CalendarFixture.clock(WINDOW_START_HOUR + index),
-      to: CalendarFixture.clock(WINDOW_START_HOUR + index + 1),
+    return Array.from({ length: CalendarFixture.HOUR_SLOTS }, (_, index) => ({
+      from: CalendarFixture.clock(CalendarFixture.WINDOW_START_HOUR + index),
+      to: CalendarFixture.clock(CalendarFixture.WINDOW_START_HOUR + index + 1),
     }));
   }
 
@@ -89,7 +88,7 @@ export class CalendarFixture {
     const entry = FakeTrackerApi.view({
       id: 9,
       description: "Live work",
-      start_utc_ms: CalendarFixture.AS_OF - 60 * MINUTE_MS,
+      start_utc_ms: CalendarFixture.AS_OF - 60 * MS_PER_MINUTE,
       end_utc_ms: null,
       minutes: null,
       from: "09:12",
@@ -126,7 +125,9 @@ export class CalendarFixture {
 
   /** Start and end for a local wall-clock span on `Dec <7 + dayIndex>`. */
   private static span(dayIndex: number, hour: number, minute: number, length: number) {
-    const start = Date.UTC(2026, 11, 7 + dayIndex, hour, minute) - ZONE_OFFSET_MINUTES * MINUTE_MS;
-    return { start_utc_ms: start, end_utc_ms: start + length * MINUTE_MS };
+    const start =
+      Date.UTC(2026, 11, 7 + dayIndex, hour, minute) -
+      CalendarFixture.ZONE_OFFSET_MINUTES * MS_PER_MINUTE;
+    return { start_utc_ms: start, end_utc_ms: start + length * MS_PER_MINUTE };
   }
 }
