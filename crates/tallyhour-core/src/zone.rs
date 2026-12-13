@@ -64,6 +64,11 @@ impl FixedOffsetZone {
         let offset = FixedOffset::east_opt(minutes * 60).expect("clamped offset is in range");
         FixedOffsetZone { offset }
     }
+
+    /// The UTC zone itself.
+    pub fn utc() -> FixedOffsetZone {
+        Self::new(0)
+    }
 }
 
 impl LocalZone for FixedOffsetZone {

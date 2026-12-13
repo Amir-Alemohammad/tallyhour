@@ -201,11 +201,6 @@ pub fn november_entries() -> Vec<TimeEntry> {
     entries
 }
 
-/// The UTC zone (`FixedOffsetZone::new` is not `const`, so this is a function).
-pub fn utc_zone() -> FixedOffsetZone {
-    FixedOffsetZone::new(0)
-}
-
 /// A test zone with one offset change at `switch_utc_ms`, like a DST night.
 pub struct TestZone {
     switch_utc_ms: i64,
@@ -254,7 +249,7 @@ impl LocalZone for TestZone {
         } else {
             self.after_minutes
         };
-        utc_zone().local(utc_ms + minutes * MILLIS_PER_MINUTE)
+        FixedOffsetZone::utc().local(utc_ms + minutes * MILLIS_PER_MINUTE)
     }
 
     fn utc_ms(&self, local: NaiveDateTime) -> Option<i64> {
@@ -286,6 +281,7 @@ impl ClockifyFixture {
         include_bytes!("../fixtures/clockify/crlf_quoted_blank.csv");
     pub const SKIP_REASONS: &'static [u8] = include_bytes!("../fixtures/clockify/skip_reasons.csv");
     pub const DST_GAP: &'static [u8] = include_bytes!("../fixtures/clockify/dst_gap.csv");
+    pub const SKIP_ORDER: &'static [u8] = include_bytes!("../fixtures/clockify/skip_order.csv");
     pub const DST_FOLD: &'static [u8] = include_bytes!("../fixtures/clockify/dst_fold.csv");
     pub const PLAN_ROWS: &'static [u8] = include_bytes!("../fixtures/clockify/plan_rows.csv");
     pub const ISO_WITH_DAY_FIRST: &'static [u8] =

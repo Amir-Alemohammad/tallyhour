@@ -2,7 +2,7 @@ mod support;
 
 use std::collections::HashSet;
 
-use support::{archived, d, tag, utc, utc_zone, ClockifyFixture, TestZone};
+use support::{archived, d, tag, utc, ClockifyFixture, TestZone};
 use tallyhour_core::clockify::ImportPlanner;
 use tallyhour_core::types::clockify::{ClockStyle, DateOrder, SkipReason, SkippedRow};
 use tallyhour_core::types::ids::{ProjectId, TagId};
@@ -12,7 +12,7 @@ use DateOrder::MonthFirst;
 
 #[test]
 fn reads_rows_in_the_local_zone_across_midnight() {
-    let read = ClockifyFixture::rows(ClockifyFixture::US, MonthFirst, &utc_zone());
+    let read = ClockifyFixture::rows(ClockifyFixture::US, MonthFirst, &FixedOffsetZone::utc());
     assert_eq!(read.row_count, 3);
     assert_eq!(
         read.skipped,
@@ -59,7 +59,11 @@ fn reads_rows_in_the_local_zone_across_midnight() {
 
 #[test]
 fn skips_bad_rows_with_a_reason() {
-    let read = ClockifyFixture::rows(ClockifyFixture::SKIP_REASONS, MonthFirst, &utc_zone());
+    let read = ClockifyFixture::rows(
+        ClockifyFixture::SKIP_REASONS,
+        MonthFirst,
+        &FixedOffsetZone::utc(),
+    );
     let reasons: Vec<_> = read.skipped.iter().map(|s| (s.line, s.reason)).collect();
     assert_eq!(
         reasons,
@@ -78,9 +82,36 @@ fn skips_bad_rows_with_a_reason() {
 }
 
 #[test]
+fn a_row_with_two_faults_reports_the_first_check() {
+    let read = ClockifyFixture::rows(ClockifyFixture::SKIP_ORDER, MonthFirst, &TestZone::gap());
+    let reasons: Vec<_> = read.skipped.iter().map(|s| (s.line, s.reason)).collect();
+    assert_eq!(
+        reasons,
+        vec![
+            (2, SkipReason::NoEnd),
+            (3, SkipReason::BadDate),
+            (4, SkipReason::SkippedLocalTime)
+        ]
+    );
+}
+
+#[test]
 fn a_time_skipped_by_dst_is_reported() {
     let read = ClockifyFixture::rows(ClockifyFixture::DST_GAP, MonthFirst, &TestZone::gap());
-    assert_eq!(read.skipped[0].reason, SkipReason::SkippedLocalTime);
+    assert_eq!(
+        read.skipped,
+        vec![
+            SkippedRow {
+                line: 2,
+                reason: SkipReason::SkippedLocalTime
+            },
+            SkippedRow {
+                line: 3,
+                reason: SkipReason::SkippedLocalTime
+            }
+        ]
+    );
+    assert!(read.rows.is_empty());
 }
 
 #[test]
@@ -120,7 +151,11 @@ fn plans_matches_and_drops_duplicates() {
     }]);
     let (projects, tags) = (vec![archived(1, "Platform API")], vec![tag(4, "backend")]);
     let plan = ImportPlanner::plan(
-        ClockifyFixture::rows(ClockifyFixture::PLAN_ROWS, MonthFirst, &utc_zone()),
+        ClockifyFixture::rows(
+            ClockifyFixture::PLAN_ROWS,
+            MonthFirst,
+            &FixedOffsetZone::utc(),
+        ),
         ImportCatalog {
             projects: &projects,
             tags: &tags,
@@ -169,7 +204,7 @@ fn takes_no_new_names_from_duplicate_or_skipped_rows() {
         },
     ]);
     let plan = ImportPlanner::plan(
-        ClockifyFixture::rows(ClockifyFixture::US, MonthFirst, &utc_zone()),
+        ClockifyFixture::rows(ClockifyFixture::US, MonthFirst, &FixedOffsetZone::utc()),
         ImportCatalog {
             projects: &[],
             tags: &[],

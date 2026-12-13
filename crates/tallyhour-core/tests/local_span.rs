@@ -4,7 +4,7 @@ use chrono::NaiveDate;
 use support::utc;
 use tallyhour_core::period_range::PeriodRange;
 use tallyhour_core::types::{CoreError, LocalSpan, Period};
-use tallyhour_core::zone::FixedOffsetZone;
+use tallyhour_core::zone::{FixedOffsetZone, LocalZone};
 
 #[test]
 fn span_resolves_in_fixed_zone() {
@@ -13,6 +13,19 @@ fn span_resolves_in_fixed_zone() {
     assert_eq!(
         span.to_utc(&zone).unwrap(),
         (utc(2026, 11, 3, 5, 30), utc(2026, 11, 3, 7, 0))
+    );
+}
+
+#[test]
+fn the_utc_zone_has_no_offset() {
+    let zone = FixedOffsetZone::utc();
+    let noon = NaiveDate::from_ymd_opt(2026, 11, 3)
+        .unwrap()
+        .and_hms_opt(12, 0, 0)
+        .unwrap();
+    assert_eq!(
+        (zone.utc_ms(noon), zone.local(utc(2026, 11, 3, 12, 0))),
+        (Some(utc(2026, 11, 3, 12, 0)), noon)
     );
 }
 
