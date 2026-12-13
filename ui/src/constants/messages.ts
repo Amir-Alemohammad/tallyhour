@@ -6,6 +6,7 @@ class Messages {
   readonly entryDeleted = "Entry deleted";
   readonly runningDiscarded = "Running entry discarded";
   readonly undo = "Undo";
+  readonly somethingWrong = "Something went wrong. Try again.";
 
   saved(duration: string, project: string): string {
     return `Saved ${duration} on ${project}`;

@@ -191,7 +191,7 @@ describe("TrackerStore", () => {
   it("API errors become toasts", async () => {
     api.startTimer.mockRejectedValue({ code: "database", message: "database error: locked" });
     await store.start();
-    expect(get(toasts.current)?.text).toBe("database error: locked");
+    expect(get(toasts.current)?.text).toBe("Something went wrong. Try again.");
   });
 
   it("a server invalid_input shows the server's message", async () => {

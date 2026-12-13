@@ -1,10 +1,11 @@
 import { invoke } from "@tauri-apps/api/core";
 import { INTERNAL_ERROR_CODE } from "../constants/errors";
+import type { CommandName } from "../types/api";
 import type { AppErrorPayload } from "../types/generated/AppErrorPayload";
 
 export class TauriBridge {
   /** Rejects only with an `AppErrorPayload`. */
-  static async invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  static async invoke<T>(command: CommandName, args?: Record<string, unknown>): Promise<T> {
     try {
       return await invoke<T>(command, args);
     } catch (failure) {

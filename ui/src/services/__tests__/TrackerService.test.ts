@@ -1,5 +1,6 @@
-import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
+import { clearMocks } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { IpcRecorder } from "../../test/IpcRecorder";
 import type { EntryFields } from "../../types/generated/EntryFields";
 import type { SpanInput } from "../../types/generated/SpanInput";
 import { TrackerService } from "../TrackerService";
@@ -15,11 +16,7 @@ const SPAN: SpanInput = { date: "2026-12-13", from: "09:00", to: "10:30" };
 let calls: Array<[string, unknown]>;
 
 beforeEach(() => {
-  calls = [];
-  mockIPC((cmd, args) => {
-    calls.push([cmd, args]);
-    return null;
-  });
+  calls = IpcRecorder.start();
 });
 afterEach(() => clearMocks());
 

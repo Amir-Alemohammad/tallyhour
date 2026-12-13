@@ -1,11 +1,21 @@
+import type { COMMANDS } from "../constants/commands";
 import type { EntryFields } from "./generated/EntryFields";
 import type { EntryView } from "./generated/EntryView";
+import type { MonthOverrideView } from "./generated/MonthOverrideView";
+import type { ProjectInput } from "./generated/ProjectInput";
+import type { ProjectsPage } from "./generated/ProjectsPage";
 import type { ProjectView } from "./generated/ProjectView";
 import type { RecentEntries } from "./generated/RecentEntries";
+import type { SalaryPreview } from "./generated/SalaryPreview";
+import type { SettingsForm } from "./generated/SettingsForm";
+import type { SettingsSaveResult } from "./generated/SettingsSaveResult";
 import type { SpanInput } from "./generated/SpanInput";
+import type { TagRowView } from "./generated/TagRowView";
 import type { TagView } from "./generated/TagView";
 import type { ThemeChoice } from "./generated/ThemeChoice";
 import type { WeekTotal } from "./generated/WeekTotal";
+
+export type CommandName = (typeof COMMANDS)[keyof typeof COMMANDS];
 
 export interface TrackerApi {
   getRunning(): Promise<EntryView | null>;
@@ -32,4 +42,30 @@ export interface CatalogApi {
 export interface ThemeApi {
   getTheme(): Promise<ThemeChoice>;
   setTheme(theme: ThemeChoice): Promise<ThemeChoice>;
+}
+
+export interface ProjectsApi {
+  getPage(includeArchived: boolean): Promise<ProjectsPage>;
+  add(input: ProjectInput): Promise<ProjectView>;
+  edit(id: number, input: ProjectInput): Promise<ProjectView>;
+  setArchived(id: number, archived: boolean): Promise<ProjectView>;
+  remove(id: number): Promise<void>;
+}
+
+export interface TagsApi {
+  listRows(): Promise<TagRowView[]>;
+  remove(id: number): Promise<void>;
+}
+
+export interface SettingsApi {
+  getSettings(): Promise<SettingsForm>;
+  saveSettings(form: SettingsForm): Promise<SettingsSaveResult>;
+  salaryPreview(): Promise<SalaryPreview>;
+  databasePath(): Promise<string>;
+}
+
+export interface MonthOverrideApi {
+  list(): Promise<MonthOverrideView[]>;
+  set(yearMonth: string, hours: string): Promise<MonthOverrideView[]>;
+  remove(yearMonth: string): Promise<MonthOverrideView[]>;
 }
