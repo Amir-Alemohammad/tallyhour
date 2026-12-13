@@ -1,0 +1,71 @@
+import type { ExportPreview } from "../types/generated/ExportPreview";
+import type { PagePreview } from "../types/generated/PagePreview";
+import type { PreviewColumn } from "../types/generated/PreviewColumn";
+import type { PreviewRow } from "../types/generated/PreviewRow";
+
+/** The spec's November example as an export preview, shared by the export UI tests. */
+export class ExportFixture {
+  static preview(patch: Partial<ExportPreview> = {}): ExportPreview {
+    return {
+      file_name: "tallyhour-salary-statement-2026-11-01_2026-11-30.pdf",
+      locked: "salary",
+      page: ExportFixture.page(),
+      text: null,
+      ...patch,
+    };
+  }
+
+  static page(): PagePreview {
+    return {
+      title: "Salary statement",
+      period_label: "Nov 1 – Nov 30, 2026",
+      employee: "Alex Doe",
+      manager_line: "To: Sam Lee",
+      filters: null,
+      tables: [ExportFixture.statement(), ExportFixture.projects()],
+      signature: ["Employee signature", "Manager approval"],
+      footer: "Made with Tallyhour · rate $17.93/h · exact times",
+    };
+  }
+
+  private static statement() {
+    return {
+      title: null,
+      header: false,
+      columns: [ExportFixture.column("Item", false, 70), ExportFixture.column("Value", true, 30)],
+      rows: [
+        ExportFixture.row(["Required hours", "145:00"]),
+        ExportFixture.row(["Worked hours", "150:45"]),
+        ExportFixture.row(["Extra hours", "+5:45"]),
+        ExportFixture.row(["Effective hourly rate", "$17.93"]),
+        ExportFixture.row(["Salary due", "$2,703.10"], true),
+      ],
+      note: null,
+    };
+  }
+
+  private static projects() {
+    return {
+      title: "Hours by project",
+      header: true,
+      columns: [
+        ExportFixture.column("Project", false, 56),
+        ExportFixture.column("Hours", true, 22),
+        ExportFixture.column("Share", true, 22),
+      ],
+      rows: [
+        ExportFixture.row(["No project", "82:10", "54.5 %"]),
+        ExportFixture.row(["Platform API", "68:35", "45.5 %"]),
+      ],
+      note: null,
+    };
+  }
+
+  private static column(header: string, right: boolean, width: number): PreviewColumn {
+    return { header, right, width };
+  }
+
+  private static row(cells: string[], strong = false): PreviewRow {
+    return { cells, strong };
+  }
+}

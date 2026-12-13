@@ -10,7 +10,7 @@ import type { GroupBy } from "../types/generated/GroupBy";
 import type { PeriodInput } from "../types/generated/PeriodInput";
 import type { ReportFilterInput } from "../types/generated/ReportFilterInput";
 import type { ReportView } from "../types/generated/ReportView";
-import type { PresetChoice, ReportTab, ShiftDirection } from "../types/reports";
+import type { PresetChoice, ReportScope, ReportTab, ShiftDirection } from "../types/reports";
 import { ErrorReporter } from "./ErrorReporter";
 import type { ReportPeriodStore } from "./ReportPeriodStore";
 import type { ToastStore } from "./ToastStore";
@@ -44,6 +44,13 @@ export class ReportsStore {
     toasts: ToastStore,
   ) {
     this.errors = new ErrorReporter(toasts);
+  }
+
+  /** The period, filter and group-by on screen, or `null` before a period exists. */
+  scope(): ReportScope | null {
+    const period = get(this.period.period);
+    if (period === null) return null;
+    return { period, filter: get(this.filterState), group_by: get(this.groupByState) };
   }
 
   async load(): Promise<void> {

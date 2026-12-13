@@ -1,6 +1,9 @@
 import type { COMMANDS } from "../constants/commands";
 import type { EntryFields } from "./generated/EntryFields";
 import type { EntryView } from "./generated/EntryView";
+import type { ExportPreview } from "./generated/ExportPreview";
+import type { ExportRequest } from "./generated/ExportRequest";
+import type { ExportSaved } from "./generated/ExportSaved";
 import type { MonthOverrideView } from "./generated/MonthOverrideView";
 import type { PeriodInput } from "./generated/PeriodInput";
 import type { PeriodView } from "./generated/PeriodView";
@@ -79,4 +82,9 @@ export interface ReportsApi {
   getReport(query: ReportQuery): Promise<ReportView>;
   presets(): Promise<PresetView[]>;
   shiftPeriod(period: PeriodInput, direction: number): Promise<PeriodView>;
+}
+
+export interface ExportApi {
+  preview(request: ExportRequest): Promise<ExportPreview>;
+  save(request: ExportRequest): Promise<ExportSaved | null>;
 }

@@ -34,4 +34,6 @@ export const COMMANDS = {
   getReport: "get_report",
   reportPresets: "report_presets",
   shiftPeriod: "shift_period",
+  exportPreview: "export_preview",
+  exportFile: "export_file",
 } as const;

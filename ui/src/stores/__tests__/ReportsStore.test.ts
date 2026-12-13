@@ -107,4 +107,16 @@ describe("ReportsStore", () => {
     await reports.reload();
     expect(api.getReport).not.toHaveBeenCalled();
   });
+
+  it("exposes its scope for exports", async () => {
+    expect(reports.scope()).toBeNull();
+    await reports.load();
+    await reports.setFilter({ project_id: 1 });
+    await reports.setGroupBy("tag");
+    expect(reports.scope()).toEqual({
+      period: nov,
+      filter: { ...EMPTY_FILTER, project_id: 1 },
+      group_by: "tag",
+    });
+  });
 });

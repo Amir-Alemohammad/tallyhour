@@ -17,6 +17,7 @@ class Messages {
   readonly tagAdded = "Tag added";
   readonly tagDeleted = "Tag deleted";
   /** Reports: Export before the export feature ships. */
+  /** Removed in Task 14 together with its only use in App.svelte (ruling P16). */
   readonly exportSoon = "Export comes in the next version.";
 
   saved(duration: string, project: string): string {
@@ -30,6 +31,10 @@ class Messages {
   /** Tracker picker's quick create; the Projects dialog uses `projectAdded`. */
   projectCreated(name: string): string {
     return `Project “${name}” created`;
+  }
+
+  exportSaved(fileName: string): string {
+    return `Saved ${fileName}`;
   }
 
   tagExists(name: string): string {
