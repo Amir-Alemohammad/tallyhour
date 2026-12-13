@@ -26,6 +26,7 @@ import { MockReport } from "./MockReport";
 import { MockReportRows } from "./MockReportRows";
 import { MockReportSections } from "./MockReportSections";
 import { MockRequired } from "./MockRequired";
+import { MockRestore } from "./MockRestore";
 import { MockProjects } from "./MockProjects";
 import { MockSettings } from "./MockSettings";
 import { MockTags } from "./MockTags";
@@ -69,6 +70,7 @@ export class MockBackend {
     const exports = new MockExport(db, report);
     const calendar = new MockCalendarWeek(db, views, now);
     const data = new MockData(db, catalog, now);
+    const restore = new MockRestore(db, now);
     this.handlers = {
       [COMMANDS.getRunning]: () => timer.running(),
       [COMMANDS.startTimer]: (a) => timer.start(a.fields as EntryFields),
@@ -124,9 +126,9 @@ export class MockBackend {
         data.commitImport((a.date_order ?? null) as DateOrder | null),
       [COMMANDS.importClockifyCancel]: () => data.cancelImport(),
       [COMMANDS.backupSave]: () => data.saveBackup(),
-      [COMMANDS.restorePick]: () => data.pickRestore(),
-      [COMMANDS.restoreConfirm]: () => data.confirmRestore(),
-      [COMMANDS.restoreCancel]: () => data.cancelRestore(),
+      [COMMANDS.restorePick]: () => restore.pick(),
+      [COMMANDS.restoreConfirm]: () => restore.confirm(),
+      [COMMANDS.restoreCancel]: () => restore.cancel(),
       [COMMANDS.quitApp]: () => null,
     };
   }

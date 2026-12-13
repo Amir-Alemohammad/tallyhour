@@ -1,4 +1,4 @@
-import { MOCK_EXPORT, MOCK_IMPORT, MOCK_RESTORE } from "../constants/mock";
+import { MOCK_EXPORT, MOCK_IMPORT } from "../constants/mock";
 import { MS_PER_MINUTE, SATURDAY, SUNDAY } from "../constants/time";
 import { DateText } from "../services/DateText";
 import type { DateOrder } from "../types/generated/DateOrder";
@@ -6,21 +6,19 @@ import type { ExportSaved } from "../types/generated/ExportSaved";
 import type { FigureRow } from "../types/generated/FigureRow";
 import type { ImportDone } from "../types/generated/ImportDone";
 import type { ImportPreview } from "../types/generated/ImportPreview";
-import type { RestoreDone } from "../types/generated/RestoreDone";
-import type { RestorePreview } from "../types/generated/RestorePreview";
 import type { MockSampleRow } from "../types/mock";
 import type { MockCatalog } from "./MockCatalog";
 import { MockDataCopy } from "./MockDataCopy";
+import { MockDays } from "./MockDays";
 import type { MockDb } from "./MockDb";
 import { MockError } from "./MockError";
-import { MockPeriods } from "./MockPeriods";
 
 /**
- * The Clockify import, backup and restore commands over the mock tables: a sanctioned
- * Rust-authoritative duplicate (ruling F12) of `ImportService`, `BackupService` and
- * `RestoreService`, only for the dev mock. The mock reads no file. It stands in for a fixed
- * sample: three entries on the last three weekdays, project `Clockify import`, tag `imported`,
- * with dates that are ambiguous. A restore leaves the data unchanged.
+ * The Clockify import and backup commands over the mock tables: a sanctioned
+ * Rust-authoritative duplicate (ruling F12) of `ImportService` and `BackupService`, only for
+ * the dev mock. The mock reads no file. It stands in for a fixed sample: three entries on the
+ * last three weekdays, project `Clockify import`, tag `imported`, with dates that are
+ * ambiguous. Restore lives in `MockRestore`.
  */
 export class MockData {
   constructor(
@@ -96,26 +94,6 @@ export class MockData {
     return { file_name: fileName, path: `${MOCK_EXPORT.downloads}${fileName}` };
   }
 
-  /** Figures of the current data, as if it were the backup picked. */
-  pickRestore(): RestorePreview {
-    const entries = this.db.entries;
-    return {
-      file_name: MockDataCopy.backupName(new Date(this.now())),
-      figures: this.restoreFigures(),
-      warning: MockDataCopy.restoreWarning(entries.length),
-    };
-  }
-
-  /** Names the safety copy and changes nothing: the mock backup is the data it already holds. */
-  confirmRestore(): RestoreDone {
-    const copy = MockDataCopy.safetyCopyName(new Date(this.now()));
-    return { safety_copy: copy, message: `${MOCK_RESTORE.donePrefix}${copy}` };
-  }
-
-  cancelRestore(): null {
-    return null;
-  }
-
   private importFigures(
     order: DateOrder,
     entries: number,
@@ -141,36 +119,6 @@ export class MockData {
     ];
   }
 
-  private restoreFigures(): FigureRow[] {
-    const labels = MOCK_RESTORE.figures;
-    const entries = this.db.entries;
-    const starts = entries.map((entry) => DateText.addDays(new Date(entry.start_utc_ms), 0));
-    const dates =
-      starts.length === 0
-        ? []
-        : [
-            MockDataCopy.row(
-              labels.dates,
-              MockPeriods.label(
-                new Date(Math.min(...starts.map(Number))),
-                new Date(Math.max(...starts.map(Number))),
-              ),
-            ),
-          ];
-    return [
-      MockDataCopy.row(labels.made, MockDataCopy.madeAt(new Date(this.now()))),
-      MockDataCopy.countRow(labels.entries, entries.length),
-      MockDataCopy.countRow(labels.projects, this.db.projects.length),
-      MockDataCopy.countRow(labels.tags, this.db.tags.length),
-      MockDataCopy.countRow(labels.overrides, this.db.overrides.size),
-      ...dates,
-      MockDataCopy.row(
-        labels.running,
-        this.db.running() === null ? MOCK_RESTORE.no : MOCK_RESTORE.yes,
-      ),
-    ];
-  }
-
   /** The sample entries on the last three weekdays before today, newest day first. */
   private sample(): MockSampleRow[] {
     const days = this.lastWeekdays();
@@ -191,12 +139,11 @@ export class MockData {
   }
 
   private sampleDates(rows: MockSampleRow[]): string {
-    const days = rows.map((row) => DateText.addDays(new Date(row.start), 0).getTime());
-    return MockPeriods.label(new Date(Math.min(...days)), new Date(Math.max(...days)));
+    return MockDays.rangeLabel(rows.map((row) => row.start));
   }
 
   private lastWeekdays(): Date[] {
-    const today = DateText.addDays(new Date(this.now()), 0);
+    const today = MockDays.startOfDay(this.now());
     const days: Date[] = [];
     for (let back = 1; days.length < MOCK_IMPORT.entries.length; back++) {
       const day = DateText.addDays(today, -back);
