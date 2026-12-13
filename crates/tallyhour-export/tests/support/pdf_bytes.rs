@@ -9,7 +9,7 @@ pub struct PdfBytes;
 impl PdfBytes {
     const PAGE_OBJECT: &'static [u8] = b"/Type/Page";
     const BASE_FONT: &'static [u8] = b"/BaseFont/";
-    const STREAM_START: &'static [u8] = b"stream\n";
+    const STREAM_KEYWORD: &'static [u8] = b"stream";
     const STREAM_END: &'static [u8] = b"endstream";
 
     pub fn is_pdf(bytes: &[u8]) -> bool {
@@ -49,11 +49,17 @@ impl PdfBytes {
     }
 
     /// Every stream that inflates, joined as text: the page content streams among them.
+    /// The `stream` keyword may end with `\r\n` or `\n`.
     pub fn inflated_streams(bytes: &[u8]) -> String {
         let mut text = String::new();
         let mut rest = bytes;
-        while let Some(at) = Self::find(rest, Self::STREAM_START) {
-            rest = &rest[at + Self::STREAM_START.len()..];
+        while let Some(at) = Self::find(rest, Self::STREAM_KEYWORD) {
+            rest = &rest[at + Self::STREAM_KEYWORD.len()..];
+            rest = rest.strip_prefix(b"\r").unwrap_or(rest);
+            let Some(data) = rest.strip_prefix(b"\n") else {
+                continue;
+            };
+            rest = data;
             let end = Self::find(rest, Self::STREAM_END).unwrap_or(rest.len());
             let mut inflated = Vec::new();
             if ZlibDecoder::new(&rest[..end])
@@ -66,6 +72,24 @@ impl PdfBytes {
             rest = &rest[(end + Self::STREAM_END.len()).min(rest.len())..];
         }
         text
+    }
+
+    /// The fill colour in force at each text object (`BT`), in drawing order, as
+    /// `r g b rg`: the last fill operator set before that `BT`.
+    pub fn text_fills(bytes: &[u8]) -> Vec<String> {
+        let content = Self::inflated_streams(bytes);
+        let mut fill = String::new();
+        let mut fills = Vec::new();
+        for line in content.lines() {
+            let words: Vec<&str> = line.split_whitespace().collect();
+            if words.last() == Some(&"rg") && words.len() >= 4 {
+                fill = words[words.len() - 4..].join(" ");
+            }
+            if words.first() == Some(&"BT") {
+                fills.push(fill.clone());
+            }
+        }
+        fills
     }
 
     fn find(bytes: &[u8], needle: &[u8]) -> Option<usize> {

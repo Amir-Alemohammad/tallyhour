@@ -1,14 +1,8 @@
 mod support;
 
-use support::{utc, Fixture, HandPage, PdfBytes};
+use support::{utc, Fixture, HandPage, PdfBytes, MUTED_FILL, RULE_STROKE, RULE_WIDTH, TEXT_FILL};
 use tallyhour_export::types::{ExportFormat, FontWeight, Ink, ReportKind};
 use tallyhour_export::writers::Exporter;
-
-/// Content-stream operands of the inks: #1B1F22 and #4D565C fills, #D9DCDF stroke at 0.75 pt.
-const TEXT_FILL: &str = "0.105882354 0.12156863 0.13333334 rg";
-const MUTED_FILL: &str = "0.3019608 0.3372549 0.36078432 rg";
-const RULE_STROKE: &str = "0.8509804 0.8627451 0.8745098 RG";
-const RULE_WIDTH: &str = "0.75 w";
 
 #[test]
 fn a_pdf_is_produced_with_the_font_embedded() {
@@ -150,6 +144,7 @@ fn each_weight_embeds_its_own_face() {
 }
 
 #[test]
+/// Each text is filled with its own ink: Text for the bold line, Muted for the period line.
 fn texts_and_rules_are_drawn_in_their_ink() {
     let bytes = HandPage::render(
         vec![
@@ -167,8 +162,9 @@ fn texts_and_rules_are_drawn_in_their_ink() {
         PdfBytes::base_fonts(&bytes).into_iter().collect::<Vec<_>>(),
         ["NotoSans-Bold", "NotoSans-Regular"]
     );
+    assert_eq!(PdfBytes::text_fills(&bytes), [TEXT_FILL, MUTED_FILL]);
     let content = PdfBytes::inflated_streams(&bytes);
-    for operands in [TEXT_FILL, MUTED_FILL, RULE_STROKE, RULE_WIDTH] {
+    for operands in [RULE_STROKE, RULE_WIDTH] {
         assert!(
             content.contains(operands),
             "{operands:?} missing from the content streams"
