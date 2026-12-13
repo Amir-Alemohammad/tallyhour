@@ -21,5 +21,6 @@ ts-rs = { workspace = true, optional = true }
 ts = ["dep:ts-rs", "tallyhour-core/ts"]
 
 [dev-dependencies]
+flate2 = { workspace = true }
 rust_decimal_macros = { workspace = true }
 zip = { workspace = true }

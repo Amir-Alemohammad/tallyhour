@@ -58,4 +58,3 @@ pub const NOTO_SANS_BOLD: &[u8] = include_bytes!("../../assets/fonts/NotoSans-Bo
 pub const RULE_WIDTH: f32 = 0.75;
 pub const PDF_CREATOR: &str = "Tallyhour";
 pub const PDF_PAGE_SIZE_INVALID: &str = "the A4 page size is invalid";
-pub const PDF_RULE_INVALID: &str = "a rule has no length";

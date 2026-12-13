@@ -7,9 +7,7 @@ use krilla::surface::Surface;
 use krilla::text::TextDirection;
 use krilla::Document;
 
-use crate::constants::{
-    PAGE_HEIGHT, PAGE_WIDTH, PDF_CREATOR, PDF_PAGE_SIZE_INVALID, PDF_RULE_INVALID, RULE_WIDTH,
-};
+use crate::constants::{PAGE_HEIGHT, PAGE_WIDTH, PDF_CREATOR, PDF_PAGE_SIZE_INVALID, RULE_WIDTH};
 use crate::pdf::PdfFonts;
 use crate::types::{ExportError, Ink, LaidPage, PlacedRule, PlacedText};
 
@@ -43,7 +41,7 @@ impl PdfRenderer {
         let mut pdf_page = document.start_page_with(settings);
         let mut surface = pdf_page.surface();
         for rule in &page.rules {
-            Self::rule(&mut surface, rule)?;
+            Self::rule(&mut surface, rule);
         }
         for text in &page.texts {
             Self::text(&mut surface, text, fonts);
@@ -69,13 +67,14 @@ impl PdfRenderer {
         );
     }
 
-    fn rule(surface: &mut Surface, rule: &PlacedRule) -> Result<(), ExportError> {
+    /// A degenerate rule that yields no path is skipped; it has nothing to draw.
+    fn rule(surface: &mut Surface, rule: &PlacedRule) {
         let mut builder = PathBuilder::new();
         builder.move_to(rule.x1, rule.y);
         builder.line_to(rule.x2, rule.y);
-        let path = builder
-            .finish()
-            .ok_or_else(|| ExportError::Pdf(PDF_RULE_INVALID.to_string()))?;
+        let Some(path) = builder.finish() else {
+            return;
+        };
         surface.set_fill(None);
         surface.set_stroke(Some(Stroke {
             paint: Self::paint(rule.ink),
@@ -83,7 +82,6 @@ impl PdfRenderer {
             ..Stroke::default()
         }));
         surface.draw_path(&path);
-        Ok(())
     }
 
     fn paint(ink: Ink) -> Paint {

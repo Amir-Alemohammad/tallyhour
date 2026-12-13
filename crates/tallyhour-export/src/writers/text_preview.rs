@@ -21,7 +21,8 @@ impl TextPreview {
         Ok(Some(Self::capped(text)))
     }
 
-    /// The writer's own output as text, without the CSV byte order mark.
+    /// The CSV or JSON writer's own output as text. A leading byte order mark (the CSV
+    /// writer's) is dropped; JSON has none, so it passes through unchanged.
     fn written(format: ExportFormat, input: &StatementInput) -> Result<String, ExportError> {
         let bytes = Exporter::write(format, input)?;
         let text = bytes.strip_prefix(&CSV_BOM).unwrap_or(&bytes);
@@ -59,6 +60,8 @@ impl TextPreview {
             .collect()
     }
 
+    /// Cuts the text after `PREVIEW_MAX_LINES` physical lines (`str::lines`), so a cell
+    /// holding a newline counts as more than one line.
     fn capped(text: String) -> String {
         if text.lines().count() <= PREVIEW_MAX_LINES {
             return text;

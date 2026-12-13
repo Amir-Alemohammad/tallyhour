@@ -23,6 +23,7 @@ krilla = { version = "=0.8.2", default-features = false, features = ["simple-tex
 skrifa = "=0.42.1"
 rust_xlsxwriter = "=0.106.0"
 csv = "=1.4.0"
+flate2 = "=1.1.11"
 zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
 
 # Keep the build cache small: line tables only for our crates (readable backtraces),

@@ -1,8 +1,14 @@
 mod support;
 
-use support::{utc, Fixture, PdfBytes};
-use tallyhour_export::types::{ExportFormat, ReportKind};
+use support::{utc, Fixture, HandPage, PdfBytes};
+use tallyhour_export::types::{ExportFormat, FontWeight, Ink, ReportKind};
 use tallyhour_export::writers::Exporter;
+
+/// Content-stream operands of the inks: #1B1F22 and #4D565C fills, #D9DCDF stroke at 0.75 pt.
+const TEXT_FILL: &str = "0.105882354 0.12156863 0.13333334 rg";
+const MUTED_FILL: &str = "0.3019608 0.3372549 0.36078432 rg";
+const RULE_STROKE: &str = "0.8509804 0.8627451 0.8745098 RG";
+const RULE_WIDTH: &str = "0.75 w";
 
 #[test]
 fn a_pdf_is_produced_with_the_font_embedded() {
@@ -109,4 +115,78 @@ fn other_formats_match_their_writers() {
     )
     .unwrap();
     assert!(xlsx.starts_with(b"PK"));
+}
+
+#[test]
+fn each_weight_embeds_its_own_face() {
+    let bold = HandPage::render(
+        vec![HandPage::text(
+            FontWeight::Bold,
+            Ink::Text,
+            60.0,
+            "Salary due",
+        )],
+        vec![],
+    );
+    assert_eq!(
+        PdfBytes::base_fonts(&bold).into_iter().collect::<Vec<_>>(),
+        ["NotoSans-Bold"]
+    );
+    let regular = HandPage::render(
+        vec![HandPage::text(
+            FontWeight::Regular,
+            Ink::Text,
+            60.0,
+            "Worked hours",
+        )],
+        vec![],
+    );
+    assert_eq!(
+        PdfBytes::base_fonts(&regular)
+            .into_iter()
+            .collect::<Vec<_>>(),
+        ["NotoSans-Regular"]
+    );
+}
+
+#[test]
+fn texts_and_rules_are_drawn_in_their_ink() {
+    let bytes = HandPage::render(
+        vec![
+            HandPage::text(FontWeight::Bold, Ink::Text, 60.0, "Salary due"),
+            HandPage::text(
+                FontWeight::Regular,
+                Ink::Muted,
+                80.0,
+                "Nov 1 – Nov 30, 2026",
+            ),
+        ],
+        vec![HandPage::rule(48.0, 300.0, Ink::Rule)],
+    );
+    assert_eq!(
+        PdfBytes::base_fonts(&bytes).into_iter().collect::<Vec<_>>(),
+        ["NotoSans-Bold", "NotoSans-Regular"]
+    );
+    let content = PdfBytes::inflated_streams(&bytes);
+    for operands in [TEXT_FILL, MUTED_FILL, RULE_STROKE, RULE_WIDTH] {
+        assert!(
+            content.contains(operands),
+            "{operands:?} missing from the content streams"
+        );
+    }
+}
+
+#[test]
+fn a_zero_length_rule_is_skipped() {
+    let bytes = HandPage::render(
+        vec![HandPage::text(
+            FontWeight::Regular,
+            Ink::Muted,
+            60.0,
+            "Total",
+        )],
+        vec![HandPage::rule(100.0, 100.0, Ink::Rule)],
+    );
+    assert!(PdfBytes::is_pdf(&bytes));
+    assert!(!PdfBytes::inflated_streams(&bytes).contains(RULE_STROKE));
 }
