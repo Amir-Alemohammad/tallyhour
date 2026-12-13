@@ -149,12 +149,19 @@ impl Ipc {
             .manage(std::sync::Arc::new(
                 tallyhour_lib::services::IdleInbox::default(),
             ))
+            .manage(tallyhour_lib::app::PendingFiles::default())
             .build(tauri::test::mock_context(tauri::test::noop_assets()))
             .unwrap();
         let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
             .build()
             .unwrap();
         Ipc { webview, app }
+    }
+
+    /// The files waiting for confirmation, as the pick commands would stage them.
+    pub fn pending(&self) -> tauri::State<'_, tallyhour_lib::app::PendingFiles> {
+        use tauri::Manager;
+        self.app.state::<tallyhour_lib::app::PendingFiles>()
     }
 
     /// The idle inbox the app manages, as the tracking loop would fill it.
@@ -607,5 +614,17 @@ impl LocalZone for DstZone {
         }
         let after = Self::instant(local, self.after_minutes);
         (after >= self.switch_utc_ms).then_some(after)
+    }
+}
+
+/// Picked files for the staging tests.
+pub struct PickedFixture;
+
+impl PickedFixture {
+    pub fn file(name: &str) -> tallyhour_lib::types::PickedFile {
+        tallyhour_lib::types::PickedFile {
+            name: name.into(),
+            bytes: vec![],
+        }
     }
 }

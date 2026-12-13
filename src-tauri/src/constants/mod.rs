@@ -1,5 +1,7 @@
 //! Fixed names and codes shared across the app crate.
 
+use crate::types::FileFilter;
+
 /// Folder created under the system data dir (`~/.local/share`, `~/Library/Application Support`).
 pub const DATA_DIR_NAME: &str = "tallyhour";
 pub const DB_FILE_NAME: &str = "tallyhour.db";
@@ -78,6 +80,22 @@ pub const TAG_SEPARATOR: &str = ", ";
 // Exports
 /// Ending of the refusal when an added extension would overwrite an existing file.
 pub const EXPORT_EXISTS_SUFFIX: &str = " already exists";
+/// Open and save dialog filters for the import and backup files.
+pub const CLOCKIFY_FILTER: FileFilter = FileFilter {
+    label: "Clockify CSV",
+    extension: "csv",
+};
+pub const BACKUP_FILTER: FileFilter = FileFilter {
+    label: "Tallyhour backup",
+    extension: "json",
+};
+pub const BYTES_PER_MB: u64 = 1_048_576;
+/// Largest Clockify CSV an import reads.
+pub const IMPORT_MAX_BYTES: u64 = 50 * BYTES_PER_MB;
+/// Largest backup a restore reads.
+pub const RESTORE_MAX_BYTES: u64 = 100 * BYTES_PER_MB;
+/// Refusal when nothing is staged (never picked, cancelled, or already used).
+pub const PICK_AGAIN: &str = "Pick the file again";
 /// Entry rows the PDF preview shows before it cuts the table.
 pub const PREVIEW_ENTRY_ROWS: usize = 14;
 pub const PREVIEW_MORE_PREFIX: &str = "… and ";

@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
-use tallyhour_export::types::ExportFormat;
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_dialog::DialogExt;
 
 use crate::errors::AppError;
+use crate::types::FileFilter;
 
 /// Asks the user where to save an export. The dialog opens from Rust, never from the webview,
 /// so the only path ever written is one the user picked.
@@ -21,14 +21,14 @@ impl<R: Runtime> SavePicker<R> {
     pub async fn pick(
         &self,
         file_name: String,
-        format: ExportFormat,
+        filter: FileFilter,
     ) -> Result<Option<PathBuf>, AppError> {
         let app = self.app.clone();
         let picked = tauri::async_runtime::spawn_blocking(move || {
             app.dialog()
                 .file()
                 .set_file_name(file_name)
-                .add_filter(format.label(), &[format.extension()])
+                .add_filter(filter.label, &[filter.extension])
                 .blocking_save_file()
         })
         .await

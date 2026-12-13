@@ -9,8 +9,7 @@ use tallyhour_export::types::{ExportFormat, StatementInput};
 use tallyhour_export::writers::{Exporter, TextPreview};
 use tallyhour_store::database::Database;
 
-use super::{ReportQueryParser, ReportSource};
-use crate::constants::EXPORT_EXISTS_SUFFIX;
+use super::{ReportQueryParser, ReportSource, SaveTarget};
 use crate::errors::AppError;
 use crate::types::{ExportPreview, ExportRequest, ExportSaved};
 use crate::views::{AppliedFiltersMapper, ExportPreviewMapper, RequiredNoteMapper};
@@ -54,14 +53,7 @@ impl<'a> ExportService<'a> {
         let bytes = self.with_input(request, period, |input| {
             Ok(Exporter::write(request.format, input)?)
         })?;
-        std::fs::write(path, bytes).map_err(|error| AppError::Io(error.to_string()))?;
-        Ok(ExportSaved {
-            file_name: path
-                .file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_default(),
-            path: path.to_string_lossy().into_owned(),
-        })
+        SaveTarget::write(path, &bytes)
     }
 
     /// Writes to the path the user picked; a cancelled dialog (`None`) writes nothing.
@@ -72,46 +64,10 @@ impl<'a> ExportService<'a> {
     ) -> Result<Option<ExportSaved>, AppError> {
         picked
             .map(|path| {
-                let target = Self::with_extension(path.clone(), request.format);
-                Self::refuse_unconfirmed_overwrite(&path, &target)?;
+                let target = SaveTarget::resolve(path, request.format.extension())?;
                 self.write_to(request, &target)
             })
             .transpose()
-    }
-
-    /// The save dialog already confirmed the picked path; an extended path it never saw must
-    /// not replace an existing file.
-    fn refuse_unconfirmed_overwrite(picked: &Path, target: &Path) -> Result<(), AppError> {
-        if picked == target || !target.exists() {
-            return Ok(());
-        }
-        let name = target
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        Err(AppError::InvalidInput(format!(
-            "{name}{EXPORT_EXISTS_SUFFIX}"
-        )))
-    }
-
-    /// Adds the format's extension unless the path already ends with it; a trailing dot is dropped.
-    fn with_extension(path: PathBuf, format: ExportFormat) -> PathBuf {
-        let wanted = format.extension();
-        let has_it = path
-            .extension()
-            .is_some_and(|ext| ext.eq_ignore_ascii_case(wanted));
-        if has_it {
-            return path;
-        }
-        let bare = if path.extension().is_some_and(|ext| ext.is_empty()) {
-            path.with_extension("")
-        } else {
-            path
-        };
-        let mut name = bare.into_os_string();
-        name.push(".");
-        name.push(wanted);
-        PathBuf::from(name)
     }
 
     /// Loads and builds the report of the request, then hands the statement input to `f`.

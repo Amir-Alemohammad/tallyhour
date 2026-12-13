@@ -4,7 +4,7 @@ use std::sync::Arc;
 use tallyhour_core::zone::SystemZone;
 use tauri::{App, AppHandle, Builder, Manager, Wry};
 
-use super::{AppState, CommandRegistry, RunnerParts, TrackingRunner, WindowPolicy};
+use super::{AppState, CommandRegistry, PendingFiles, RunnerParts, TrackingRunner, WindowPolicy};
 use crate::constants::DATA_DIR_ENV;
 use crate::errors::AppError;
 use crate::paths::AppPaths;
@@ -28,6 +28,7 @@ impl AppBuilder {
             .plugin(tauri_plugin_notification::init())
             .on_window_event(WindowPolicy::on_window_event)
             .manage(Arc::new(IdleInbox::default()))
+            .manage(PendingFiles::default())
             .setup(|app| {
                 let state = Self::open_state(app).inspect_err(|error| {
                     eprintln!("Tallyhour could not open its data: {error}");
