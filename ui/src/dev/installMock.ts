@@ -10,7 +10,10 @@ export function installMock(): void {
     shouldMockEvents: true,
   });
   window.tallyhourMock = {
-    idle: () => void emit(EVENTS.idlePrompt, backend.idleSample()),
+    idle: () => {
+      const sample = backend.idleSample();
+      if (sample !== null) void emit(EVENTS.idlePrompt, sample);
+    },
     tray: () => void emit(EVENTS.timerChanged, null),
   };
 }

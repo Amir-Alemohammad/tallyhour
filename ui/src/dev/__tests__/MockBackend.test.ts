@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMMANDS } from "../../constants/commands";
+import { MOCK_IDLE_STALE } from "../../constants/mock";
 import type { ExportPreview } from "../../types/generated/ExportPreview";
 import type { ExportSaved } from "../../types/generated/ExportSaved";
 import type { PeriodView } from "../../types/generated/PeriodView";
@@ -432,7 +433,7 @@ describe("MockBackend", () => {
       b.idleSample();
       b.handle("start_timer", { fields });
       expect(() => b.handle("resolve_idle", { choice: "trim" })).toThrow(
-        expect.objectContaining({ code: "invalid_input" }),
+        expect.objectContaining({ code: "invalid_input", message: MOCK_IDLE_STALE }),
       );
       expect(() => b.handle("resolve_idle", { choice: "keep" })).toThrow();
       expect((b.handle("get_running", {}) as EntryView).start_utc_ms).toBe(NOW);
