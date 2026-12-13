@@ -1,29 +1,43 @@
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tallyhour_lib::errors::AppError;
 use tallyhour_lib::ports::{IdleSource, Notifier, SnapshotSource, TrayView, UiSignal};
 use tallyhour_lib::types::{IdlePromptView, IdleReading, Notice, TrackingSnapshot, TrayChange};
 
-/// Serves a snapshot the test sets; a clone shares it.
+/// Serves a snapshot the test sets, or panics after `explode`; a clone shares it.
 #[derive(Clone)]
 pub struct FakeSnapshots {
     served: Arc<Mutex<Result<TrackingSnapshot, AppError>>>,
+    exploding: Arc<AtomicBool>,
 }
 
 impl FakeSnapshots {
     pub fn new(served: Result<TrackingSnapshot, AppError>) -> FakeSnapshots {
         FakeSnapshots {
             served: Arc::new(Mutex::new(served)),
+            exploding: Arc::new(AtomicBool::new(false)),
         }
     }
 
+    /// Serves `served` from now on, and stops panicking.
     pub fn set(&self, served: Result<TrackingSnapshot, AppError>) {
+        self.exploding.store(false, Ordering::SeqCst);
         *self.served.lock().unwrap() = served;
+    }
+
+    /// Makes every snapshot panic until the next `set`.
+    pub fn explode(&self) {
+        self.exploding.store(true, Ordering::SeqCst);
     }
 }
 
 impl SnapshotSource for FakeSnapshots {
     fn snapshot(&self) -> Result<TrackingSnapshot, AppError> {
+        assert!(
+            !self.exploding.load(Ordering::SeqCst),
+            "a bug in one tick (test)"
+        );
         self.served.lock().unwrap().clone()
     }
 }

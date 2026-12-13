@@ -1,3 +1,4 @@
+use std::panic::{self, AssertUnwindSafe};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
@@ -6,6 +7,7 @@ use tallyhour_store::clock::Clock;
 use super::runner_parts::RunnerParts;
 use crate::constants::{
     TICK_MS, TRACKING_SNAPSHOT_FAILED, TRACKING_THREAD, TRACKING_THREAD_FAILED,
+    TRACKING_TICK_PANICKED,
 };
 use crate::services::{IdleFallback, TrackingLoop};
 use crate::types::{TickInput, TickOutput};
@@ -28,8 +30,15 @@ impl TrackingRunner {
         }
     }
 
-    /// One tick at `now_ms`. A failed snapshot is logged and changes nothing.
+    /// One tick at `now_ms`. A failed snapshot is logged and changes nothing; a panic in the
+    /// tick is caught and logged, so one bad tick does not end the loop.
     pub fn step(&mut self, now_ms: i64) {
+        if panic::catch_unwind(AssertUnwindSafe(|| self.tick(now_ms))).is_err() {
+            eprintln!("{TRACKING_TICK_PANICKED}");
+        }
+    }
+
+    fn tick(&mut self, now_ms: i64) {
         let snapshot = match self.parts.snapshots.snapshot() {
             Ok(snapshot) => snapshot,
             Err(error) => {

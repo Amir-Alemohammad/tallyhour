@@ -76,6 +76,20 @@ fn an_old_running_entry_warns_on_the_first_step() {
 }
 
 #[test]
+fn a_panicking_tick_is_caught_and_the_next_tick_runs() {
+    let mut rig = RunnerRig::new(Some(RunnerRig::spec()));
+    rig.snapshots.explode();
+    rig.runner.step(RunnerRig::mon_0930()); // must not unwind out of the loop
+    assert!(rig.tray.changes().is_empty());
+    rig.run(Some(RunnerRig::spec()));
+    rig.runner.step(RunnerRig::mon_0930());
+    assert_eq!(
+        rig.tray.changes()[1],
+        TrayChange::Title(Some("● 1:24:05".into()))
+    );
+}
+
+#[test]
 fn a_failed_snapshot_changes_nothing() {
     let mut rig = RunnerRig::new(None);
     rig.snapshots

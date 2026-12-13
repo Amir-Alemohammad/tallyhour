@@ -159,6 +159,8 @@ pub const NOTICE_LONG_BODY_SUFFIX: &str = ". Stop it if you forgot.";
 pub const TICK_MS: u64 = 1000;
 pub const TRACKING_THREAD: &str = "tallyhour-tracking";
 pub const TRACKING_THREAD_FAILED: &str = "could not start the tracking thread";
+/// Logged when a tick panicked; the loop goes on with the next tick.
+pub const TRACKING_TICK_PANICKED: &str = "tracking: a tick failed and was skipped";
 /// Logged before the error when a tick cannot read the snapshot.
 pub const TRACKING_SNAPSHOT_FAILED: &str = "tracking: snapshot failed: ";
 /// Consecutive unanswered idle reads (failed or no source) that reuse the last good reading; after that, no source.
