@@ -74,7 +74,7 @@ impl<'a> ExportService<'a> {
             .transpose()
     }
 
-    /// Adds the format's extension unless the path already ends with it.
+    /// Adds the format's extension unless the path already ends with it; a trailing dot is dropped.
     fn with_extension(path: PathBuf, format: ExportFormat) -> PathBuf {
         let wanted = format.extension();
         let has_it = path
@@ -84,6 +84,13 @@ impl<'a> ExportService<'a> {
             return path;
         }
         let mut name = path.into_os_string();
+        if name.to_string_lossy().ends_with('.') {
+            name = name
+                .to_string_lossy()
+                .trim_end_matches('.')
+                .to_owned()
+                .into();
+        }
         name.push(".");
         name.push(wanted);
         PathBuf::from(name)

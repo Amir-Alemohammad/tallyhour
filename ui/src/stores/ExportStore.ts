@@ -41,6 +41,7 @@ export class ExportStore {
   async show(): Promise<void> {
     if (this.scope() === null) return;
     this.openState.set(true);
+    this.previewState.set(null);
     await this.refresh();
   }
 
@@ -64,6 +65,7 @@ export class ExportStore {
   }
 
   async save(): Promise<void> {
+    if (get(this.savingState)) return;
     const request = this.request();
     if (request === null) return;
     this.savingState.set(true);
@@ -102,7 +104,9 @@ export class ExportStore {
         const preview = await this.api.preview(request);
         if (id === this.requestCount) this.previewState.set(preview);
       } catch (failure) {
-        if (id === this.requestCount) throw failure;
+        if (id !== this.requestCount) return;
+        this.previewState.set(null);
+        throw failure;
       }
     });
   }
