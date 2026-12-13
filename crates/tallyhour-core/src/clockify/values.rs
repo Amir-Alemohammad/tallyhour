@@ -7,6 +7,7 @@ use crate::constants::{
     CLOCKIFY_YEAR_DIGITS, CLOCK_STYLE_LABEL_H12, CLOCK_STYLE_LABEL_H24, DATE_ORDER_LABEL_DAY_FIRST,
     DATE_ORDER_LABEL_MONTH_FIRST, DATE_ORDER_LABEL_YEAR_FIRST, HOURS_PER_HALF_DAY,
 };
+use crate::name_key::NameKey;
 use crate::types::clockify::{ClockStyle, DateOrder};
 
 impl DateOrder {
@@ -90,10 +91,10 @@ impl ClockifyValues {
     }
 
     pub fn tags(text: &str) -> Vec<String> {
-        let mut seen = HashSet::new();
+        let mut seen = HashSet::<NameKey>::new();
         text.split(CLOCKIFY_TAG_SEPARATOR)
             .map(str::trim)
-            .filter(|tag| !tag.is_empty() && seen.insert(tag.to_lowercase()))
+            .filter(|tag| !tag.is_empty() && seen.insert(NameKey::of(tag)))
             .map(str::to_string)
             .collect()
     }
