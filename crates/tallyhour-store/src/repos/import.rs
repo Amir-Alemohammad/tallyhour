@@ -20,6 +20,8 @@ impl<'a> ImportRepo<'a> {
         ImportRepo { db }
     }
 
+    /// The plan is trusted: every planned entry already has `end > start`.
+    ///
     /// One transaction: `colors[i]` colors `plan.new_projects[i]`. Any error
     /// drops the transaction, so nothing is written.
     pub fn apply(&self, plan: &ImportPlan, colors: &[&str]) -> Result<ImportCounts, StoreError> {

@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use support::{draft, finished, migrated, seeded, PlanFixture};
 use tallyhour_core::types::ids::ProjectId;
 use tallyhour_core::types::import_plan::{CatalogRef, ImportKey};
+use tallyhour_store::constants::IMPORT_COLOR_MISSING;
 use tallyhour_store::error::StoreError;
 use tallyhour_store::repos::entries::EntryRepo;
 use tallyhour_store::repos::import::ImportRepo;
@@ -108,7 +109,7 @@ fn fewer_colors_than_new_projects_writes_nothing() {
     );
     assert!(matches!(
         ImportRepo::new(&db).apply(&plan, &["#2BB3A3"]),
-        Err(StoreError::InvalidEntry(m)) if m == "a color is needed for each new project"
+        Err(StoreError::InvalidEntry(m)) if m == IMPORT_COLOR_MISSING
     ));
     assert_eq!(
         (
@@ -117,6 +118,35 @@ fn fewer_colors_than_new_projects_writes_nothing() {
             EntryRepo::new(&db).count().unwrap()
         ),
         (0, 0, 0)
+    );
+}
+
+#[test]
+fn a_new_project_clashing_in_case_with_a_seeded_one_writes_nothing() {
+    let db = migrated();
+    seeded(&db);
+    let plan = PlanFixture::plan(
+        &["platform api"],
+        &["api"],
+        vec![PlanFixture::planned(
+            "Deploy",
+            Some(CatalogRef::New(0)),
+            vec![CatalogRef::New(0)],
+            1_000,
+            61_000,
+        )],
+    );
+    assert!(matches!(
+        ImportRepo::new(&db).apply(&plan, &["#2BB3A3"]),
+        Err(StoreError::DuplicateName(name)) if name == "platform api"
+    ));
+    assert_eq!(
+        (
+            ProjectRepo::new(&db).list(true).unwrap().len(),
+            TagRepo::new(&db).list().unwrap().len(),
+            EntryRepo::new(&db).count().unwrap()
+        ),
+        (1, 1, 0)
     );
 }
 
