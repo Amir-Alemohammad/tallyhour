@@ -76,8 +76,9 @@ pub const NO_DESCRIPTION: &str = "(no description)";
 pub const TAG_SEPARATOR: &str = ", ";
 
 // Exports
-/// Entry rows the PDF preview shows before it cuts the table.
+/// Ending of the refusal when an added extension would overwrite an existing file.
 pub const EXPORT_EXISTS_SUFFIX: &str = " already exists";
+/// Entry rows the PDF preview shows before it cuts the table.
 pub const PREVIEW_ENTRY_ROWS: usize = 14;
 pub const PREVIEW_MORE_PREFIX: &str = "… and ";
 pub const PREVIEW_MORE_SUFFIX: &str = " more entries";
