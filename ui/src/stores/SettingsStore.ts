@@ -16,12 +16,15 @@ export class SettingsStore {
   private readonly draft = new SettingsDraft();
   private readonly reporter: ErrorReporter;
   private readonly formState = writable<SettingsForm | null>(null);
+  private readonly savedState = writable<SettingsForm | null>(null);
   private readonly errorState = writable<FieldErrors>({});
   private readonly previewState = writable<SalaryPreview | null>(null);
   private readonly pathState = writable("");
   private queue: Promise<void> = Promise.resolve();
 
   readonly form: Readable<SettingsForm | null> = { subscribe: this.formState.subscribe };
+  /** The last stored form: for labels that must not follow refused text. */
+  readonly saved: Readable<SettingsForm | null> = { subscribe: this.savedState.subscribe };
   readonly errors: Readable<FieldErrors> = { subscribe: this.errorState.subscribe };
   readonly preview: Readable<SalaryPreview | null> = { subscribe: this.previewState.subscribe };
   readonly databasePath: Readable<string> = { subscribe: this.pathState.subscribe };
@@ -34,15 +37,19 @@ export class SettingsStore {
   }
 
   async load(): Promise<void> {
-    const loaded = await this.reporter.run(() =>
-      Promise.all([this.api.getSettings(), this.api.salaryPreview(), this.api.databasePath()]),
-    );
-    if (loaded === null) return;
-    const [form, preview, path] = loaded;
+    await Promise.all([this.loadForm(), this.refreshPreview(), this.loadPath()]);
+  }
+
+  private async loadForm(): Promise<void> {
+    const form = await this.reporter.run(() => this.api.getSettings());
+    if (form === null) return;
     this.draft.load(form);
-    this.previewState.set(preview);
-    this.pathState.set(path);
     this.publish();
+  }
+
+  private async loadPath(): Promise<void> {
+    const path = await this.reporter.run(() => this.api.databasePath());
+    if (path !== null) this.pathState.set(path);
   }
 
   /** Bound, so it can be handed over as a callback. */
@@ -76,6 +83,7 @@ export class SettingsStore {
 
   private publish(): void {
     this.formState.set(this.draft.form);
+    this.savedState.set(this.draft.saved);
     this.errorState.set({ ...this.draft.errors });
   }
 }

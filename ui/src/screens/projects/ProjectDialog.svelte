@@ -44,19 +44,19 @@
 >
   <TextField
     id="project-name"
-    label="Name"
-    placeholder="Project name"
+    label={PROJECTS_COPY.name}
+    placeholder={PROJECTS_COPY.namePlaceholder}
     value={form.name}
     onchange={(name) => (form.name = name)}
   />
   <div class="field">
-    <span class="lbl">Color</span>
+    <span class="lbl">{PROJECTS_COPY.color}</span>
     <ColorSwatches colors={palette} value={form.color} onpick={(color) => (form.color = color)} />
   </div>
   <div class="row">
     <TextField
       id="project-estimate"
-      label="Estimate (hours, 0 = none)"
+      label={PROJECTS_COPY.estimate}
       inputmode="numeric"
       width="160px"
       mono
@@ -64,15 +64,17 @@
       onchange={(estimate) => (form.estimate = estimate)}
     />
     <div class="billable">
-      <Checkbox label="Billable by default" bind:checked={form.billable_default} />
+      <Checkbox label={PROJECTS_COPY.billableDefault} bind:checked={form.billable_default} />
     </div>
   </div>
   {#if message}
     <p class="err" role="alert">{message}</p>
   {/if}
   <div class="actions">
-    <Button variant="primary" class="save" disabled={saving} onclick={save}>Save project</Button>
-    <Button onclick={onclose}>Cancel</Button>
+    <Button variant="primary" class="save" disabled={saving} onclick={save}>
+      {PROJECTS_COPY.saveProject}
+    </Button>
+    <Button onclick={onclose}>{PROJECTS_COPY.cancel}</Button>
   </div>
 </Dialog>
 

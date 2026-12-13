@@ -7,11 +7,18 @@
   import { MonthText } from "../../services/MonthText";
   import { SettingsCopy } from "../../services/SettingsCopy";
   import type { MonthOverrideStore } from "../../stores/MonthOverrideStore";
+  import type { MonthOverrideView } from "../../types/generated/MonthOverrideView";
 
   let { store, defaultHours }: { store: MonthOverrideStore; defaultHours: string } = $props();
 
   const rows = $derived(store.rows);
   const error = $derived(store.error);
+  const pending = $derived(store.pending);
+
+  function shownHours(row: MonthOverrideView): string {
+    if ($error?.yearMonth === row.year_month) return $error.text;
+    return $pending[row.year_month] ?? String(row.hours);
+  }
 
   let adding = $state(false);
   let month = $state("");
@@ -56,7 +63,7 @@
         width="90px"
         mono
         inputmode="numeric"
-        value={String(row.hours)}
+        value={shownHours(row)}
         error={$error?.yearMonth === row.year_month ? $error.message : null}
         onchange={(value) => store.setHours(row.year_month, value)}
       />
@@ -70,7 +77,11 @@
   {/each}
   {#if adding}
     <div class="row">
-      <MonthPicker value={month} ariaLabel="Month" onpick={(picked) => (month = picked)} />
+      <MonthPicker
+        value={month}
+        ariaLabel={SETTINGS_TEXT.monthPicker}
+        onpick={(picked) => (month = picked)}
+      />
       <TextField
         id="override-new-hours"
         label={SETTINGS_TEXT.hoursColumn}

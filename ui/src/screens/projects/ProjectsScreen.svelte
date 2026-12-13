@@ -4,7 +4,7 @@
   import Segmented from "../../components/Segmented.svelte";
   import Switch from "../../components/Switch.svelte";
   import { MESSAGES } from "../../constants/messages";
-  import { PROJECTS_TAB_OPTIONS } from "../../constants/projects";
+  import { PROJECTS_COPY, PROJECTS_TAB_OPTIONS } from "../../constants/projects";
   import { ProjectDraft } from "../../services/ProjectDraft";
   import type { ProjectsStore } from "../../stores/ProjectsStore";
   import type { TagsStore } from "../../stores/TagsStore";
@@ -35,24 +35,24 @@
 
 <div class="head">
   <div class="title">
-    <h1 class="h">Projects</h1>
+    <h1 class="h">{PROJECTS_COPY.title}</h1>
     <Segmented
       options={PROJECTS_TAB_OPTIONS}
       value={tab}
       onchange={(next) => (tab = next)}
-      ariaLabel="Projects or tags"
+      ariaLabel={PROJECTS_COPY.tabsLabel}
     />
   </div>
   {#if tab === "projects"}
     <div class="controls">
       <Switch
         compact
-        label="Show archived"
+        label={PROJECTS_COPY.showArchived}
         checked={$showArchived}
         onchange={(on) => projects.setShowArchived(on)}
       />
       <Button variant="primary" onclick={() => (draft = ProjectDraft.blank($page.next_color))}>
-        + New project
+        {PROJECTS_COPY.newProject}
       </Button>
     </div>
   {/if}

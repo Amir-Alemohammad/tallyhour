@@ -1,10 +1,11 @@
-use tallyhour_core::constants::MAX_REQUIRED_HOURS;
+use tallyhour_core::constants::{MAX_REQUIRED_HOURS, MIN_OVERRIDE_HOURS};
+use tallyhour_core::settings_messages::SettingsMessages;
 use tallyhour_core::types::YearMonth;
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::month_overrides::MonthOverrideRepo;
 
 use super::InputRules;
-use crate::constants::{OVERRIDE_HOURS_RANGE, PICK_A_MONTH};
+use crate::constants::PICK_A_MONTH;
 use crate::errors::AppError;
 use crate::types::MonthOverrideView;
 
@@ -34,8 +35,8 @@ impl<'a> MonthOverrideService<'a> {
     /// Upserts the month, then returns the new list.
     pub fn set(&self, year_month: &str, hours: &str) -> Result<Vec<MonthOverrideView>, AppError> {
         let month = Self::month(year_month)?;
-        let hours = InputRules::whole_number(hours, 0..=MAX_REQUIRED_HOURS)
-            .ok_or_else(|| AppError::InvalidInput(OVERRIDE_HOURS_RANGE.to_string()))?;
+        let hours = InputRules::whole_number(hours, MIN_OVERRIDE_HOURS..=MAX_REQUIRED_HOURS)
+            .ok_or_else(|| AppError::InvalidInput(SettingsMessages::override_hours_range()))?;
         MonthOverrideRepo::new(self.db).set(month, hours)?;
         self.list()
     }

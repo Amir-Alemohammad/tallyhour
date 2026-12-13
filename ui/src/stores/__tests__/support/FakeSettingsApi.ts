@@ -3,17 +3,24 @@ import type { SettingsApi } from "../../../types/api";
 import type { SalaryPreview } from "../../../types/generated/SalaryPreview";
 import type { SettingsForm } from "../../../types/generated/SettingsForm";
 
-/** Echoes the saved form back; refuses an amount that contains a comma. */
+/** Echoes the saved form back; refuses an amount with a comma and 0 idle minutes. */
 export class FakeSettingsApi implements SettingsApi {
   getSettings = vi.fn<SettingsApi["getSettings"]>().mockResolvedValue(FakeSettingsApi.form());
-  saveSettings = vi.fn<SettingsApi["saveSettings"]>().mockImplementation(async (form) =>
-    form.amount.includes(",")
-      ? {
-          form: FakeSettingsApi.form(),
-          error: { field: "amount", message: "Enter a number like 2600 or 18.50" },
-        }
-      : { form, error: null },
-  );
+  saveSettings = vi.fn<SettingsApi["saveSettings"]>().mockImplementation(async (form) => {
+    if (form.amount.includes(",")) {
+      return {
+        form: FakeSettingsApi.form(),
+        error: { field: "amount", message: "Enter a number like 2600 or 18.50" },
+      };
+    }
+    if (form.idle_minutes === "0") {
+      return {
+        form: FakeSettingsApi.form(),
+        error: { field: "idle_minutes", message: "Enter at least 1 minute" },
+      };
+    }
+    return { form, error: null };
+  });
   salaryPreview = vi
     .fn<SettingsApi["salaryPreview"]>()
     .mockResolvedValue(FakeSettingsApi.preview());

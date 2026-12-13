@@ -18,11 +18,13 @@
 
   let {
     form,
+    saved,
     errors,
     overrides,
     onchange,
   }: {
     form: SettingsForm;
+    saved: SettingsForm;
     errors: FieldErrors;
     overrides: MonthOverrideStore;
     onchange: (patch: Partial<SettingsForm>) => void;
@@ -77,7 +79,7 @@
         />
       </div>
     </div>
-    <MonthOverrides store={overrides} defaultHours={form.required_hours} />
+    <MonthOverrides store={overrides} defaultHours={saved.required_hours} />
     <div class="group">
       <span class="lbl">{SETTINGS_TEXT.overtime}</span>
       <Segmented

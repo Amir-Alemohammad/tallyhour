@@ -34,6 +34,17 @@ describe("ProjectsStore", () => {
     expect(get(store.showArchived)).toBe(true);
   });
 
+  it("ignores a stale page that answers after a newer request", async () => {
+    const stale = FakeProjectsApi.page([]);
+    let answerStale: (page: typeof stale) => void = () => undefined;
+    api.getPage.mockImplementationOnce(() => new Promise((resolve) => (answerStale = resolve)));
+    const first = store.setShowArchived(true);
+    await store.setShowArchived(false);
+    answerStale(stale);
+    await first;
+    expect(get(store.page).rows).toHaveLength(1);
+  });
+
   it("starts empty", () => {
     expect(get(store.page)).toEqual({ rows: [], palette: [], next_color: "" });
     expect(get(store.showArchived)).toBe(false);

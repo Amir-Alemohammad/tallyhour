@@ -21,6 +21,7 @@
   }: { settings: SettingsStore; overrides: MonthOverrideStore; theme: ThemeStore } = $props();
 
   const form = $derived(settings.form);
+  const saved = $derived(settings.saved);
   const errors = $derived(settings.errors);
   const preview = $derived(settings.preview);
   const databasePath = $derived(settings.databasePath);
@@ -42,15 +43,15 @@
 </script>
 
 <h1 class="h title">{SETTINGS_TEXT.title}</h1>
-{#if $form}
+{#if $form && $saved}
   <div class="cols">
     <div class="left">
-      <PayCard form={$form} errors={$errors} {overrides} onchange={change} />
+      <PayCard form={$form} saved={$saved} errors={$errors} {overrides} onchange={change} />
       <ReportHeaderCard form={$form} onchange={change} />
     </div>
     <div class="right">
       <PreviewCard preview={$preview} />
-      <TrackingCard form={$form} errors={$errors} onchange={change} />
+      <TrackingCard form={$form} saved={$saved} errors={$errors} onchange={change} />
       <ThemeCard {theme} />
       <DataCard path={$databasePath} />
     </div>

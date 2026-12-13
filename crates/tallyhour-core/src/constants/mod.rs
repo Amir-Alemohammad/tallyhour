@@ -12,6 +12,8 @@ pub const DEFAULT_REMINDER_MINUTE: u32 = 30;
 pub const DEFAULT_LONG_TIMER_HOURS: u32 = 10;
 pub const MIN_REQUIRED_HOURS: u32 = 1;
 pub const MAX_REQUIRED_HOURS: u32 = 744;
+/// A month override may be 0: a month with nothing required.
+pub const MIN_OVERRIDE_HOURS: u32 = 0;
 pub const MIN_TRACKING_VALUE: u32 = 1;
 /// 1_000_000_000_000: the largest salary or hourly amount settings accept.
 pub const MAX_AMOUNT: rust_decimal::Decimal =

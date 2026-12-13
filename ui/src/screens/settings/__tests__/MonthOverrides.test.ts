@@ -1,5 +1,5 @@
 import { render } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MonthOverrideStore } from "../../../stores/MonthOverrideStore";
 import { ToastStore } from "../../../stores/ToastStore";
 import { FakeMonthOverrideApi } from "../../../stores/__tests__/support/FakeMonthOverrideApi";
@@ -60,5 +60,40 @@ describe("MonthOverrides", () => {
     await user.click(getByRole("button", { name: "Cancel" }));
     await user.click(getByRole("button", { name: "Add month" }));
     expect(queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps a refused row's typed text and message after tabbing away", async () => {
+    await store.add("2026-11", "120");
+    api.set.mockRejectedValueOnce({
+      code: "invalid_input",
+      message: "Enter whole hours from 0 to 744",
+    });
+    const { findByLabelText, findByRole } = render(MonthOverrides, { store, defaultHours: "145" });
+    const field = await findByLabelText(/^Required hours for Nov/);
+    await user.clear(field);
+    await user.type(field, "abc");
+    await user.tab();
+    expect((await findByRole("alert")).textContent).toBe("Enter whole hours from 0 to 744");
+    expect(field).toHaveValue("abc");
+  });
+
+  it("keeps a valid row edit shown while the save is in flight", async () => {
+    await store.add("2026-11", "120");
+    let release: () => void = () => undefined;
+    const original = api.set.getMockImplementation()!;
+    api.set.mockImplementationOnce(
+      (month, hours) =>
+        new Promise((resolve) => {
+          release = () => resolve(original(month, hours));
+        }),
+    );
+    const { findByLabelText } = render(MonthOverrides, { store, defaultHours: "145" });
+    const field = await findByLabelText(/^Required hours for Nov/);
+    await user.clear(field);
+    await user.type(field, "100");
+    await user.tab();
+    expect(field).toHaveValue("100");
+    release();
+    await vi.waitFor(() => expect(field).toHaveValue("100"));
   });
 });

@@ -22,6 +22,14 @@ describe("SettingsStore", () => {
     expect(get(store.databasePath)).toBe("/data/tallyhour.db");
   });
 
+  it("a failed preview does not block the form", async () => {
+    api.salaryPreview.mockRejectedValueOnce({ code: "database", message: "boom" });
+    await store.load();
+    expect(get(store.form)).toEqual(FakeSettingsApi.form());
+    expect(get(store.databasePath)).toBe("/data/tallyhour.db");
+    expect(get(store.preview)).toBeNull();
+  });
+
   it("two quick changes both persist without flashing back", async () => {
     await store.load();
     const seen: (string | undefined)[] = [];

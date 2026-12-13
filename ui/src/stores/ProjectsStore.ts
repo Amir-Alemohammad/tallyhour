@@ -14,6 +14,7 @@ export class ProjectsStore {
   private readonly archivedFlag = writable(false);
   private readonly errors: ErrorReporter;
   private includeArchived = false;
+  private requestCount = 0;
 
   readonly page: Readable<ProjectsPage> = { subscribe: this.pageState.subscribe };
   readonly showArchived: Readable<boolean> = { subscribe: this.archivedFlag.subscribe };
@@ -27,8 +28,10 @@ export class ProjectsStore {
   }
 
   async load(): Promise<void> {
+    const request = ++this.requestCount;
     await this.errors.run(async () => {
-      this.pageState.set(await this.api.getPage(this.includeArchived));
+      const page = await this.api.getPage(this.includeArchived);
+      if (request === this.requestCount) this.pageState.set(page);
     });
   }
 

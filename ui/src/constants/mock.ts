@@ -1,3 +1,4 @@
+import { DUPLICATE_NAME_ERROR_CODE, INVALID_INPUT_ERROR_CODE } from "./errors";
 import type { Currency } from "../types/generated/Currency";
 import type { Overtime } from "../types/generated/Overtime";
 import type { SettingsForm } from "../types/generated/SettingsForm";
@@ -86,8 +87,8 @@ export const MOCK_PROJECT_PALETTE = [
 export const MOCK_NO_PROJECT_COLOR = "#8A949B";
 export const MOCK_ERROR_CODES = {
   notFound: "not_found",
-  invalidInput: "invalid_input",
-  duplicateName: "duplicate_name",
+  invalidInput: INVALID_INPUT_ERROR_CODE,
+  duplicateName: DUPLICATE_NAME_ERROR_CODE,
   projectHasEntries: "project_has_entries",
 } as const;
 export const MOCK_INVALID_SPAN = "Check the date and times";

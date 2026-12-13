@@ -54,7 +54,11 @@
                 <Button class="small" onclick={() => onarchive(row)}>
                   {row.archived ? PROJECTS_COPY.restore : PROJECTS_COPY.archive}
                 </Button>
-                <IconButton label="Delete project" icon="trash" onclick={() => ondelete(row)} />
+                <IconButton
+                  label={PROJECTS_COPY.deleteProject}
+                  icon="trash"
+                  onclick={() => ondelete(row)}
+                />
               </span>
             </td>
           </tr>

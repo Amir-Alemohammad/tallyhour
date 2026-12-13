@@ -1,6 +1,6 @@
 use crate::constants::{
-    MAX_AMOUNT, MAX_AMOUNT_DECIMAL_PLACES, MAX_REQUIRED_HOURS, MIN_REQUIRED_HOURS,
-    MIN_TRACKING_VALUE,
+    MAX_AMOUNT, MAX_AMOUNT_DECIMAL_PLACES, MAX_REQUIRED_HOURS, MIN_OVERRIDE_HOURS,
+    MIN_REQUIRED_HOURS, MIN_TRACKING_VALUE,
 };
 
 /// User-facing settings validation messages, built from the limits they describe.
@@ -21,6 +21,10 @@ impl SettingsMessages {
 
     pub fn required_hours_range() -> String {
         format!("Enter whole hours from {MIN_REQUIRED_HOURS} to {MAX_REQUIRED_HOURS}")
+    }
+
+    pub fn override_hours_range() -> String {
+        format!("Enter whole hours from {MIN_OVERRIDE_HOURS} to {MAX_REQUIRED_HOURS}")
     }
 
     pub fn idle_minutes_min() -> String {

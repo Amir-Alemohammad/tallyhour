@@ -30,6 +30,7 @@ describe("MonthOverrideStore", () => {
     expect(get(store.error)).toEqual({
       yearMonth: null,
       message: "Enter whole hours from 0 to 744",
+      text: "800",
     });
     expect(get(toasts.current)).toBeNull();
     expect(onchange).toHaveBeenCalledTimes(1);
@@ -45,6 +46,7 @@ describe("MonthOverrideStore", () => {
     expect(get(store.error)).toEqual({
       yearMonth: "2026-11",
       message: "Enter whole hours from 0 to 744",
+      text: "abc",
     });
     await store.setHours("2026-11", "100");
     expect(get(store.error)).toBeNull();

@@ -51,6 +51,7 @@ export const SETTINGS_TEXT = {
   overridesTitle: "Months with different hours",
   overridesHelp: "These months use their own required hours instead of the default.",
   monthColumn: "Month",
+  monthPicker: "Month",
   hoursColumn: "Required hours",
   addMonth: "Add month",
   add: "Add",

@@ -25,6 +25,21 @@ class ProjectsCopy {
   readonly restore = "Restore";
   readonly newProjectTitle = "New project";
   readonly editProjectTitle = "Edit project";
+  readonly title = "Projects";
+  readonly tabsLabel = "Projects or tags";
+  readonly showArchived = "Show archived";
+  readonly newProject = "+ New project";
+  readonly name = "Name";
+  readonly namePlaceholder = "Project name";
+  readonly color = "Color";
+  readonly estimate = "Estimate (hours, 0 = none)";
+  readonly billableDefault = "Billable by default";
+  readonly saveProject = "Save project";
+  readonly cancel = "Cancel";
+  readonly deleteProject = "Delete project";
+  readonly newTagPlaceholder = "New tag";
+  readonly newTagLabel = "New tag name";
+  readonly addTag = "+ Add tag";
 }
 
 export const PROJECTS_COPY = new ProjectsCopy();

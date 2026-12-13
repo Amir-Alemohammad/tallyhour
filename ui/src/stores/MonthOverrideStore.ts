@@ -9,9 +9,12 @@ import type { ToastStore } from "./ToastStore";
 export class MonthOverrideStore {
   private readonly rowList = writable<MonthOverrideView[]>([]);
   private readonly errorState = writable<OverrideError | null>(null);
+  private readonly pendingState = writable<Record<string, string>>({});
   private readonly reporter: ErrorReporter;
 
   readonly rows: Readable<MonthOverrideView[]> = { subscribe: this.rowList.subscribe };
+  /** Hours typed into a row and not answered yet, by month. */
+  readonly pending: Readable<Record<string, string>> = { subscribe: this.pendingState.subscribe };
   readonly error: Readable<OverrideError | null> = { subscribe: this.errorState.subscribe };
 
   constructor(
@@ -32,24 +35,32 @@ export class MonthOverrideStore {
   }
 
   async add(yearMonth: string, hours: string): Promise<boolean> {
-    return this.mutate(null, () => this.api.set(yearMonth, hours));
+    return this.mutate(null, hours, () => this.api.set(yearMonth, hours));
   }
 
   async setHours(yearMonth: string, hours: string): Promise<void> {
-    await this.mutate(yearMonth, () => this.api.set(yearMonth, hours));
+    this.pendingState.update((pending) => ({ ...pending, [yearMonth]: hours }));
+    try {
+      await this.mutate(yearMonth, hours, () => this.api.set(yearMonth, hours));
+    } finally {
+      this.pendingState.update((pending) =>
+        Object.fromEntries(Object.entries(pending).filter(([month]) => month !== yearMonth)),
+      );
+    }
   }
 
   async remove(yearMonth: string): Promise<void> {
-    await this.mutate(yearMonth, () => this.api.remove(yearMonth));
+    await this.mutate(yearMonth, "", () => this.api.remove(yearMonth));
   }
 
   /** Replaces the rows with the answer; a refused value is shown on `yearMonth`'s row. */
   private async mutate(
     yearMonth: string | null,
+    text: string,
     action: () => Promise<MonthOverrideView[]>,
   ): Promise<boolean> {
     const rows = await this.reporter.attempt(action, OVERRIDE_INLINE_ERROR_CODES, (message) =>
-      this.errorState.set({ yearMonth, message }),
+      this.errorState.set({ yearMonth, message, text }),
     );
     if (rows === null) return false;
     this.rowList.set(rows);

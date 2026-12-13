@@ -10,10 +10,12 @@
 
   let {
     form,
+    saved,
     errors,
     onchange,
   }: {
     form: SettingsForm;
+    saved: SettingsForm;
     errors: FieldErrors;
     onchange: (patch: Partial<SettingsForm>) => void;
   } = $props();
@@ -26,7 +28,7 @@
       <Switch
         compact
         checked={form.idle_prompt}
-        label={SettingsCopy.idleLabel(form.idle_minutes)}
+        label={SettingsCopy.idleLabel(saved.idle_minutes)}
         onchange={(idle_prompt) => onchange({ idle_prompt })}
       />
       <TextField
@@ -45,7 +47,7 @@
       <Switch
         compact
         checked={form.start_reminder}
-        label={SettingsCopy.reminderLabel(form.reminder_time)}
+        label={SettingsCopy.reminderLabel(saved.reminder_time)}
         onchange={(start_reminder) => onchange({ start_reminder })}
       />
       <div class="time">
@@ -64,7 +66,7 @@
       <Switch
         compact
         checked={form.long_timer_warning}
-        label={SettingsCopy.longTimerLabel(form.long_timer_hours)}
+        label={SettingsCopy.longTimerLabel(saved.long_timer_hours)}
         onchange={(long_timer_warning) => onchange({ long_timer_warning })}
       />
       <TextField

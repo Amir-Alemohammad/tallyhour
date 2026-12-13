@@ -6,14 +6,19 @@ import type { FieldErrors, PendingChange } from "../types/settings";
  * (as typed) and the changes still in flight, in the order they were made.
  */
 export class SettingsDraft {
-  private saved: SettingsForm | null = null;
+  private stored: SettingsForm | null = null;
   private invalid: Partial<SettingsForm> = {};
   private pending: PendingChange[] = [];
   private messages: FieldErrors = {};
 
   get form(): SettingsForm | null {
-    if (this.saved === null) return null;
-    return Object.assign({}, this.saved, this.invalid, ...this.pending.map((p) => p.patch));
+    if (this.stored === null) return null;
+    return Object.assign({}, this.stored, this.invalid, ...this.pending.map((p) => p.patch));
+  }
+
+  /** The last stored form, without refused or in-flight values. */
+  get saved(): SettingsForm | null {
+    return this.stored;
   }
 
   get errors(): FieldErrors {
@@ -22,11 +27,13 @@ export class SettingsDraft {
 
   /** The stored form with `patch` on top: what the next save sends. */
   forSave(patch: Partial<SettingsForm>): SettingsForm | null {
-    return this.saved === null ? null : { ...this.saved, ...patch };
+    return this.stored === null ? null : { ...this.stored, ...patch };
   }
 
   load(form: SettingsForm): void {
-    this.saved = form;
+    this.stored = form;
+    this.invalid = {};
+    this.messages = {};
   }
 
   /** The part of `patch` that differs from what is displayed. */
@@ -45,7 +52,7 @@ export class SettingsDraft {
   }
 
   accept(change: PendingChange, stored: SettingsForm): void {
-    this.saved = stored;
+    this.stored = stored;
     for (const key of Object.keys(change.patch)) {
       delete this.invalid[key as keyof SettingsForm];
       delete this.messages[key as keyof FieldErrors];

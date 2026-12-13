@@ -25,12 +25,12 @@
 <div class="add">
   <input
     class="name"
-    placeholder="New tag"
-    aria-label="New tag name"
+    placeholder={PROJECTS_COPY.newTagPlaceholder}
+    aria-label={PROJECTS_COPY.newTagLabel}
     bind:value={name}
     onkeydown={(event) => event.key === "Enter" && add()}
   />
-  <Button variant="primary" onclick={add}>+ Add tag</Button>
+  <Button variant="primary" onclick={add}>{PROJECTS_COPY.addTag}</Button>
 </div>
 <Card padding="16px">
   <div class="chips">

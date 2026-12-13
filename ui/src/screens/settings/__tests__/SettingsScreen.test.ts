@@ -101,6 +101,18 @@ describe("SettingsScreen", () => {
     ).toBeInTheDocument();
   });
 
+  it("tracking labels keep the stored value while a refused one is typed", async () => {
+    const { findByLabelText, getByRole } = mount();
+    const field = await findByLabelText("Idle minutes");
+    await user.clear(field);
+    await user.type(field, "0");
+    await user.tab();
+    expect(field).toHaveValue("0");
+    expect(
+      getByRole("switch", { name: "Ask about idle time after 10 min away" }),
+    ).toBeInTheDocument();
+  });
+
   it("theme choice uses the theme store", async () => {
     const { findByLabelText, getByRole } = mount();
     await findByLabelText("Monthly salary (USD)");
