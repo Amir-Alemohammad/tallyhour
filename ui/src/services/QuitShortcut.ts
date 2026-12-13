@@ -1,4 +1,4 @@
-type KeyChord = Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey">;
+import type { KeyChord } from "../types/keys";
 
 /** Ctrl+Q or Cmd+Q, which quits the app. */
 export class QuitShortcut {

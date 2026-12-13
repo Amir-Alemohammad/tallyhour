@@ -17,14 +17,18 @@ impl WindowPolicy {
         }
     }
 
+    /// Whether a close hides the window: only when a tray was created. No recorded presence
+    /// counts as no tray, so the close quits.
+    pub fn hides_on_close(presence: Option<TrayPresence>) -> bool {
+        presence.is_some_and(TrayPresence::hides_on_close)
+    }
+
     /// Closing the main window hides it, so the timer keeps running in the tray. Without a
     /// tray, the close goes through and quits the app.
     pub fn on_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
         if let WindowEvent::CloseRequested { api, .. } = event {
-            let has_tray = window
-                .try_state::<TrayPresence>()
-                .is_some_and(|presence| presence.hides_on_close());
-            if has_tray && window.label() == MAIN_WINDOW_LABEL {
+            let presence = window.try_state::<TrayPresence>().map(|state| *state);
+            if Self::hides_on_close(presence) && window.label() == MAIN_WINDOW_LABEL {
                 api.prevent_close();
                 let _ = window.hide();
             }
