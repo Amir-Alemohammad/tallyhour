@@ -5,15 +5,14 @@ use support::idle_desk::IdleDesk;
 use support::{tempdir, Ipc};
 use tallyhour_core::period::PeriodPresets;
 use tallyhour_core::types::{PresetKind, SettingsField};
-use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_export::types::ExportOptionKey;
 use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::types::{
-    CalendarWeekView, EntryKey, EntryView, ExportPreview, IdlePeriod, IdlePromptView,
-    MonthOverrideView, Now, PeriodView, PresetView, ProjectView, ProjectsPage, RecentEntries,
-    ReportView, SalaryPreview, SettingsForm, SettingsSaveResult, TagRowView, TagView,
+    CalendarWeekView, EntryView, ExportPreview, IdlePromptView, MonthOverrideView, Now, PeriodView,
+    PresetView, ProjectView, ProjectsPage, RecentEntries, ReportView, SalaryPreview, SettingsForm,
+    SettingsSaveResult, TagRowView, TagView,
 };
-use tallyhour_lib::views::IdlePromptMapper;
+use tallyhour_store::database::Database;
 
 // The real command layer through Tauri's mock runtime, on a database file.
 #[test]
@@ -186,7 +185,7 @@ fn idle_commands_without_a_prompt() {
     let ipc = Ipc::open(&paths);
     let pending: Option<IdlePromptView> = ipc.call("pending_idle", json!({}));
     assert!(pending.is_none());
-    let refused = ipc.call_error("resolve_idle", json!({ "choice": "keep" }));
+    let refused = ipc.call_error("resolve_idle", json!({ "prompt_id": 1, "choice": "keep" }));
     assert_eq!(
         (refused.code.as_str(), refused.message.as_str()),
         ("invalid_input", IdleDesk::STALE)
@@ -198,27 +197,62 @@ fn idle_commands_answer_a_waiting_prompt_once() {
     let dir = tempdir();
     let paths = AppPaths::resolve(dir.path(), None);
     let ipc = Ipc::open(&paths);
-    let fields =
-        json!({ "description": "Spec", "project_id": null, "tag_ids": [], "billable": true });
-    let started: EntryView = ipc.call("start_timer", json!({ "fields": fields }));
-    let period = IdlePeriod {
-        entry: EntryKey::of_view(&started),
-        since_ms: started.start_utc_ms,
-        back_ms: started.start_utc_ms + 1,
-    };
-    let prompt = IdlePromptMapper::view(&period, &started, &FixedOffsetZone::new(0));
-    assert!(ipc.inbox().put(period, prompt.clone()));
+    let prompt = ipc.ask_idle();
     for _ in 0..2 {
         let pending: Option<IdlePromptView> = ipc.call("pending_idle", json!({}));
         assert_eq!(pending, Some(prompt.clone()));
     }
-    let kept: Option<EntryView> = ipc.call("resolve_idle", json!({ "choice": "keep" }));
-    assert_eq!(kept, Some(started));
+    let answer = json!({ "prompt_id": prompt.prompt_id, "choice": "keep" });
+    let kept: Option<EntryView> = ipc.call("resolve_idle", answer.clone());
+    assert_eq!(kept.map(|entry| entry.id), Some(prompt.entry_id));
     let pending: Option<IdlePromptView> = ipc.call("pending_idle", json!({}));
     assert!(pending.is_none());
-    let refused = ipc.call_error("resolve_idle", json!({ "choice": "keep" }));
+    let refused = ipc.call_error("resolve_idle", answer);
     assert_eq!(
         (refused.code.as_str(), refused.message.as_str()),
         ("invalid_input", IdleDesk::STALE)
     );
+}
+
+#[test]
+fn a_failed_idle_answer_leaves_the_prompt_pending() {
+    let dir = tempdir();
+    let paths = AppPaths::resolve(dir.path(), None);
+    let ipc = Ipc::open(&paths);
+    let prompt = ipc.ask_idle();
+    let answer = json!({ "prompt_id": prompt.prompt_id, "choice": "keep" });
+    let other = Database::open(&paths.db_path()).unwrap();
+    other
+        .conn()
+        .execute_batch("ALTER TABLE entries RENAME TO entries_away")
+        .unwrap();
+    let failed = ipc.call_error("resolve_idle", answer.clone());
+    assert_eq!(failed.code, "database");
+    let pending: Option<IdlePromptView> = ipc.call("pending_idle", json!({}));
+    assert_eq!(pending, Some(prompt.clone()));
+    other
+        .conn()
+        .execute_batch("ALTER TABLE entries_away RENAME TO entries")
+        .unwrap();
+    let kept: Option<EntryView> = ipc.call("resolve_idle", answer);
+    assert!(kept.is_some());
+    let pending: Option<IdlePromptView> = ipc.call("pending_idle", json!({}));
+    assert!(pending.is_none());
+}
+
+#[test]
+fn an_answer_to_another_prompt_is_refused_and_keeps_the_waiting_one() {
+    let dir = tempdir();
+    let paths = AppPaths::resolve(dir.path(), None);
+    let ipc = Ipc::open(&paths);
+    let prompt = ipc.ask_idle();
+    let refused = ipc.call_error(
+        "resolve_idle",
+        json!({ "prompt_id": prompt.prompt_id + 1, "choice": "stop" }),
+    );
+    assert_eq!(refused.message, IdleDesk::STALE);
+    let pending: Option<IdlePromptView> = ipc.call("pending_idle", json!({}));
+    assert_eq!(pending, Some(prompt));
+    let running: Option<EntryView> = ipc.call("get_running", json!({}));
+    assert!(running.is_some());
 }

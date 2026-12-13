@@ -72,8 +72,11 @@ impl TrackingRunner {
         let (Some(period), Some(running)) = (output.idle, input.snapshot.running.as_ref()) else {
             return;
         };
-        let prompt = IdlePromptMapper::view(&period, running, self.parts.zone.as_ref());
-        if self.parts.inbox.put(period, prompt.clone()) {
+        let zone = self.parts.zone.as_ref();
+        let held = self.parts.inbox.put(period, |prompt_id| {
+            IdlePromptMapper::view(prompt_id, &period, running, zone)
+        });
+        if let Some(prompt) = held {
             self.parts.ui.idle_prompt(&prompt);
         }
     }

@@ -1,23 +1,41 @@
+use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use crate::types::{EntryKey, EntryView, IdlePeriod, IdlePromptView};
 
 /// Holds the one idle prompt waiting for the user's answer, shared by the tracking loop and
-/// the commands. A poisoned lock is treated as an empty inbox.
-#[derive(Debug, Default)]
+/// the commands. Each prompt gets the next number, which its answer must name. A poisoned
+/// lock is treated as an empty inbox.
+#[derive(Debug)]
 pub struct IdleInbox {
     slot: Mutex<Option<(IdlePeriod, IdlePromptView)>>,
+    next_id: AtomicI64,
+}
+
+impl Default for IdleInbox {
+    fn default() -> IdleInbox {
+        IdleInbox {
+            slot: Mutex::new(None),
+            next_id: AtomicI64::new(1),
+        }
+    }
 }
 
 impl IdleInbox {
-    /// Holds the prompt; false, and nothing changes, when one is already open.
-    pub fn put(&self, period: IdlePeriod, prompt: IdlePromptView) -> bool {
+    /// Holds the prompt `prompt` makes from its number and gives it back; `None`, and nothing
+    /// changes, when one is already open.
+    pub fn put(
+        &self,
+        period: IdlePeriod,
+        prompt: impl FnOnce(i64) -> IdlePromptView,
+    ) -> Option<IdlePromptView> {
         let mut slot = self.slot();
         if slot.is_some() {
-            return false;
+            return None;
         }
-        *slot = Some((period, prompt));
-        true
+        let prompt = prompt(self.next_id.fetch_add(1, Ordering::Relaxed));
+        *slot = Some((period, prompt.clone()));
+        Some(prompt)
     }
 
     pub fn pending(&self) -> Option<IdlePromptView> {
@@ -28,9 +46,25 @@ impl IdleInbox {
         self.slot().is_some()
     }
 
-    /// Clears the inbox and gives the period that was waiting, if any.
-    pub fn take(&self) -> Option<IdlePeriod> {
-        self.slot().take().map(|(period, _)| period)
+    /// The waiting period when the waiting prompt is `prompt_id`; it stays in the inbox.
+    pub fn period_of(&self, prompt_id: i64) -> Option<IdlePeriod> {
+        self.slot()
+            .as_ref()
+            .filter(|(_, prompt)| prompt.prompt_id == prompt_id)
+            .map(|(period, _)| *period)
+    }
+
+    /// Clears the inbox when the waiting prompt is still `prompt_id`, so a prompt that came
+    /// in meanwhile is kept. True when it was cleared.
+    pub fn take_if(&self, prompt_id: i64) -> bool {
+        let mut slot = self.slot();
+        let same = slot
+            .as_ref()
+            .is_some_and(|(_, prompt)| prompt.prompt_id == prompt_id);
+        if same {
+            *slot = None;
+        }
+        same
     }
 
     /// Drops a waiting prompt that is not about `running` (matched by id and start), as when

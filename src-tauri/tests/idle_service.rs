@@ -4,6 +4,7 @@ use support::idle_desk::IdleDesk;
 use support::tray_fixture::TrayFixture;
 use support::utc;
 use tallyhour_core::zone::FixedOffsetZone;
+use tallyhour_lib::errors::AppError;
 use tallyhour_lib::services::IdleInbox;
 use tallyhour_lib::types::{EntryKey, IdleChoice, IdlePeriod};
 use tallyhour_lib::views::IdlePromptMapper;
@@ -257,22 +258,34 @@ fn a_stale_period_is_refused_and_writes_nothing() {
 fn prompt_labels() {
     let running = TrayFixture::running_view(1, "Sprint", "Platform API", IdleDesk::at(9, 0));
     let view = IdlePromptMapper::view(
+        4,
         &IdleDesk::period((10, 0), (10, 12)),
         &running,
         &FixedOffsetZone::new(210),
     );
     assert_eq!(
         (
+            view.prompt_id,
             view.entry_id,
+            view.entry_start_ms,
             view.away_minutes,
             view.away_label.as_str(),
             view.since_label.as_str(),
             view.project_name.as_str()
         ),
-        (1, 12, "12 min", "13:30", "Platform API")
+        (
+            4,
+            1,
+            IdleDesk::at(9, 0),
+            12,
+            "12 min",
+            "13:30",
+            "Platform API"
+        )
     );
     let zone = FixedOffsetZone::new(0);
     let overnight = IdlePromptMapper::view(
+        1,
         &IdleDesk::span(utc(2026, 12, 8, 18, 5), utc(2026, 12, 9, 8, 40)),
         &running,
         &zone,
@@ -285,47 +298,49 @@ fn prompt_labels() {
         ),
         (875, "14 h 35 min", "Tue, Dec 8 18:05")
     );
-    let two_hours = IdlePromptMapper::view(&IdleDesk::period((10, 0), (12, 0)), &running, &zone);
+    let two_hours = IdlePromptMapper::view(1, &IdleDesk::period((10, 0), (12, 0)), &running, &zone);
     assert_eq!(
         (two_hours.away_minutes, two_hours.away_label.as_str()),
         (120, "2 h")
     );
-    let ninety = IdlePromptMapper::view(&IdleDesk::period((10, 0), (11, 30)), &running, &zone);
+    let ninety = IdlePromptMapper::view(1, &IdleDesk::period((10, 0), (11, 30)), &running, &zone);
     assert_eq!(ninety.away_label, "1 h 30 min");
 }
 
 #[test]
-fn the_inbox_holds_one_prompt() {
-    let running = TrayFixture::running_view(1, "Sprint", "Platform API", IdleDesk::at(9, 0));
-    let zone = FixedOffsetZone::new(0);
+fn the_inbox_holds_one_prompt_and_numbers_each() {
+    let desk = IdleDesk::new();
     let p1 = IdleDesk::period((10, 0), (10, 20));
     let p2 = IdleDesk::period((11, 0), (11, 30));
-    let view1 = IdlePromptMapper::view(&p1, &running, &zone);
-    let view2 = IdlePromptMapper::view(&p2, &running, &zone);
     let inbox = IdleInbox::default();
     assert!(!inbox.is_open());
-    assert!(inbox.put(p1, view1.clone()));
+    let view1 = desk.ask(&inbox, p1);
     assert!(inbox.is_open());
-    assert!(!inbox.put(p2, view2));
-    assert_eq!(inbox.pending(), Some(view1));
-    assert_eq!(inbox.take(), Some(p1));
+    assert!(inbox.put(p2, |_| unreachable!("refused")).is_none());
+    assert_eq!(inbox.pending(), Some(view1.clone()));
+    assert_eq!(inbox.period_of(view1.prompt_id), Some(p1));
+    assert_eq!(inbox.period_of(view1.prompt_id + 1), None);
+    assert!(!inbox.take_if(view1.prompt_id + 1)); // another prompt's answer clears nothing
+    assert!(inbox.is_open());
+    assert!(inbox.take_if(view1.prompt_id));
     assert!(!inbox.is_open());
     assert_eq!(inbox.pending(), None);
-    assert_eq!(inbox.take(), None);
+    assert!(!inbox.take_if(view1.prompt_id));
+    let view2 = desk.ask(&inbox, p2);
+    assert!(view2.prompt_id > view1.prompt_id);
 }
 
 #[test]
 fn expire_unless_drops_only_a_prompt_that_does_not_match_the_running_entry() {
+    let desk = IdleDesk::new();
     let period = IdleDesk::period((10, 0), (10, 20));
-    let zone = FixedOffsetZone::new(0);
-    let same = TrayFixture::running_view(1, "Sprint", "Platform API", IdleDesk::at(9, 0));
-    let view = IdlePromptMapper::view(&period, &same, &zone);
+    let same = desk.running().unwrap();
     let inbox = IdleInbox::default();
 
     assert!(!inbox.expire_unless(None)); // nothing waits, nothing to drop
     assert!(!inbox.is_open());
 
-    inbox.put(period, view.clone());
+    desk.ask(&inbox, period);
     assert!(!inbox.expire_unless(Some(&same)));
     assert!(inbox.is_open());
 
@@ -333,12 +348,81 @@ fn expire_unless_drops_only_a_prompt_that_does_not_match_the_running_entry() {
     assert!(inbox.expire_unless(Some(&reused_id)));
     assert!(!inbox.is_open());
 
-    inbox.put(period, view.clone());
+    desk.ask(&inbox, period);
     let other = TrayFixture::running_view(2, "Other", "Platform API", IdleDesk::at(9, 0));
     assert!(inbox.expire_unless(Some(&other)));
     assert!(!inbox.is_open());
 
-    inbox.put(period, view);
+    desk.ask(&inbox, period);
     assert!(inbox.expire_unless(None));
     assert_eq!(inbox.pending(), None);
+}
+
+#[test]
+fn an_answer_that_fails_on_the_database_keeps_the_prompt() {
+    let desk = IdleDesk::new();
+    let inbox = IdleInbox::default();
+    let prompt = desk.ask(&inbox, IdleDesk::period((10, 0), (10, 20)));
+    desk.break_entries();
+    let failed = desk.answer(
+        &inbox,
+        prompt.prompt_id,
+        IdleChoice::Trim,
+        IdleDesk::at(10, 21),
+    );
+    assert!(matches!(failed, Err(AppError::Database(_))), "{failed:?}");
+    assert_eq!(inbox.pending(), Some(prompt.clone())); // still there to answer again
+    desk.mend_entries();
+    let trimmed = desk
+        .answer(
+            &inbox,
+            prompt.prompt_id,
+            IdleChoice::Trim,
+            IdleDesk::at(10, 21),
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(trimmed.start_utc_ms, IdleDesk::at(9, 20));
+    assert_eq!(inbox.pending(), None);
+}
+
+#[test]
+fn an_answer_to_an_earlier_prompt_is_refused_and_keeps_the_new_one() {
+    let desk = IdleDesk::new();
+    let inbox = IdleInbox::default();
+    let p1 = desk.ask(&inbox, IdleDesk::period((10, 0), (10, 20)));
+    desk.answer(&inbox, p1.prompt_id, IdleChoice::Keep, IdleDesk::at(10, 21))
+        .unwrap();
+    let p2 = desk.ask(&inbox, IdleDesk::period((11, 0), (11, 30))); // same entry
+    for choice in [IdleChoice::Keep, IdleChoice::Trim, IdleChoice::Stop] {
+        let error = desk
+            .answer(&inbox, p1.prompt_id, choice, IdleDesk::at(11, 31))
+            .unwrap_err();
+        assert_eq!(error.to_string(), IdleDesk::STALE);
+    }
+    let running = desk.running().unwrap();
+    assert_eq!(
+        (running.start_utc_ms, running.end_utc_ms),
+        (IdleDesk::at(9, 0), None)
+    );
+    assert_eq!(inbox.pending(), Some(p2));
+}
+
+#[test]
+fn a_stale_answer_to_the_waiting_prompt_clears_it() {
+    let desk = IdleDesk::new();
+    let inbox = IdleInbox::default();
+    let prompt = desk.ask(&inbox, IdleDesk::period((10, 0), (10, 20)));
+    desk.stop(IdleDesk::at(10, 21)); // stopped from the tray while the dialog waits
+    let error = desk
+        .answer(
+            &inbox,
+            prompt.prompt_id,
+            IdleChoice::Stop,
+            IdleDesk::at(10, 22),
+        )
+        .unwrap_err();
+    assert_eq!(error.to_string(), IdleDesk::STALE);
+    assert_eq!(inbox.pending(), None);
+    assert_eq!(desk.entry_count(), 1);
 }

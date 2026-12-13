@@ -1,6 +1,10 @@
 use tallyhour_core::zone::FixedOffsetZone;
-use tallyhour_lib::services::{IdleService, TimerService};
-use tallyhour_lib::types::{EntryFields, EntryKey, EntryView, IdlePeriod};
+use tallyhour_lib::errors::AppError;
+use tallyhour_lib::services::{IdleAnswer, IdleInbox, IdleService, TimerService};
+use tallyhour_lib::types::{
+    EntryFields, EntryKey, EntryView, IdleChoice, IdlePeriod, IdlePromptView,
+};
+use tallyhour_lib::views::IdlePromptMapper;
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
 use tallyhour_store::repos::projects::ProjectRepo;
@@ -63,6 +67,43 @@ impl IdleDesk {
 
     pub fn service(&self) -> IdleService<'_> {
         IdleService::new(&self.db, &self.zone)
+    }
+
+    /// Puts the prompt about `period` on the running entry into `inbox`, as the tracking
+    /// loop does, and gives the prompt as the UI receives it.
+    pub fn ask(&self, inbox: &IdleInbox, period: IdlePeriod) -> IdlePromptView {
+        let running = self.running().unwrap();
+        inbox
+            .put(period, |prompt_id| {
+                IdlePromptMapper::view(prompt_id, &period, &running, &self.zone)
+            })
+            .unwrap()
+    }
+
+    /// Answers prompt `prompt_id` in `inbox`, as the `resolve_idle` command does.
+    pub fn answer(
+        &self,
+        inbox: &IdleInbox,
+        prompt_id: i64,
+        choice: IdleChoice,
+        now_ms: i64,
+    ) -> Result<Option<EntryView>, AppError> {
+        IdleAnswer::new(inbox, &self.db, &self.zone).resolve(prompt_id, choice, now_ms)
+    }
+
+    /// Renames the entries table away, so every entry read fails until `mend_entries`.
+    pub fn break_entries(&self) {
+        self.db
+            .conn()
+            .execute_batch("ALTER TABLE entries RENAME TO entries_away")
+            .unwrap();
+    }
+
+    pub fn mend_entries(&self) {
+        self.db
+            .conn()
+            .execute_batch("ALTER TABLE entries_away RENAME TO entries")
+            .unwrap();
     }
 
     pub fn running(&self) -> Option<EntryView> {

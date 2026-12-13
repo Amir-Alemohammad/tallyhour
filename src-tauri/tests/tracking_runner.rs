@@ -144,6 +144,9 @@ fn a_stopped_timer_expires_the_open_prompt_and_the_watch_resumes() {
     rig.runner.step(t + 801_000);
     assert_eq!(rig.ui.prompts().len(), 2); // the watch asks again
     assert_eq!(rig.ui.prompts()[1].entry_id, 9); // about the new entry
+    assert_eq!(rig.ui.prompts()[1].entry_start_ms, t + 130_000);
+    assert!(rig.ui.prompts()[1].prompt_id > rig.ui.prompts()[0].prompt_id);
+    assert_eq!(rig.inbox.pending(), Some(rig.ui.prompts()[1].clone()));
     assert_eq!(rig.ui.prompts()[1].project_name, "Mobile App");
     assert_eq!(rig.ui.timer_changes(), 1);
 }

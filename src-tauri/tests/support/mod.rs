@@ -166,6 +166,25 @@ impl Ipc {
             .clone()
     }
 
+    /// Starts "Spec" through the commands and puts a prompt about it into the inbox, as the
+    /// tracking loop would; gives the prompt as the UI receives it.
+    pub fn ask_idle(&self) -> tallyhour_lib::types::IdlePromptView {
+        let fields = serde_json::json!({ "description": "Spec", "project_id": null, "tag_ids": [], "billable": true });
+        let started: tallyhour_lib::types::EntryView =
+            self.call("start_timer", serde_json::json!({ "fields": fields }));
+        let period = tallyhour_lib::types::IdlePeriod {
+            entry: tallyhour_lib::types::EntryKey::of_view(&started),
+            since_ms: started.start_utc_ms,
+            back_ms: started.start_utc_ms + 1,
+        };
+        let zone = FixedOffsetZone::new(0);
+        self.inbox()
+            .put(period, |prompt_id| {
+                tallyhour_lib::views::IdlePromptMapper::view(prompt_id, &period, &started, &zone)
+            })
+            .unwrap()
+    }
+
     /// Invokes `cmd` with `body` as its arguments; panics on an error response.
     pub fn call<T: serde::de::DeserializeOwned>(&self, cmd: &str, body: serde_json::Value) -> T {
         match self.invoke(cmd, body) {
