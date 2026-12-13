@@ -40,6 +40,8 @@ fn mockup_november_statement() {
     let p = PayCalculator::calculate(&monthly(dec!(2600), Currency::Usd), &req145(), &nov(), 9045);
     assert_eq!(p.required_minutes, dec!(8700));
     assert_eq!(p.difference_minutes, dec!(345));
+    assert_eq!(p.overtime_minutes, dec!(345));
+    assert_eq!(p.overtime_factor, dec!(1));
     assert_eq!(p.hourly_rate, dec!(17.93));
     assert_eq!(p.regular_pay, dec!(2600.00));
     assert_eq!(p.overtime_pay, dec!(103.10));
@@ -64,6 +66,9 @@ fn overtime_multiplier_applies() {
 #[test]
 fn missing_hours_deducted_only_when_enabled() {
     let mut s = monthly(dec!(2600), Currency::Usd);
+    let short = PayCalculator::calculate(&s, &req145(), &nov(), 8100);
+    assert_eq!(short.difference_minutes, dec!(-600));
+    assert_eq!(short.overtime_minutes, dec!(0));
     assert_eq!(
         PayCalculator::calculate(&s, &req145(), &nov(), 8100).total,
         dec!(2420.69)
@@ -151,4 +156,48 @@ fn zero_hour_month_without_deduction_still_pays_salary() {
         PayCalculator::calculate(&s, &r, &aug, 0).total,
         dec!(2600.00)
     );
+}
+
+#[test]
+fn hourly_half_cent_rounds_up() {
+    for (worked, total) in [
+        (7010, dec!(1770.03)),
+        (7022, dec!(1773.06)),
+        (7034, dec!(1776.09)),
+    ] {
+        let p = PayCalculator::calculate(&hourly(dec!(15.15)), &req145(), &nov(), worked);
+        assert_eq!(p.total, total, "worked {worked}");
+    }
+}
+
+#[test]
+fn monthly_half_cent_salary_rounds_up_with_deduction() {
+    let feb_part = Period::new(d(2026, 2, 9), d(2026, 2, 28)).unwrap();
+    let p = PayCalculator::calculate(
+        &monthly(dec!(1040.34), Currency::Usd),
+        &req145(),
+        &feb_part,
+        6525,
+    );
+    assert_eq!(p.required_minutes, dec!(6525));
+    assert_eq!(p.regular_pay, dec!(780.26));
+    assert_eq!(p.total, dec!(780.26));
+}
+
+#[test]
+fn zero_required_fallback_uses_required_hours_default() {
+    let weekend = Period::new(d(2026, 11, 7), d(2026, 11, 8)).unwrap();
+    let r = RequiredHours::new(160, Default::default());
+    let p = PayCalculator::calculate(&monthly(dec!(2600), Currency::Usd), &r, &weekend, 120);
+    assert_eq!(p.hourly_rate, dec!(16.25));
+    assert_eq!(p.overtime_pay, dec!(32.50));
+}
+
+#[test]
+fn zero_required_fallback_with_zero_default_does_not_panic() {
+    let weekend = Period::new(d(2026, 11, 7), d(2026, 11, 8)).unwrap();
+    let r = RequiredHours::new(0, Default::default());
+    let p = PayCalculator::calculate(&monthly(dec!(2600), Currency::Usd), &r, &weekend, 120);
+    assert_eq!(p.hourly_rate, dec!(0.00));
+    assert_eq!(p.total, dec!(0.00));
 }

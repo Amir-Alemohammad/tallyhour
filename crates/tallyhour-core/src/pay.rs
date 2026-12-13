@@ -4,7 +4,7 @@ use crate::calendar::WorkCalendar;
 use crate::constants::MINUTES_PER_HOUR;
 use crate::money::MoneyFormat;
 use crate::required::RequiredHours;
-use crate::types::pay::PayBreakdown;
+use crate::types::pay::{PayBasis, PayBreakdown};
 use crate::types::{PayMode, Period, Settings};
 
 /// Salary math: one calculation over the whole period, rounded once per money field.
@@ -19,11 +19,12 @@ impl PayCalculator {
     ) -> PayBreakdown {
         let worked = Decimal::from(worked_minutes);
         let required_minutes = required.period_minutes(period);
-        let rate = Self::effective_rate(settings, period, required_minutes);
-        let regular = Self::regular_pay(settings, period, rate, worked, required_minutes);
+        let salary = Self::period_salary(settings, period);
+        let basis = Self::basis(settings, required, salary, required_minutes);
+        let regular = Self::regular_pay(settings, &basis, salary, worked, required_minutes);
         let overtime_minutes = (worked - required_minutes).max(Decimal::ZERO);
         let factor = settings.overtime.factor();
-        let overtime = Self::overtime_pay(overtime_minutes, rate, factor);
+        let overtime = basis.amount_for(overtime_minutes) * factor;
         let round = |amount| MoneyFormat::round(amount, settings.currency);
 
         PayBreakdown {
@@ -32,7 +33,7 @@ impl PayCalculator {
             worked_minutes,
             required_minutes,
             difference_minutes: worked - required_minutes,
-            hourly_rate: round(rate),
+            hourly_rate: round(basis.hourly_rate(Decimal::from(MINUTES_PER_HOUR))),
             regular_pay: round(regular),
             overtime_minutes,
             overtime_factor: factor,
@@ -41,8 +42,12 @@ impl PayCalculator {
         }
     }
 
-    /// Salary for the period: each month's amount scaled by the weekdays inside the period.
-    fn monthly_period_salary(settings: &Settings, period: &Period) -> Decimal {
+    /// Monthly mode: each month's amount scaled by the weekdays inside the period.
+    /// Hourly mode has no salary.
+    fn period_salary(settings: &Settings, period: &Period) -> Decimal {
+        if settings.pay_mode == PayMode::Hourly {
+            return Decimal::ZERO;
+        }
         period
             .months()
             .into_iter()
@@ -53,37 +58,39 @@ impl PayCalculator {
             .sum()
     }
 
-    fn effective_rate(settings: &Settings, period: &Period, required_minutes: Decimal) -> Decimal {
+    fn basis(
+        settings: &Settings,
+        required: &RequiredHours,
+        salary: Decimal,
+        required_minutes: Decimal,
+    ) -> PayBasis {
+        let minutes_per_hour = Decimal::from(MINUTES_PER_HOUR);
         match settings.pay_mode {
-            PayMode::Hourly => settings.amount,
-            PayMode::Monthly if required_minutes > Decimal::ZERO => {
-                Self::monthly_period_salary(settings, period) / Self::hours(required_minutes)
-            }
-            PayMode::Monthly => settings.amount / Decimal::from(settings.required_hours_default),
+            PayMode::Hourly => PayBasis {
+                numerator: settings.amount,
+                denominator: minutes_per_hour,
+            },
+            PayMode::Monthly if required_minutes > Decimal::ZERO => PayBasis {
+                numerator: salary,
+                denominator: required_minutes,
+            },
+            PayMode::Monthly => PayBasis {
+                numerator: settings.amount,
+                denominator: Decimal::from(required.default_hours()) * minutes_per_hour,
+            },
         }
     }
 
     fn regular_pay(
         settings: &Settings,
-        period: &Period,
-        rate: Decimal,
+        basis: &PayBasis,
+        salary: Decimal,
         worked: Decimal,
         required_minutes: Decimal,
     ) -> Decimal {
-        let by_hours = rate * Self::hours(worked.min(required_minutes));
-        match settings.pay_mode {
-            PayMode::Monthly if !settings.deduct_missing => {
-                Self::monthly_period_salary(settings, period)
-            }
-            _ => by_hours,
+        if settings.pay_mode == PayMode::Monthly && !settings.deduct_missing {
+            return salary;
         }
-    }
-
-    fn overtime_pay(overtime_minutes: Decimal, rate: Decimal, factor: Decimal) -> Decimal {
-        Self::hours(overtime_minutes) * rate * factor
-    }
-
-    fn hours(minutes: Decimal) -> Decimal {
-        minutes / Decimal::from(MINUTES_PER_HOUR)
+        basis.amount_for(worked.min(required_minutes))
     }
 }

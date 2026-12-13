@@ -22,6 +22,10 @@ impl RequiredHours {
         }
     }
 
+    pub fn default_hours(&self) -> u32 {
+        self.default_hours
+    }
+
     pub fn month_hours(&self, ym: YearMonth) -> u32 {
         self.overrides
             .get(&ym)
