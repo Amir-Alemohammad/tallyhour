@@ -8,6 +8,7 @@ import type { SettingsForm } from "../types/generated/SettingsForm";
 import type { SpanInput } from "../types/generated/SpanInput";
 import type { ThemeChoice } from "../types/generated/ThemeChoice";
 import type { MockBackendOptions } from "../types/mock";
+import { MockCalendarWeek } from "./MockCalendarWeek";
 import { MockCatalog } from "./MockCatalog";
 import { MockDb } from "./MockDb";
 import { MockEntries } from "./MockEntries";
@@ -59,6 +60,7 @@ export class MockBackend {
     const sections = new MockReportSections(money);
     const report = new MockReport(db, views, pay, required, rows, sections, money);
     const exports = new MockExport(db, report);
+    const calendar = new MockCalendarWeek(db, views, now);
     this.handlers = {
       [COMMANDS.getRunning]: () => timer.running(),
       [COMMANDS.startTimer]: (a) => timer.start(a.fields as EntryFields),
@@ -103,6 +105,7 @@ export class MockBackend {
       [COMMANDS.reportPresets]: () => periods.presets(),
       [COMMANDS.exportPreview]: (a) => exports.preview(a.request as ExportRequest),
       [COMMANDS.exportFile]: (a) => exports.save(a.request as ExportRequest),
+      [COMMANDS.calendarWeek]: (a) => calendar.week(a.offset as number),
       [COMMANDS.shiftPeriod]: (a) => periods.shift(a.period as PeriodInput, a.direction as number),
     };
   }

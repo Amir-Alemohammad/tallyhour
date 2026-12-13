@@ -13,6 +13,8 @@ import type { SalaryPreview } from "../../types/generated/SalaryPreview";
 import type { SettingsForm } from "../../types/generated/SettingsForm";
 import type { SettingsSaveResult } from "../../types/generated/SettingsSaveResult";
 import type { TagRowView } from "../../types/generated/TagRowView";
+import { BlockClusters } from "../../test/BlockClusters";
+import type { CalendarWeekView } from "../../types/generated/CalendarWeekView";
 import { ExportFixture } from "../../test/ExportFixture";
 import { MockBackend } from "../MockBackend";
 
@@ -50,6 +52,7 @@ const sampleArgs: Partial<Record<CommandName, Record<string, unknown>>> = {
   delete_entry: { id: 1 },
   restore_entry: { fields, start_utc_ms: NOW - 7_200_000, end_utc_ms: NOW - 3_600_000 },
   list_recent: { days: 14 },
+  [COMMANDS.calendarWeek]: { offset: 0 },
   list_projects: { include_archived: true },
   create_project: { name: "Quick" },
   create_tag: { name: "quick" },
@@ -138,6 +141,32 @@ describe("MockBackend", () => {
       if (failure === null) expect(result, name).not.toBeUndefined();
       else expect(failure, name).toHaveProperty("code");
     }
+  });
+
+  it("serves a calendar week with the running block and no hidden overlaps", () => {
+    const b = backend();
+    const week = b.handle("calendar_week", { offset: 0 }) as CalendarWeekView;
+    expect(week.days).toHaveLength(7);
+    expect(week.days[0].label).toMatch(/^Mon \d+$/);
+    expect(week.days.filter((d) => d.today)).toHaveLength(1);
+    expect(week.days.flatMap((d) => d.blocks).filter((x) => x.live !== null)).toHaveLength(1);
+    for (const day of week.days) {
+      for (const a of day.blocks) {
+        expect(a.top).toBeGreaterThanOrEqual(0);
+        expect(a.top + a.height).toBeLessThanOrEqual(week.window_minutes);
+        for (const c of day.blocks)
+          if (a !== c && a.top < c.top + c.height && c.top < a.top + a.height)
+            expect(a.column).not.toBe(c.column);
+      }
+      for (const cluster of BlockClusters.of(day.blocks)) {
+        const widths = new Set(cluster.map((x) => x.columns));
+        expect(widths.size).toBe(1);
+        expect(widths.has(Math.max(...cluster.map((x) => x.column)) + 1)).toBe(true);
+      }
+    }
+    const before = b.handle("calendar_week", { offset: -1 }) as CalendarWeekView;
+    expect(before.label).not.toBe(week.label);
+    expect(before.days.flatMap((d) => d.blocks).every((x) => x.live === null)).toBe(true);
   });
 
   it("projects page, refused delete and estimate label", () => {

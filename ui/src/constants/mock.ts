@@ -292,3 +292,13 @@ export const MOCK_EXPORT = {
     due: "Salary due",
   },
 } as const;
+
+/** Mirrors of the Rust calendar constants the mock must match. */
+export const MOCK_CALENDAR = {
+  firstHour: 7,
+  endHour: 20,
+  minBlockMinutes: 30,
+  runningPrefix: "running · ",
+  runningEnd: "now",
+  timeSeparator: "–",
+};

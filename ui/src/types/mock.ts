@@ -78,3 +78,15 @@ export type MockBucket = { label: string; minutes: number; target: MockFraction;
 
 /** `emptyEntries` starts without any seeded entry, the running one included. */
 export type MockBackendOptions = { emptyEntries?: boolean };
+
+/** Where an entry sits in a calendar day window, in minutes from the window start. */
+export type MockBlockSpan = {
+  top: number;
+  height: number;
+  visible: number;
+  cut_top: boolean;
+  cut_bottom: boolean;
+};
+
+/** The side-by-side slot of one calendar block. */
+export type MockColumnSlot = { column: number; columns: number };
