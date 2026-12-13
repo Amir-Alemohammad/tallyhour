@@ -184,3 +184,21 @@ pub fn november_entries() -> Vec<TimeEntry> {
     }
     entries
 }
+
+/// The checked-in Clockify report files, one shared copy of each.
+pub struct ClockifyFixture;
+
+impl ClockifyFixture {
+    pub const US: &'static [u8] = include_bytes!("../fixtures/clockify/us_12h_bom.csv");
+    pub const DMY: &'static [u8] = include_bytes!("../fixtures/clockify/dmy_24h.csv");
+    pub const ISO: &'static [u8] = include_bytes!("../fixtures/clockify/iso.csv");
+    pub const AMBIGUOUS: &'static [u8] = include_bytes!("../fixtures/clockify/ambiguous.csv");
+    pub const MIXED: &'static [u8] = include_bytes!("../fixtures/clockify/mixed.csv");
+    pub const MISSING_COLUMN: &'static [u8] =
+        include_bytes!("../fixtures/clockify/missing_column.csv");
+    pub const HEADER_ONLY: &'static [u8] = include_bytes!("../fixtures/clockify/header_only.csv");
+    pub const LOOSE_HEADERS: &'static [u8] =
+        b" start date ,START TIME,End Date,end time\n11/03/2026,09:00,11/03/2026,10:00\n";
+    pub const NOT_UTF8: &'static [u8] =
+        b"Start Date,Start Time,End Date,End Time\n\xff\xfe,1,2,3\n";
+}

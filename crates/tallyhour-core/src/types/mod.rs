@@ -1,3 +1,5 @@
+pub mod clockify;
+pub mod clockify_error;
 pub mod currency;
 pub mod duration;
 pub mod entry;

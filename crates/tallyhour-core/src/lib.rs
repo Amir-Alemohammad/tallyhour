@@ -1,4 +1,5 @@
 pub mod calendar;
+pub mod clockify;
 pub mod constants;
 pub mod duration;
 pub mod labels;
