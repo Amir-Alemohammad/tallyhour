@@ -18,24 +18,3 @@ pub struct PayBreakdown {
     pub overtime_pay: Decimal,
     pub total: Decimal,
 }
-
-/// Pay per minute as an exact fraction `numerator / denominator`, so that
-/// division happens once, last, and half-cent results are never cut short.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct PayBasis {
-    pub numerator: Decimal,
-    pub denominator: Decimal,
-}
-
-impl PayBasis {
-    pub fn amount_for(&self, minutes: Decimal) -> Decimal {
-        if self.denominator.is_zero() {
-            return Decimal::ZERO;
-        }
-        self.numerator * minutes / self.denominator
-    }
-
-    pub fn hourly_rate(&self, minutes_per_hour: Decimal) -> Decimal {
-        self.amount_for(minutes_per_hour)
-    }
-}

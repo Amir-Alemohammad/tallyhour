@@ -201,3 +201,18 @@ fn zero_required_fallback_with_zero_default_does_not_panic() {
     assert_eq!(p.hourly_rate, dec!(0.00));
     assert_eq!(p.total, dec!(0.00));
 }
+
+#[test]
+fn partial_month_hourly_half_cent_is_independent_of_required() {
+    let p = Period::new(d(2026, 11, 1), d(2026, 11, 20)).unwrap();
+    let pay = PayCalculator::calculate(&hourly(dec!(15.15)), &req145(), &p, 7034);
+    assert_eq!(pay.total, dec!(1776.09));
+}
+
+#[test]
+fn partial_month_monthly_rate_half_cent_rounds_up() {
+    let p = Period::new(d(2026, 10, 15), d(2026, 11, 20)).unwrap();
+    let r = RequiredHours::new(150, Default::default());
+    let pay = PayCalculator::calculate(&monthly(dec!(2600.25), Currency::Usd), &r, &p, 0);
+    assert_eq!(pay.hourly_rate, dec!(17.34));
+}

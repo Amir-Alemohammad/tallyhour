@@ -8,4 +8,6 @@ pub enum CoreError {
     InvalidSettings(String),
     #[error("invalid year-month: {0}")]
     InvalidYearMonth(String),
+    #[error("arithmetic overflow or division by zero")]
+    ArithmeticOverflow,
 }
