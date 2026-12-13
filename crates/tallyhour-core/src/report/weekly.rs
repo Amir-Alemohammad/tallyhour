@@ -17,8 +17,10 @@ impl WeeklyBuilder {
             .into_iter()
             .map(|group| Self::row(rows, by, &columns, group))
             .collect();
-        let totals: Vec<i64> = (0..columns.len())
-            .map(|i| matrix_rows.iter().map(|row| row.cells[i]).sum())
+        // Totals come from the rows, not the cells: a multi-tag row fills several cells.
+        let totals: Vec<i64> = columns
+            .iter()
+            .map(|column| Self::column_total(rows, column))
             .collect();
         let total = totals.iter().sum();
         WeeklyMatrix {
@@ -55,9 +57,20 @@ impl WeeklyBuilder {
 
     fn cell(rows: &[ReportRow], by: GroupBy, column: &WeekColumn, group: &Group) -> i64 {
         rows.iter()
-            .filter(|row| column.start <= row.date && row.date <= column.end)
+            .filter(|row| Self::in_column(row, column))
             .filter(|row| Grouper::keys(row, by).contains(&group.key))
             .map(|row| row.minutes)
             .sum()
+    }
+
+    fn column_total(rows: &[ReportRow], column: &WeekColumn) -> i64 {
+        rows.iter()
+            .filter(|row| Self::in_column(row, column))
+            .map(|row| row.minutes)
+            .sum()
+    }
+
+    fn in_column(row: &ReportRow, column: &WeekColumn) -> bool {
+        column.start <= row.date && row.date <= column.end
     }
 }

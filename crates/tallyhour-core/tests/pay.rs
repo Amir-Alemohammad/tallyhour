@@ -216,3 +216,24 @@ fn partial_month_monthly_rate_half_cent_rounds_up() {
     let pay = PayCalculator::calculate(&monthly(dec!(2600.25), Currency::Usd), &r, &p, 0);
     assert_eq!(pay.hourly_rate, dec!(17.34));
 }
+
+#[test]
+fn zero_hour_month_with_deduction_pays_full_salary() {
+    let r = RequiredHours::new(
+        145,
+        [(
+            YearMonth {
+                year: 2026,
+                month: 8,
+            },
+            0,
+        )]
+        .into(),
+    );
+    let aug = Period::new(d(2026, 8, 1), d(2026, 8, 31)).unwrap();
+    let s = monthly(dec!(2600), Currency::Usd);
+    assert!(s.deduct_missing);
+    let p = PayCalculator::calculate(&s, &r, &aug, 0);
+    assert_eq!(p.regular_pay, dec!(2600.00));
+    assert_eq!(p.total, dec!(2600.00));
+}

@@ -47,6 +47,22 @@ fn tag_grouping_counts_row_in_each_tag() {
 }
 
 #[test]
+fn multi_tag_rows_are_counted_once_in_totals() {
+    let mut rows = sample_rows();
+    rows[0].tag_names = vec!["backend".to_string(), "team".to_string()];
+    let m = WeeklyBuilder::build(&rows, &nov(), GroupBy::Tag);
+    assert_eq!(m.total, rows.iter().map(|r| r.minutes).sum::<i64>());
+    for (i, column) in m.columns.iter().enumerate() {
+        let expected: i64 = rows
+            .iter()
+            .filter(|r| column.start <= r.date && r.date <= column.end)
+            .map(|r| r.minutes)
+            .sum();
+        assert_eq!(m.totals[i], expected, "column {}", column.label);
+    }
+}
+
+#[test]
 fn daily_chart_for_a_month() {
     let c = ChartBuilder::build(
         &sample_rows(),

@@ -33,8 +33,7 @@ impl PayCalculator {
         let (required_minutes, salary, minute_rate) = Self::basis(settings, required, period)?;
         let difference = worked.checked_sub(required_minutes)?;
         let overtime_minutes = difference.max(Ratio::from_int(0))?;
-        let regular =
-            Self::regular_pay(settings, minute_rate, salary, worked.min(required_minutes)?)?;
+        let regular = Self::regular_pay(settings, minute_rate, salary, required_minutes, worked)?;
         let factor = settings.overtime.factor();
         let overtime = minute_rate
             .checked_mul(overtime_minutes)?
@@ -132,16 +131,26 @@ impl PayCalculator {
         }
     }
 
+    /// Hourly mode pays worked minutes up to the required time. Monthly mode pays the
+    /// salary, minus the missing minutes at the minute rate when deduction is on; with
+    /// no required time nothing is missing, so the full salary is paid.
     fn regular_pay(
         settings: &Settings,
         minute_rate: Ratio,
         salary: Ratio,
-        paid_minutes: Ratio,
+        required_minutes: Ratio,
+        worked: Ratio,
     ) -> Result<Ratio, CoreError> {
-        if settings.pay_mode == PayMode::Monthly && !settings.deduct_missing {
-            return Ok(salary);
+        match settings.pay_mode {
+            PayMode::Hourly => minute_rate.checked_mul(worked.min(required_minutes)?),
+            PayMode::Monthly if !settings.deduct_missing => Ok(salary),
+            PayMode::Monthly => {
+                let missing = required_minutes
+                    .checked_sub(worked)?
+                    .max(Ratio::from_int(0))?;
+                salary.checked_sub(minute_rate.checked_mul(missing)?)
+            }
         }
-        minute_rate.checked_mul(paid_minutes)
     }
 
     fn money(amount: Ratio, currency: Currency) -> Result<Decimal, CoreError> {
