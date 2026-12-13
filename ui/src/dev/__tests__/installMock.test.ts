@@ -31,4 +31,15 @@ describe("installMock hooks", () => {
   it("emits nothing when no timer runs (R23)", async () => {
     expect(await idlePayloads(true)).toEqual([]);
   });
+
+  it("emits timer-changed after a restore is confirmed", async () => {
+    installMock();
+    let changed = 0;
+    const unlisten = await listen(EVENTS.timerChanged, () => (changed += 1));
+    await invoke("restore_pick");
+    await invoke("restore_confirm");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    unlisten();
+    expect(changed).toBe(1);
+  });
 });

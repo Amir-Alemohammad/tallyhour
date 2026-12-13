@@ -305,3 +305,67 @@ export const MOCK_CALENDAR = {
 
 /** Mirrors the Rust `IDLE_PROMPT_STALE` message. */
 export const MOCK_IDLE_STALE = "The timer changed since you were away, so nothing was removed";
+
+/** Mirrors of the Rust import copy, and the fixed sample the mock imports in place of a file. */
+export const MOCK_IMPORT = {
+  fileName: "clockify-detailed-report.csv",
+  orderSample: "03/04/2026",
+  clockStyle: "12-hour",
+  project: "Clockify import",
+  tag: "imported",
+  /** The last three weekdays, newest first: a start hour, a length and a description each. */
+  entries: [
+    { startMinute: 9 * 60, minutes: 90, description: "Quarterly planning notes" },
+    { startMinute: 10 * 60 + 30, minutes: 60, description: "Vendor call follow-up" },
+    { startMinute: 13 * 60, minutes: 135, description: "Invoice reconciliation" },
+  ],
+  formats: {
+    day_first: "DD/MM/YYYY",
+    month_first: "MM/DD/YYYY",
+    year_first: "YYYY-MM-DD",
+  },
+  figures: {
+    format: "Format",
+    rows: "Rows in the file",
+    dates: "Dates",
+    newEntries: "New entries",
+    existing: "Already in Tallyhour",
+    skipped: "Skipped",
+    newProjects: "New projects",
+    newTags: "New tags",
+  },
+  button: "Import",
+  nothingNew: "Nothing new to import",
+  pickOrderFirst: "Pick the date order first",
+  doneMessage: { prefix: "Imported ", source: " from Clockify" },
+  nouns: {
+    entry: ["entry", "entries"],
+    project: ["new project", "new projects"],
+    tag: ["new tag", "new tags"],
+  },
+  subtitleSeparator: " · ",
+} as const;
+
+/** Mirrors of the Rust backup and restore copy. */
+export const MOCK_RESTORE = {
+  backupPrefix: "tallyhour-backup-",
+  backupExtension: ".json",
+  safetyPrefix: "tallyhour-before-restore-",
+  safetyExtension: ".db",
+  figures: {
+    made: "Backup made",
+    entries: "Entries",
+    projects: "Projects",
+    tags: "Tags",
+    overrides: "Months with different hours",
+    dates: "Dates",
+    running: "Running timer",
+  },
+  yes: "Yes",
+  no: "No",
+  warning: {
+    prefix: "Restoring replaces all data in Tallyhour, including ",
+    suffix: " now. The current database is copied next to it first.",
+  },
+  donePrefix: "Backup restored. The old data was saved as ",
+} as const;

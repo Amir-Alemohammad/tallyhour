@@ -111,3 +111,6 @@ declare global {
     tallyhourMock?: MockHooks;
   }
 }
+
+/** One row of the fixed sample the mock imports in place of a Clockify file. */
+export type MockSampleRow = { description: string; start: number; end: number };

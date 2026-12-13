@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { COMMANDS } from "../../constants/commands";
 import { MOCK_IDLE_STALE } from "../../constants/mock";
+import type { ImportDone } from "../../types/generated/ImportDone";
+import type { ImportPreview } from "../../types/generated/ImportPreview";
+import type { RestoreDone } from "../../types/generated/RestoreDone";
+import type { RestorePreview } from "../../types/generated/RestorePreview";
 import type { ExportPreview } from "../../types/generated/ExportPreview";
 import type { ExportSaved } from "../../types/generated/ExportSaved";
 import type { PeriodView } from "../../types/generated/PeriodView";
@@ -78,6 +82,8 @@ const sampleArgs: Partial<Record<CommandName, Record<string, unknown>>> = {
   shift_period: { period: { start: "2026-11-01", end: "2026-11-30" }, direction: 1 },
   export_preview: { request: ExportFixture.request() },
   export_file: { request: ExportFixture.request() },
+  import_clockify_preview: { date_order: "day_first" },
+  import_clockify_commit: { date_order: "day_first" },
 };
 
 /** Only November 2026 entries: 15 days of 10:03, so 150:45 worked ("now" is Dec 11). */
@@ -519,5 +525,76 @@ describe("MockBackend", () => {
       expect(b.idleSample()).toBeNull();
       expect(b.handle("pending_idle", {})).toBeNull();
     });
+  });
+
+  it("imports the sample once after the order is picked", () => {
+    const backend = new MockBackend(() => NOW);
+    const count = () =>
+      (backend.handle("list_recent", { days: 14 }) as RecentEntries).days.flatMap((d) => d.entries)
+        .length;
+    const before = count();
+    const asking = backend.handle("import_clockify_pick", {}) as ImportPreview;
+    expect(asking.date_order).toBeNull();
+    expect(asking.file_name).toBe("clockify-detailed-report.csv");
+    expect(() => backend.handle("import_clockify_commit", { date_order: null })).toThrow();
+    const ready = backend.handle("import_clockify_preview", {
+      date_order: "day_first",
+    }) as ImportPreview;
+    expect(ready.can_import).toBe(true);
+    expect(ready.import_label).toBe("Import 3 entries");
+    expect(ready.figures.map((f) => f.label)).toEqual([
+      "Format",
+      "Rows in the file",
+      "Dates",
+      "New entries",
+      "Already in Tallyhour",
+      "Skipped",
+      "New projects",
+      "New tags",
+    ]);
+    expect(ready.figures[0].value).toBe("DD/MM/YYYY · 12-hour");
+    const done = backend.handle("import_clockify_commit", {
+      date_order: "day_first",
+    }) as ImportDone;
+    expect(done.entries).toBe(3);
+    expect(done.message).toBe("Imported 3 entries from Clockify · 1 new project · 1 new tag");
+    expect(count()).toBe(before + 3);
+    const again = backend.handle("import_clockify_preview", {
+      date_order: "day_first",
+    }) as ImportPreview;
+    expect(again.import_label).toBe("Nothing new to import");
+    expect(again.can_import).toBe(false);
+    expect(again.figures.find((f) => f.label === "Already in Tallyhour")?.value).toBe("3");
+    expect(() => backend.handle("import_clockify_commit", { date_order: "day_first" })).toThrow();
+    expect(backend.handle("import_clockify_cancel", {})).toBeNull();
+  });
+
+  it("saves a backup and previews a restore from the current data", () => {
+    const backend = new MockBackend(() => NOW);
+    expect(backend.handle("backup_save", {})).toEqual({
+      file_name: "tallyhour-backup-2026-12-11.json",
+      path: "~/Downloads/tallyhour-backup-2026-12-11.json",
+    });
+    const preview = backend.handle("restore_pick", {}) as RestorePreview;
+    expect(preview.figures.map((f) => f.label)).toEqual([
+      "Backup made",
+      "Entries",
+      "Projects",
+      "Tags",
+      "Months with different hours",
+      "Dates",
+      "Running timer",
+    ]);
+    expect(preview.figures[0].value).toBe("Dec 11, 2026 10:24");
+    expect(preview.figures.at(-1)?.value).toBe("Yes");
+    expect(preview.warning).toMatch(
+      /^Restoring replaces all data in Tallyhour, including [\d,]+ entries now\. The current database is copied next to it first\.$/,
+    );
+    const done = backend.handle("restore_confirm", {}) as RestoreDone;
+    expect(done.safety_copy).toBe("tallyhour-before-restore-2026-12-11_102400.db");
+    expect(done.message).toBe(
+      "Backup restored. The old data was saved as tallyhour-before-restore-2026-12-11_102400.db",
+    );
+    expect(backend.handle("restore_cancel", {})).toBeNull();
   });
 });

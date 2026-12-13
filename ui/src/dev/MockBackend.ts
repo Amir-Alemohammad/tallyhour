@@ -1,4 +1,5 @@
 import { COMMANDS } from "../constants/commands";
+import type { DateOrder } from "../types/generated/DateOrder";
 import type { ExportRequest } from "../types/generated/ExportRequest";
 import type { IdleChoice } from "../types/generated/IdleChoice";
 import type { IdlePromptView } from "../types/generated/IdlePromptView";
@@ -12,6 +13,7 @@ import type { ThemeChoice } from "../types/generated/ThemeChoice";
 import type { MockBackendOptions } from "../types/mock";
 import { MockCalendarWeek } from "./MockCalendarWeek";
 import { MockCatalog } from "./MockCatalog";
+import { MockData } from "./MockData";
 import { MockDb } from "./MockDb";
 import { MockEntries } from "./MockEntries";
 import { MockExport } from "./MockExport";
@@ -66,6 +68,7 @@ export class MockBackend {
     const report = new MockReport(db, views, pay, required, rows, sections, money);
     const exports = new MockExport(db, report);
     const calendar = new MockCalendarWeek(db, views, now);
+    const data = new MockData(db, catalog, now);
     this.handlers = {
       [COMMANDS.getRunning]: () => timer.running(),
       [COMMANDS.startTimer]: (a) => timer.start(a.fields as EntryFields),
@@ -115,6 +118,15 @@ export class MockBackend {
       [COMMANDS.pendingIdle]: () => this.idle.pending(),
       [COMMANDS.resolveIdle]: (a) =>
         this.idle.resolve(a.prompt_id as number, a.choice as IdleChoice),
+      [COMMANDS.importClockifyPick]: () => data.pickImport(),
+      [COMMANDS.importClockifyPreview]: (a) => data.previewImport(a.date_order as DateOrder),
+      [COMMANDS.importClockifyCommit]: (a) =>
+        data.commitImport((a.date_order ?? null) as DateOrder | null),
+      [COMMANDS.importClockifyCancel]: () => data.cancelImport(),
+      [COMMANDS.backupSave]: () => data.saveBackup(),
+      [COMMANDS.restorePick]: () => data.pickRestore(),
+      [COMMANDS.restoreConfirm]: () => data.confirmRestore(),
+      [COMMANDS.restoreCancel]: () => data.cancelRestore(),
       [COMMANDS.quitApp]: () => null,
     };
   }

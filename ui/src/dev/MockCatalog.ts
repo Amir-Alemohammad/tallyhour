@@ -6,6 +6,7 @@ import {
 import type { ProjectView } from "../types/generated/ProjectView";
 import type { TagView } from "../types/generated/TagView";
 import type { ThemeChoice } from "../types/generated/ThemeChoice";
+import type { MockProject } from "../types/mock";
 import type { MockDb } from "./MockDb";
 import { MockError } from "./MockError";
 import { MockProjects } from "./MockProjects";
@@ -39,6 +40,11 @@ export class MockCatalog {
     };
     this.db.projects.push(project);
     return MockProjects.view(project);
+  }
+
+  /** The project named so, archived or not, ignoring case. */
+  projectNamed(name: string): MockProject | undefined {
+    return MockCatalog.find(this.db.projects, name);
   }
 
   /** Returns the tag already named so (ignoring case), or creates it. */
