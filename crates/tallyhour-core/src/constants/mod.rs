@@ -33,7 +33,10 @@ pub const REQUIRED_MINUTES_BOUNDED: &str = "required-minutes arithmetic is bound
 /// +-23:59, the widest offset `FixedOffsetZone` accepts.
 pub const MAX_ZONE_OFFSET_MINUTES: i32 = 24 * 60 - 1;
 pub const DAYS_PER_WEEK: i64 = 7;
-pub const MILLIS_PER_MINUTE: i64 = 60_000;
+pub const MILLIS_PER_SECOND: i64 = 1000;
+pub const SECONDS_PER_MINUTE: i64 = 60;
+pub const MILLIS_PER_MINUTE: i64 = MILLIS_PER_SECOND * SECONDS_PER_MINUTE;
+pub const MILLIS_PER_HOUR: i64 = MILLIS_PER_MINUTE * MINUTES_PER_HOUR;
 pub const MILLIS_PER_MINUTE_HALF: i64 = MILLIS_PER_MINUTE / 2;
 pub const WEEKDAY_ABBREVIATIONS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 pub const NO_PROJECT_KEY: &str = "-";

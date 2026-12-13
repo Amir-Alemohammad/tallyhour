@@ -91,3 +91,18 @@ pub const CALENDAR_TIME_SEPARATOR: &str = "–";
 pub const CALENDAR_RUNNING_PREFIX: &str = "running · ";
 pub const CALENDAR_RUNNING_END: &str = "now";
 pub const MAX_WEEK_OFFSET: i32 = 10_000;
+
+// Tray
+pub const TRAY_ID: &str = "main";
+pub const TRAY_ITEM_START: &str = "tray-start";
+pub const TRAY_ITEM_STOP: &str = "tray-stop";
+pub const TRAY_ITEM_OPEN: &str = "tray-open";
+pub const TRAY_ITEM_QUIT: &str = "tray-quit";
+pub const TRAY_ITEM_DESCRIPTION: &str = "tray-description";
+pub const TRAY_ITEM_DETAIL: &str = "tray-detail";
+pub const TRAY_TEXT_START: &str = "▶  Start timer";
+pub const TRAY_TEXT_STOP: &str = "■  Stop timer";
+pub const TRAY_TEXT_OPEN: &str = "Open Tallyhour";
+pub const TRAY_TEXT_QUIT: &str = "Quit";
+pub const TRAY_DOT: &str = "● ";
+pub const TRAY_TOOLTIP: &str = "Tallyhour";

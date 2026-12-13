@@ -1,4 +1,7 @@
-use crate::constants::MINUTES_PER_HOUR;
+use crate::constants::{
+    MILLIS_PER_MINUTE, MILLIS_PER_MINUTE_HALF, MILLIS_PER_SECOND, MINUTES_PER_HOUR,
+    SECONDS_PER_MINUTE,
+};
 pub use crate::types::duration::DurationParts;
 
 pub struct DurationFormat;
@@ -17,5 +20,24 @@ impl DurationFormat {
             hours: total / MINUTES_PER_HOUR,
             minutes: total % MINUTES_PER_HOUR,
         }
+    }
+
+    /// Formats milliseconds as a running clock `H:MM:SS`, seconds floored.
+    /// Negative values clamp to zero.
+    pub fn hms(ms: i64) -> String {
+        let total_seconds = ms.max(0) / MILLIS_PER_SECOND;
+        let parts = Self::parts(total_seconds / SECONDS_PER_MINUTE);
+        format!(
+            "{}:{:02}:{:02}",
+            parts.hours,
+            parts.minutes,
+            total_seconds % SECONDS_PER_MINUTE
+        )
+    }
+
+    /// Whole minutes in a span of milliseconds, half up. This is arithmetic, not
+    /// formatting; it lives here so `TimeEntry::minutes` and the tray share one rule.
+    pub fn minutes_of(ms: i64) -> i64 {
+        (ms + MILLIS_PER_MINUTE_HALF).div_euclid(MILLIS_PER_MINUTE)
     }
 }

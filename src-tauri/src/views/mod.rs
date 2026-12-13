@@ -23,6 +23,8 @@ mod report_view_mapper;
 mod required_note_mapper;
 mod salary_preview_mapper;
 mod settings_form_mapper;
+mod tray_diff;
+mod tray_model_mapper;
 mod weekly_mapper;
 
 pub use applied_filters_mapper::AppliedFiltersMapper;
@@ -48,4 +50,6 @@ pub use report_view_mapper::ReportViewMapper;
 pub use required_note_mapper::RequiredNoteMapper;
 pub use salary_preview_mapper::SalaryPreviewMapper;
 pub use settings_form_mapper::SettingsFormMapper;
+pub use tray_diff::TrayDiff;
+pub use tray_model_mapper::TrayModelMapper;
 pub use weekly_mapper::WeeklyMapper;

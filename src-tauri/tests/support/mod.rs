@@ -24,6 +24,10 @@ use tallyhour_store::repos::projects::ProjectRepo;
 use tallyhour_store::repos::settings::SettingsRepo;
 use tallyhour_store::repos::tags::TagRepo;
 
+mod tray_fixture;
+#[allow(unused_imports)]
+pub use tray_fixture::TrayFixture;
+
 static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
 
 /// A unique scratch folder under the system temp dir, removed when dropped.

@@ -37,6 +37,7 @@ mod settings_save_result;
 mod span_input;
 mod tag_row_view;
 mod tag_view;
+mod tray_model;
 mod week_total;
 mod weekly_view;
 
@@ -79,5 +80,6 @@ pub use settings_save_result::SettingsSaveResult;
 pub use span_input::SpanInput;
 pub use tag_row_view::TagRowView;
 pub use tag_view::TagView;
+pub use tray_model::{TrayChange, TrayMenu, TrayModel};
 pub use week_total::WeekTotal;
 pub use weekly_view::{WeeklyCellView, WeeklyRowView, WeeklyView};

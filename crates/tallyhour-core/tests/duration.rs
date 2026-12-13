@@ -18,3 +18,13 @@ fn splits_into_parts() {
         }
     );
 }
+
+#[test]
+fn formats_a_running_clock_and_rounds_minutes_half_up() {
+    assert_eq!(DurationFormat::hms(5_045_000), "1:24:05");
+    assert_eq!(DurationFormat::hms(36_000_999), "10:00:00");
+    assert_eq!(DurationFormat::hms(999), "0:00:00");
+    assert_eq!(DurationFormat::hms(-5), "0:00:00");
+    assert_eq!(DurationFormat::minutes_of(29_999), 0);
+    assert_eq!(DurationFormat::minutes_of(30_000), 1);
+}

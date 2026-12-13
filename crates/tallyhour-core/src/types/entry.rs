@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::ids::{EntryId, ProjectId, TagId};
-use crate::constants::{MILLIS_PER_MINUTE, MILLIS_PER_MINUTE_HALF};
+use crate::duration::DurationFormat;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TimeEntry {
@@ -28,8 +28,7 @@ pub struct EntryDraft {
 impl TimeEntry {
     /// Whole minutes, half up. `None` while the entry is running.
     pub fn minutes(&self) -> Option<i64> {
-        self.end_utc_ms.map(|end| {
-            (end - self.start_utc_ms + MILLIS_PER_MINUTE_HALF).div_euclid(MILLIS_PER_MINUTE)
-        })
+        self.end_utc_ms
+            .map(|end| DurationFormat::minutes_of(end - self.start_utc_ms))
     }
 }
