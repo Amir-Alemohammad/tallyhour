@@ -8,6 +8,7 @@ use tallyhour_core::zone::LocalZone;
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
 
+use super::entries_in_period::EntriesInPeriod;
 use super::view_factory::ViewFactory;
 use crate::constants::{MAX_RECENT_DAYS, RUNNING_ENTRY_SPAN};
 use crate::errors::AppError;
@@ -100,11 +101,9 @@ impl<'a> EntryService<'a> {
     pub fn week_total(&self, today: NaiveDate) -> Result<WeekTotal, AppError> {
         let monday = WorkCalendar::monday_of(today);
         let sunday = monday + Days::new(6);
-        let (from, to) = PeriodRange::utc_bounds(&Period::new(monday, sunday)?);
-        let minutes = EntryRepo::new(self.db)
-            .list_between(from, to)?
+        let period = Period::new(monday, sunday)?;
+        let minutes = EntriesInPeriod::finished(self.db, self.zone, &period)?
             .iter()
-            .filter(|entry| (monday..=sunday).contains(&self.zone.local(entry.start_utc_ms).date()))
             .filter_map(TimeEntry::minutes)
             .sum();
         Ok(WeekTotal { minutes })

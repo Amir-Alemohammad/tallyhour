@@ -149,3 +149,13 @@ impl Ipc {
         }
     }
 }
+
+/// A billable project dialog input.
+pub fn input(name: &str, color: &str, estimate: &str) -> tallyhour_lib::types::ProjectInput {
+    tallyhour_lib::types::ProjectInput {
+        name: name.to_string(),
+        color: color.to_string(),
+        billable_default: true,
+        estimate_hours: estimate.to_string(),
+    }
+}

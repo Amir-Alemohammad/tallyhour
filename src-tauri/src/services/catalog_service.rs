@@ -2,7 +2,9 @@ use tallyhour_store::database::Database;
 use tallyhour_store::repos::projects::ProjectRepo;
 use tallyhour_store::repos::tags::TagRepo;
 
-use crate::constants::{EMPTY_PROJECT_NAME, EMPTY_TAG_NAME, PROJECT_PALETTE};
+use super::input_rules::InputRules;
+use super::project_palette::ProjectPalette;
+use crate::constants::{EMPTY_PROJECT_NAME, EMPTY_TAG_NAME};
 use crate::errors::AppError;
 use crate::types::{ProjectView, TagView};
 
@@ -28,16 +30,15 @@ impl<'a> CatalogService<'a> {
 
     /// Quick create: billable by default, no estimate, the next palette color.
     pub fn create_project(&self, name: &str) -> Result<ProjectView, AppError> {
-        let name = Self::required(name, EMPTY_PROJECT_NAME)?;
-        let repo = ProjectRepo::new(self.db);
-        let color = PROJECT_PALETTE[repo.list(true)?.len() % PROJECT_PALETTE.len()];
-        let project = repo.create(name, color, true, None)?;
+        let name = InputRules::required(name, EMPTY_PROJECT_NAME)?;
+        let color = ProjectPalette::next(self.db)?;
+        let project = ProjectRepo::new(self.db).create(name, color, true, None)?;
         Ok(ProjectView::from(&project))
     }
 
     /// Returns the tag already named so (ignoring case), or creates it.
     pub fn create_tag(&self, name: &str) -> Result<TagView, AppError> {
-        let name = Self::required(name, EMPTY_TAG_NAME)?;
+        let name = InputRules::required(name, EMPTY_TAG_NAME)?;
         let repo = TagRepo::new(self.db);
         let existing = repo
             .list()?
@@ -48,14 +49,5 @@ impl<'a> CatalogService<'a> {
             None => repo.create(name)?,
         };
         Ok(TagView::from(&tag))
-    }
-
-    /// The trimmed name, or `InvalidInput(empty_message)` when nothing is left.
-    fn required<'n>(name: &'n str, empty_message: &str) -> Result<&'n str, AppError> {
-        let name = name.trim();
-        if name.is_empty() {
-            return Err(AppError::InvalidInput(empty_message.to_string()));
-        }
-        Ok(name)
     }
 }

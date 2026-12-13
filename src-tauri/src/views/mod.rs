@@ -2,10 +2,12 @@
 
 mod catalog_lookup;
 mod entry_view_mapper;
+mod project_row_mapper;
 mod recent_builder;
 mod recent_window;
 
 pub use catalog_lookup::CatalogLookup;
 pub use entry_view_mapper::EntryViewMapper;
+pub use project_row_mapper::ProjectRowMapper;
 pub use recent_builder::RecentEntriesBuilder;
 pub use recent_window::RecentWindow;

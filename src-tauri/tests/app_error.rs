@@ -1,4 +1,5 @@
 use tallyhour_core::types::error::CoreError;
+use tallyhour_core::types::{SettingsField, SettingsIssue};
 use tallyhour_lib::errors::AppError;
 use tallyhour_store::error::StoreError;
 
@@ -24,4 +25,32 @@ fn serializes_as_code_and_message() {
         .as_str()
         .unwrap()
         .contains("Give the project a name"));
+}
+
+#[test]
+fn messages_shown_to_the_user() {
+    assert_eq!(
+        AppError::ProjectHasEntries.to_string(),
+        "It has time entries. Archive it instead."
+    );
+    assert_eq!(
+        AppError::DuplicateName("Ops".into()).to_string(),
+        "The name “Ops” is already taken"
+    );
+    let issue = SettingsIssue {
+        field: SettingsField::Amount,
+        message: "Use at most 4 decimal places".into(),
+    };
+    assert_eq!(
+        AppError::from(CoreError::InvalidSettings(issue)),
+        AppError::InvalidInput("Use at most 4 decimal places".into())
+    );
+    assert_eq!(
+        AppError::from(StoreError::ProjectHasEntries(3)).code(),
+        "project_has_entries"
+    );
+    assert_eq!(
+        AppError::from(StoreError::DuplicateName("a".into())).code(),
+        "duplicate_name"
+    );
 }

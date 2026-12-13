@@ -1,0 +1,124 @@
+mod support;
+
+use support::{d, input, migrated, utc};
+use tallyhour_core::types::entry::EntryDraft;
+use tallyhour_core::types::ids::ProjectId;
+use tallyhour_core::zone::FixedOffsetZone;
+use tallyhour_lib::errors::AppError;
+use tallyhour_lib::services::ProjectService;
+use tallyhour_store::database::Database;
+use tallyhour_store::repos::entries::EntryRepo;
+
+fn add_entry(db: &Database, project: i64, start_ms: i64, minutes: i64) {
+    EntryRepo::new(db)
+        .create(&EntryDraft {
+            description: "work".to_string(),
+            project_id: Some(ProjectId(project)),
+            billable: true,
+            tag_ids: Vec::new(),
+            start_utc_ms: start_ms,
+            end_utc_ms: Some(start_ms + minutes * 60_000),
+        })
+        .unwrap();
+}
+
+#[test]
+fn page_counts_this_month_by_local_date_and_shows_estimate_progress() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(210);
+    let svc = ProjectService::new(&db, &zone);
+    let project = svc.add(&input("Platform API", "#4C8DFF", "400")).unwrap();
+    add_entry(&db, project.id, utc(2026, 10, 31, 21, 0), 60);
+    add_entry(&db, project.id, utc(2026, 11, 30, 21, 0), 60);
+    add_entry(&db, project.id, utc(2026, 10, 10, 8, 0), 8925);
+    let row = &svc.page(false, d(2026, 11, 15)).unwrap().rows[0];
+    assert_eq!((row.month_minutes, row.month_label.as_str()), (60, "1:00"));
+    assert_eq!(row.estimate_hours, Some(400));
+    assert_eq!(row.estimate_percent, Some(37));
+    assert_eq!(
+        row.estimate_label.as_deref(),
+        Some("151 of 400 h, all time")
+    );
+}
+
+#[test]
+fn add_trims_and_validates_input() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let svc = ProjectService::new(&db, &zone);
+    let today = d(2026, 11, 15);
+    assert_eq!(
+        svc.add(&input("  Ops ", "#2BB3A3", "0")).unwrap().name,
+        "Ops"
+    );
+    assert!(
+        matches!(svc.add(&input("X", "red", "0")), Err(AppError::InvalidInput(m)) if m == "Pick a color")
+    );
+    assert!(
+        matches!(svc.add(&input("Y", "#2BB3A3", "1.5")), Err(AppError::InvalidInput(m)) if m == "Enter the estimate as whole hours, 0 for none")
+    );
+    assert!(
+        matches!(svc.add(&input(" ", "#2BB3A3", "0")), Err(AppError::InvalidInput(m)) if m == "Give the project a name")
+    );
+    assert!(matches!(
+        svc.add(&input("ops", "#2BB3A3", "0")),
+        Err(AppError::DuplicateName(_))
+    ));
+    assert_eq!(svc.page(true, today).unwrap().rows[0].estimate_hours, None);
+}
+
+#[test]
+fn edit_renames_and_keeps_archived() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let svc = ProjectService::new(&db, &zone);
+    let id = svc.add(&input("Ops", "#2BB3A3", "0")).unwrap().id;
+    svc.set_archived(id, true).unwrap();
+    let view = svc.edit(id, &input("Ops 2", "#2BB3A3", "12")).unwrap();
+    assert!(view.archived);
+    let rows = svc.page(true, d(2026, 11, 15)).unwrap().rows;
+    assert_eq!(
+        (rows[0].name.as_str(), rows[0].estimate_hours),
+        ("Ops 2", Some(12))
+    );
+}
+
+#[test]
+fn archived_rows_only_with_the_switch_and_restore_works() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let svc = ProjectService::new(&db, &zone);
+    let today = d(2026, 11, 15);
+    let id = svc.add(&input("Ops", "#2BB3A3", "0")).unwrap().id;
+    assert!(svc.set_archived(id, true).unwrap().archived);
+    assert!(svc.page(false, today).unwrap().rows.is_empty());
+    assert!(svc.page(true, today).unwrap().rows[0].archived);
+    assert!(!svc.set_archived(id, false).unwrap().archived);
+}
+
+#[test]
+fn delete_is_refused_while_entries_exist() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let svc = ProjectService::new(&db, &zone);
+    let with_entries = svc.add(&input("Busy", "#2BB3A3", "0")).unwrap().id;
+    let empty = svc.add(&input("Empty", "#2BB3A3", "0")).unwrap().id;
+    add_entry(&db, with_entries, utc(2026, 11, 1, 8, 0), 30);
+    assert_eq!(
+        svc.delete(with_entries).unwrap_err(),
+        AppError::ProjectHasEntries
+    );
+    svc.delete(empty).unwrap();
+    assert_eq!(svc.delete(empty).unwrap_err(), AppError::NotFound);
+}
+
+#[test]
+fn page_offers_the_palette_and_the_next_color() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let page = ProjectService::new(&db, &zone)
+        .page(true, d(2026, 11, 15))
+        .unwrap();
+    assert_eq!(page.palette.len(), 8);
+    assert_eq!(page.next_color, "#4C8DFF");
+}

@@ -1,9 +1,11 @@
 mod support;
 
 use support::migrated;
+use tallyhour_core::types::ids::ProjectId;
 use tallyhour_core::types::ThemeChoice;
 use tallyhour_lib::errors::AppError;
 use tallyhour_lib::services::{CatalogService, ThemeService};
+use tallyhour_store::repos::projects::ProjectRepo;
 
 #[test]
 fn quick_create_trims_and_cycles_palette() {
@@ -54,4 +56,19 @@ fn theme_defaults_to_system_and_persists() {
         ThemeChoice::Light
     );
     assert_eq!(ThemeService::new(&db).theme().unwrap(), ThemeChoice::Light);
+}
+
+#[test]
+fn palette_counts_archived_projects_and_wraps() {
+    let db = migrated();
+    let svc = CatalogService::new(&db);
+    let ids: Vec<i64> = (1..=8)
+        .map(|n| svc.create_project(&format!("P{n}")).unwrap().id)
+        .collect();
+    ProjectRepo::new(&db)
+        .set_archived(ProjectId(ids[2]), true)
+        .unwrap();
+    let ninth = svc.create_project("Ninth").unwrap();
+    assert_eq!(ninth.color, "#4C8DFF");
+    assert_eq!(svc.create_project("Tenth").unwrap().color, "#F28C38");
 }

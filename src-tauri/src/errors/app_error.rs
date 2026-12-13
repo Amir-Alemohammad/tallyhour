@@ -13,9 +13,9 @@ use crate::types::AppErrorPayload;
 pub enum AppError {
     #[error("not found")]
     NotFound,
-    #[error("the name {0} is already taken")]
+    #[error("The name “{0}” is already taken")]
     DuplicateName(String),
-    #[error("this project still has time entries")]
+    #[error("It has time entries. Archive it instead.")]
     ProjectHasEntries,
     /// The bare message: it is shown to the user as is.
     #[error("{0}")]
@@ -75,6 +75,7 @@ impl From<CoreError> for AppError {
     fn from(error: CoreError) -> Self {
         match error {
             CoreError::ArithmeticOverflow => Self::Internal(error.to_string()),
+            CoreError::InvalidSettings(issue) => Self::InvalidInput(issue.message),
             _ => Self::InvalidInput(error.to_string()),
         }
     }

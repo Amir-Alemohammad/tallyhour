@@ -1,13 +1,23 @@
 //! Application services: the use cases the commands call.
 
 mod catalog_service;
+mod entries_in_period;
 mod entry_service;
+mod input_rules;
 mod now;
+mod project_hours;
+mod project_palette;
+mod project_service;
 mod theme_service;
 mod timer_service;
 mod view_factory;
 
 pub use catalog_service::CatalogService;
+pub use entries_in_period::EntriesInPeriod;
 pub use entry_service::EntryService;
+pub use input_rules::InputRules;
+pub use project_hours::ProjectHours;
+pub use project_palette::ProjectPalette;
+pub use project_service::ProjectService;
 pub use theme_service::ThemeService;
 pub use timer_service::TimerService;
