@@ -19,7 +19,9 @@
     "lint": "eslint . && prettier --check . && pnpm check",
     "lint:rust": "cargo clippy --workspace --all-targets -- -D warnings && cargo fmt --all --check",
     "types": "cargo test -p tallyhour --lib export_bindings -- --test-threads=1 && cargo test -p tallyhour-core --features ts --lib export_bindings -- --test-threads=1 && cargo test -p tallyhour-export --features ts --lib export_bindings -- --test-threads=1",
-    "types:check": "pnpm types && git add -N ui/src/types/generated && git diff --exit-code -- ui/src/types/generated"
+    "types:check": "pnpm types && git add -N ui/src/types/generated && git diff --exit-code -- ui/src/types/generated",
+    "check:bundle": "node scripts/check-bundle-config.mjs",
+    "test:scripts": "node --test --test-concurrency=1 \"scripts/__tests__/*.test.mjs\""
   },
   "dependencies": {
     "@fontsource/inter": "5.3.2",
