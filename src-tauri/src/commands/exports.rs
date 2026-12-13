@@ -1,0 +1,28 @@
+use tallyhour_core::zone::SystemZone;
+use tauri::{AppHandle, Runtime, State};
+
+use crate::app::AppState;
+use crate::errors::AppError;
+use crate::services::{ExportService, SavePicker};
+use crate::types::{ExportPreview, ExportRequest, ExportSaved};
+
+#[tauri::command(rename_all = "snake_case")]
+pub fn export_preview(
+    state: State<'_, AppState>,
+    request: ExportRequest,
+) -> Result<ExportPreview, AppError> {
+    state.with_db(|db| ExportService::new(db, &SystemZone).preview(&request))
+}
+
+/// Asks where to save, then writes the export there; `None` when the dialog is cancelled.
+/// No database lock is held while the dialog is open.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn export_file<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    request: ExportRequest,
+) -> Result<Option<ExportSaved>, AppError> {
+    let file_name = ExportService::file_name(&request)?;
+    let picked = SavePicker::new(app).pick(file_name, request.format).await?;
+    state.with_db(|db| ExportService::new(db, &SystemZone).save_if_picked(&request, picked))
+}

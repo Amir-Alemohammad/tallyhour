@@ -4,11 +4,12 @@ use serde_json::json;
 use support::{tempdir, Ipc};
 use tallyhour_core::period::PeriodPresets;
 use tallyhour_core::types::{PresetKind, SettingsField};
+use tallyhour_export::types::ExportOptionKey;
 use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::types::{
-    EntryView, MonthOverrideView, Now, PeriodView, PresetView, ProjectView, ProjectsPage,
-    RecentEntries, ReportView, SalaryPreview, SettingsForm, SettingsSaveResult, TagRowView,
-    TagView,
+    EntryView, ExportPreview, MonthOverrideView, Now, PeriodView, PresetView, ProjectView,
+    ProjectsPage, RecentEntries, ReportView, SalaryPreview, SettingsForm, SettingsSaveResult,
+    TagRowView, TagView,
 };
 
 // The real command layer through Tauri's mock runtime, on a database file.
@@ -136,4 +137,29 @@ fn report_commands_round_trip() {
         (preview.period_label.as_str(), preview.worked.as_str()),
         ("Nov 1 – Nov 30, 2026", "8:00")
     );
+}
+
+#[test]
+fn export_preview_round_trips() {
+    let dir = tempdir();
+    let ipc = Ipc::open(&AppPaths::resolve(dir.path(), None));
+    let _: EntryView = ipc.call(
+        "create_entry",
+        json!({ "fields": { "description": "x", "project_id": null, "tag_ids": [], "billable": true },
+            "span": { "date": "2026-11-02", "from": "09:00", "to": "17:00" } }),
+    );
+    let request = json!({ "period": { "start": "2026-11-01", "end": "2026-11-30" },
+        "filter": { "project_id": null, "tag_id": null, "billable": "any" },
+        "group_by": "project", "format": "csv", "kind": "summary",
+        "options": { "salary": true, "groups": true, "entries": false, "signature": true } });
+    let preview: ExportPreview = ipc.call("export_preview", json!({ "request": request }));
+    assert_eq!(
+        preview.file_name,
+        "tallyhour-summary-2026-11-01_2026-11-30.csv"
+    );
+    assert_eq!(preview.locked, Some(ExportOptionKey::Groups));
+    assert!(preview
+        .text
+        .unwrap()
+        .starts_with("Project,Entries,Hours,Decimal hours,Share\nNo project,1,8:00,8.00,100.0%"));
 }

@@ -2,6 +2,7 @@
 
 pub mod catalog;
 pub mod entries;
+pub mod exports;
 pub mod month_overrides;
 pub mod projects;
 pub mod reports;

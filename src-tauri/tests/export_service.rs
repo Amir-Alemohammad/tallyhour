@@ -229,3 +229,35 @@ fn an_unknown_tag_is_not_found() {
         AppError::NotFound
     );
 }
+
+#[test]
+fn a_cancelled_dialog_writes_nothing() {
+    let store = ReportStore::new(&named(monthly()));
+    let request = export_request(
+        "2026-11-01",
+        "2026-11-30",
+        ExportFormat::Json,
+        ReportKind::Salary,
+    );
+    assert_eq!(store.exports().save_if_picked(&request, None), Ok(None));
+}
+
+#[test]
+fn a_picked_path_is_written_and_reported() {
+    let store = ReportStore::new(&named(monthly()));
+    let dir = tempdir();
+    let path = dir.path().join("picked.json");
+    let request = export_request(
+        "2026-11-01",
+        "2026-11-30",
+        ExportFormat::Json,
+        ReportKind::Salary,
+    );
+    let saved = store
+        .exports()
+        .save_if_picked(&request, Some(path.clone()))
+        .unwrap()
+        .unwrap();
+    assert_eq!(saved.file_name, "picked.json");
+    assert!(path.exists());
+}

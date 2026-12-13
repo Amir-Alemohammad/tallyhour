@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use tallyhour_core::types::Period;
 use tallyhour_core::zone::LocalZone;
@@ -61,6 +61,15 @@ impl<'a> ExportService<'a> {
                 .unwrap_or_default(),
             path: path.to_string_lossy().into_owned(),
         })
+    }
+
+    /// Writes to the path the user picked; a cancelled dialog (`None`) writes nothing.
+    pub fn save_if_picked(
+        &self,
+        request: &ExportRequest,
+        picked: Option<PathBuf>,
+    ) -> Result<Option<ExportSaved>, AppError> {
+        picked.map(|path| self.write_to(request, &path)).transpose()
     }
 
     /// Loads and builds the report of the request, then hands the statement input to `f`.

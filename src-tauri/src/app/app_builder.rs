@@ -19,6 +19,7 @@ impl AppBuilder {
                 Self::show_main_window(handle)
             }))
             .plugin(tauri_plugin_window_state::Builder::default().build())
+            .plugin(tauri_plugin_dialog::init())
             .setup(|app| {
                 let state = Self::open_state(app).inspect_err(|error| {
                     eprintln!("Tallyhour could not open its data: {error}");
