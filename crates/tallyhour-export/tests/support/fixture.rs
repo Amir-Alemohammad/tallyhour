@@ -12,7 +12,10 @@ use tallyhour_core::types::{Currency, Overtime, PayMode, Period, Rounding, Setti
 use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_export::constants::CSV_BOM;
 use tallyhour_export::document::DocumentBuilder;
-use tallyhour_export::types::{AppliedFilters, ExportOptions, ReportKind, StatementInput};
+use tallyhour_export::pdf::{PageLayout, PdfFonts};
+use tallyhour_export::types::{
+    AppliedFilters, ExportOptions, LaidPage, ReportKind, StatementInput,
+};
 use tallyhour_export::writers::{CsvWriter, JsonWriter, XlsxWriter};
 
 pub fn d(y: i32, m: u32, day: u32) -> NaiveDate {
@@ -47,6 +50,24 @@ impl Fixture {
             ),
             Self::entry(2, None, &[], "", utc(2026, 11, 9, 8, 0), 4930),
         ];
+        Self::with(Self::spec_settings(), entries)
+    }
+
+    /// `n` one-hour entries across November: entry `i` starts on day `1 + i % 30` at 08:00.
+    pub fn many_entries(n: i64) -> Fixture {
+        let entries = (1..=n)
+            .map(|i| {
+                let day = 1 + (i % 30) as u32;
+                Self::entry(
+                    i,
+                    None,
+                    &[],
+                    &format!("Entry {i}"),
+                    utc(2026, 11, day, 8, 0),
+                    60,
+                )
+            })
+            .collect();
         Self::with(Self::spec_settings(), entries)
     }
 
@@ -157,6 +178,12 @@ impl Fixture {
     /// The JSON of a report kind, parsed.
     pub fn json(fixture: &Fixture, kind: ReportKind, options: ExportOptions) -> serde_json::Value {
         serde_json::from_slice(&JsonWriter::write(&fixture.input(kind, options)).unwrap()).unwrap()
+    }
+
+    /// The PDF pages of a report kind, laid out with the bundled fonts.
+    pub fn layout(fixture: &Fixture, kind: ReportKind, options: ExportOptions) -> Vec<LaidPage> {
+        let document = DocumentBuilder::build(&fixture.input(kind, options));
+        PageLayout::lay_out(&document, &PdfFonts::load().unwrap())
     }
 
     pub fn all_options() -> ExportOptions {

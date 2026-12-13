@@ -82,6 +82,10 @@ cargo test -p tallyhour-core --test pay -- --test-threads=1
 8. Clockify import, backup and restore
 9. Release builds (`.deb`, `.AppImage`, `.dmg`)
 
+## Credits
+
+PDF exports embed Noto Sans (SIL Open Font License 1.1), see crates/tallyhour-export/assets/fonts/OFL.txt.
+
 ## License
 
 [MIT](LICENSE)

@@ -1,0 +1,53 @@
+pub const PAGE_WIDTH: f32 = 595.28;
+pub const PAGE_HEIGHT: f32 = 841.89;
+pub const MARGIN: f32 = 48.0;
+pub const CONTENT_WIDTH: f32 = PAGE_WIDTH - 2.0 * MARGIN;
+pub const CONTENT_BOTTOM: f32 = PAGE_HEIGHT - MARGIN;
+
+pub const TITLE_SIZE: f32 = 16.0;
+pub const BODY_SIZE: f32 = 9.0;
+pub const SMALL_SIZE: f32 = 8.0;
+
+pub const ROW_HEIGHT: f32 = 15.0;
+/// Baseline of a row's text below the row's top.
+pub const ROW_BASELINE: f32 = 11.0;
+/// A header row with the first row under it, kept on one page.
+pub const HEADER_KEEP_HEIGHT: f32 = 2.0 * ROW_HEIGHT;
+pub const CELL_PADDING: f32 = 4.0;
+pub const SECTION_GAP: f32 = 14.0;
+/// Height of a section's print title line.
+pub const SECTION_TITLE_HEIGHT: f32 = 14.0;
+pub const PERCENT: f32 = 100.0;
+
+/// Height of the title line of the page header.
+pub const TITLE_LINE_HEIGHT: f32 = 22.0;
+/// Height of each smaller line of the page header.
+pub const HEADER_LINE_HEIGHT: f32 = 13.0;
+/// Share of the content width the employee and manager lines may use.
+pub const HEADER_RIGHT_SHARE: f32 = 0.4;
+
+pub const SIGNATURE_HEIGHT: f32 = 48.0;
+/// Space between the two signature lines.
+pub const SIGNATURE_GAP: f32 = 20.0;
+/// The signature lines, below the top of the block.
+pub const SIGNATURE_LINE_Y: f32 = 30.0;
+/// The labels' baseline, below the top of the block.
+pub const SIGNATURE_LABEL_Y: f32 = 42.0;
+
+pub const FOOTER_Y: f32 = PAGE_HEIGHT - MARGIN + 18.0;
+
+pub const INK_TEXT: [u8; 3] = [0x1B, 0x1F, 0x22];
+pub const INK_MUTED: [u8; 3] = [0x4D, 0x56, 0x5C];
+pub const INK_FAINT: [u8; 3] = [0x6B, 0x74, 0x7A];
+pub const INK_RULE: [u8; 3] = [0xD9, 0xDC, 0xDF];
+
+pub const ELLIPSIS: char = '…';
+pub const MANAGER_PREFIX: &str = "To: ";
+pub const FILTERS_PREFIX: &str = "Filters: ";
+pub const SIGNATURE_EMPLOYEE: &str = "Employee signature";
+pub const SIGNATURE_MANAGER: &str = "Manager approval";
+pub const PAGE_NUMBER_PREFIX: &str = "Page";
+pub const PAGE_NUMBER_OF: &str = "of";
+
+pub const NOTO_SANS_REGULAR: &[u8] = include_bytes!("../../assets/fonts/NotoSans-Regular.ttf");
+pub const NOTO_SANS_BOLD: &[u8] = include_bytes!("../../assets/fonts/NotoSans-Bold.ttf");

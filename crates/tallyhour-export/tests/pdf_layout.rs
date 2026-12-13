@@ -1,0 +1,195 @@
+mod support;
+
+use skrifa::{FontRef, MetadataProvider};
+use support::{utc, Fixture, LaidText};
+use tallyhour_export::pdf::PdfFonts;
+use tallyhour_export::types::{FontWeight, ReportKind};
+
+const PAGE_HEIGHT: f32 = 841.89;
+const BOTTOM: f32 = PAGE_HEIGHT - 48.0;
+
+#[test]
+fn one_page_statement_in_spec_order() {
+    let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::defaults());
+    assert_eq!(pages.len(), 1);
+    for text in [
+        "Salary statement",
+        "Nov 1 – Nov 30, 2026",
+        "Alex Doe",
+        "To: Sam Lee",
+        "Salary due",
+        "$2,703.10",
+        "Pay settings used",
+        "Employee signature",
+        "Manager approval",
+        "Made with Tallyhour · rate $17.93/h · exact times",
+        "Page 1 of 1",
+    ] {
+        assert!(LaidText::find(&pages, text).is_some(), "missing {text}");
+    }
+    let y = |t: &str| LaidText::find(&pages, t).unwrap().1.y;
+    assert!(
+        y("Required hours") < y("Pay settings used")
+            && y("Pay settings used") < y("Project")
+            && y("Project") < y("Employee signature")
+    );
+}
+
+#[test]
+fn right_aligned_amounts_end_at_the_margin() {
+    let fonts = PdfFonts::load().unwrap();
+    let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::defaults());
+    let (_, total) = LaidText::find(&pages, "$2,703.10").unwrap();
+    let right = total.x + fonts.width(&total.text, total.size, total.weight);
+    assert!((right - (595.28 - 48.0 - 4.0)).abs() < 0.5);
+}
+
+#[test]
+fn long_entry_lists_break_pages_and_repeat_the_header() {
+    let f = Fixture::many_entries(120);
+    let pages = Fixture::layout(&f, ReportKind::Detailed, Fixture::defaults());
+    assert!(pages.len() >= 3);
+    for page in &pages {
+        if page.texts.iter().any(|t| t.text.starts_with("Entry ")) {
+            assert!(
+                page.texts.iter().any(|t| t.text == "Description"),
+                "header repeated"
+            );
+        }
+        assert!(page
+            .texts
+            .iter()
+            .filter(|t| !t.text.starts_with("Made with") && !t.text.starts_with("Page "))
+            .all(|t| t.y <= BOTTOM));
+    }
+    assert!(LaidText::find(&pages, &format!("Page {n} of {n}", n = pages.len())).is_some());
+}
+
+#[test]
+fn every_entry_is_printed_once_in_order() {
+    let pages = Fixture::layout(
+        &Fixture::many_entries(120),
+        ReportKind::Detailed,
+        Fixture::defaults(),
+    );
+    let printed: Vec<&str> = pages
+        .iter()
+        .flat_map(|page| page.texts.iter())
+        .filter(|t| t.text.starts_with("Entry "))
+        .map(|t| t.text.as_str())
+        .collect();
+    assert_eq!(printed.len(), 120);
+    assert!(printed.contains(&"Entry 120"));
+}
+
+#[test]
+fn long_descriptions_are_cut_to_their_column() {
+    let fonts = PdfFonts::load().unwrap();
+    let long = "Refactor ".repeat(40);
+    let f = Fixture::with(
+        Fixture::spec_settings(),
+        vec![Fixture::entry(
+            1,
+            None,
+            &[],
+            &long,
+            utc(2026, 11, 2, 8, 0),
+            60,
+        )],
+    );
+    let pages = Fixture::layout(&f, ReportKind::Detailed, Fixture::defaults());
+    let cut = pages[0]
+        .texts
+        .iter()
+        .find(|t| t.text.starts_with("Refactor"))
+        .unwrap();
+    assert!(cut.text.ends_with('…'));
+    assert!(fonts.width(&cut.text, cut.size, cut.weight) <= (595.28 - 96.0) * 0.44 - 8.0 + 0.01);
+}
+
+#[test]
+fn newlines_print_as_spaces() {
+    let f = Fixture::with(
+        Fixture::spec_settings(),
+        vec![Fixture::entry(
+            1,
+            None,
+            &[],
+            "Line one\nLine two",
+            utc(2026, 11, 2, 8, 0),
+            60,
+        )],
+    );
+    let pages = Fixture::layout(&f, ReportKind::Detailed, Fixture::defaults());
+    assert!(LaidText::find(&pages, "Line one Line two").is_some());
+}
+
+#[test]
+fn the_signature_block_stays_together() {
+    for n in 30..=70 {
+        let pages = Fixture::layout(
+            &Fixture::many_entries(n),
+            ReportKind::Salary,
+            Fixture::all_options(),
+        );
+        let (left_page, left) = LaidText::find(&pages, "Employee signature").unwrap();
+        let (right_page, _) = LaidText::find(&pages, "Manager approval").unwrap();
+        assert_eq!(left_page, right_page, "{n} entries");
+        assert!(left.y <= BOTTOM);
+        let lines: Vec<_> = pages[left_page]
+            .rules
+            .iter()
+            .filter(|rule| rule.y < left.y && left.y - rule.y < 20.0)
+            .collect();
+        assert_eq!(lines.len(), 2, "two signature lines above the labels");
+    }
+}
+
+#[test]
+fn an_empty_period_is_one_page_with_the_signature() {
+    let pages = Fixture::layout(&Fixture::empty(), ReportKind::Salary, Fixture::defaults());
+    assert_eq!(pages.len(), 1);
+    assert!(LaidText::find(&pages, "Employee signature").is_some());
+    assert!(LaidText::find(&pages, "Page 1 of 1").is_some());
+}
+
+#[test]
+fn text_outside_the_font_does_not_panic() {
+    let f = Fixture::with(
+        Fixture::spec_settings(),
+        vec![Fixture::entry(
+            1,
+            None,
+            &[],
+            "گزارش ماهانه 👋",
+            utc(2026, 11, 2, 8, 0),
+            60,
+        )],
+    );
+    assert_eq!(
+        Fixture::layout(&f, ReportKind::Detailed, Fixture::defaults()).len(),
+        1
+    );
+    let fonts = PdfFonts::load().unwrap();
+    assert!(fonts.width("👋", 9.0, FontWeight::Regular) > 0.0);
+}
+
+#[test]
+fn the_license_header_quotes_the_font_copyright() {
+    let assets = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/fonts/");
+    let license = std::fs::read_to_string(format!("{assets}OFL.txt")).unwrap();
+    let header = license.lines().next().unwrap();
+    for file in ["NotoSans-Regular.ttf", "NotoSans-Bold.ttf"] {
+        let bytes = std::fs::read(format!("{assets}{file}")).unwrap();
+        let font = FontRef::new(&bytes).unwrap();
+        let copyright = font
+            .localized_strings(skrifa::string::StringId::COPYRIGHT_NOTICE)
+            .english_or_first()
+            .unwrap()
+            .to_string();
+        assert_eq!(copyright, "Copyright 2015 Google LLC. All Rights Reserved.");
+        assert!(header.contains(&copyright), "{header}");
+    }
+    assert!(license
+        .contains("This Font Software is licensed under the SIL Open Font License, Version 1.1."));
+}

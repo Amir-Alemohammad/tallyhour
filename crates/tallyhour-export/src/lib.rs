@@ -5,6 +5,7 @@ pub mod export_rows;
 pub mod file_name;
 pub mod filter_text;
 pub mod group_names;
+pub mod pdf;
 pub mod rounding_text;
 pub mod section_plan;
 pub mod types;
