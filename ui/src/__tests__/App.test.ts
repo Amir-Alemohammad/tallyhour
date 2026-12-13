@@ -294,11 +294,16 @@ describe("App", () => {
     const view = render(App);
     await user.click(view.getByRole("button", { name: "Settings" }));
     const importButton = await view.findByRole("button", { name: "Import from Clockify (CSV)…" });
-    const before = { running: countOf("get_running"), projects: countOf("list_projects") };
+    const before = {
+      running: countOf("get_running"),
+      projects: countOf("list_projects"),
+      preview: countOf("salary_preview"),
+    };
     await user.click(importButton);
     await user.click(await view.findByRole("button", { name: "Import 2 entries" }));
     await vi.waitFor(() => expect(countOf("get_running")).toBe(before.running + 1));
     expect(countOf("list_projects")).toBe(before.projects + 1);
+    await vi.waitFor(() => expect(countOf("salary_preview")).toBe(before.preview + 1));
   });
 
   it("a restore reloads settings and theme, and leaves the tracker to timer-changed", async () => {
@@ -311,11 +316,13 @@ describe("App", () => {
       settings: countOf("get_settings"),
       theme: countOf("get_theme"),
       running: countOf("get_running"),
+      preview: countOf("salary_preview"),
     };
     await user.click(restoreButton);
     await user.click(await view.findByRole("button", { name: "Replace all data" }));
     await vi.waitFor(() => expect(countOf("get_settings")).toBe(before.settings + 1));
     expect(countOf("get_theme")).toBe(before.theme + 1);
+    await vi.waitFor(() => expect(countOf("salary_preview")).toBe(before.preview + 1));
     expect(countOf("get_running")).toBe(before.running);
   });
 });

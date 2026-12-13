@@ -4,6 +4,7 @@ import type { BackupApi } from "../types/api";
 import type { RestorePreview } from "../types/generated/RestorePreview";
 import { BusyGuard } from "./BusyGuard";
 import { ErrorReporter } from "./ErrorReporter";
+import { GuardedValue } from "./GuardedValue";
 import type { ToastStore } from "./ToastStore";
 
 /** Backing up the data and the restore dialog (preview, confirm, cancel). */
@@ -24,14 +25,17 @@ export class BackupStore {
   }
 
   async save(): Promise<void> {
-    const saved = await this.guard.run(() => this.errors.run(() => this.api.save()));
-    if (!saved.skipped && saved.value)
-      this.toasts.show(MESSAGES.exportSaved(saved.value.file_name));
+    const saved = GuardedValue.of(
+      await this.guard.run(() => this.errors.run(() => this.api.save())),
+    );
+    if (saved) this.toasts.show(MESSAGES.exportSaved(saved.file_name));
   }
 
   async pickRestore(): Promise<void> {
-    const picked = await this.guard.run(() => this.errors.run(() => this.api.pickRestore()));
-    if (!picked.skipped && picked.value) this.restoreState.set(picked.value);
+    const picked = GuardedValue.of(
+      await this.guard.run(() => this.errors.run(() => this.api.pickRestore())),
+    );
+    if (picked) this.restoreState.set(picked);
   }
 
   /** Success or failure, the dialog closes: Rust has already cleared its staging. */

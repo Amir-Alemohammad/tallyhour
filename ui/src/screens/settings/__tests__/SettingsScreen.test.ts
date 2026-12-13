@@ -1,19 +1,19 @@
-import { render } from "@testing-library/svelte";
-import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
-import { MonthOverrideStore } from "../../../stores/MonthOverrideStore";
-import { SettingsStore } from "../../../stores/SettingsStore";
-import { ThemeStore } from "../../../stores/ThemeStore";
-import { ToastStore } from "../../../stores/ToastStore";
-import { BackupStore } from "../../../stores/BackupStore";
-import { ImportStore } from "../../../stores/ImportStore";
 import { FakeBackupApi } from "../../../stores/__tests__/support/FakeBackupApi";
 import { FakeImportApi } from "../../../stores/__tests__/support/FakeImportApi";
 import { FakeMedia } from "../../../stores/__tests__/support/FakeMedia";
 import { FakeMonthOverrideApi } from "../../../stores/__tests__/support/FakeMonthOverrideApi";
 import { FakeSettingsApi } from "../../../stores/__tests__/support/FakeSettingsApi";
-import type { ThemeApi } from "../../../types/api";
+import { BackupStore } from "../../../stores/BackupStore";
+import { ImportStore } from "../../../stores/ImportStore";
+import { MonthOverrideStore } from "../../../stores/MonthOverrideStore";
+import { SettingsStore } from "../../../stores/SettingsStore";
+import { ThemeStore } from "../../../stores/ThemeStore";
+import { ToastStore } from "../../../stores/ToastStore";
 import { user } from "../../../test/user";
+import type { ThemeApi } from "../../../types/api";
 import SettingsScreen from "../SettingsScreen.svelte";
+import { render } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 describe("SettingsScreen", () => {
   let api: FakeSettingsApi;

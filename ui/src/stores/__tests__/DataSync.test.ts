@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
+import { get } from "svelte/store";
 import { DataSync } from "../DataSync";
+import { ErrorReporter } from "../ErrorReporter";
+import { ToastStore } from "../ToastStore";
 
 describe("DataSync", () => {
   it("loads every part, and resolves only after all of them finished", async () => {
@@ -11,18 +14,21 @@ describe("DataSync", () => {
       }),
     });
     const parts = [part("catalog"), part("settings"), part("theme")];
-    await new DataSync(parts).refresh();
+    await new DataSync(parts, new ErrorReporter(new ToastStore())).refresh();
     expect(order).toEqual(["catalog", "settings", "theme"]);
     for (const p of parts) expect(p.load).toHaveBeenCalledTimes(1);
   });
 
-  it("never rejects: a failing part does not stop the others", async () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("never rejects: a failing part is toasted and does not stop the others", async () => {
+    const toasts = new ToastStore();
     const good = { load: vi.fn(async () => {}) };
-    const bad = { load: vi.fn(async () => Promise.reject(new Error("boom"))) };
-    await expect(new DataSync([bad, good]).refresh()).resolves.toBeUndefined();
+    const bad = {
+      load: vi.fn(async () => Promise.reject({ code: "invalid_input", message: "boom" })),
+    };
+    await expect(
+      new DataSync([bad, good], new ErrorReporter(toasts)).refresh(),
+    ).resolves.toBeUndefined();
     expect(good.load).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledTimes(1);
-    error.mockRestore();
+    expect(get(toasts.current)?.text).toBe("boom");
   });
 });

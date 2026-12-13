@@ -1,43 +1,41 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { derived, get } from "svelte/store";
-  import IdleDialog from "./screens/idle/IdleDialog.svelte";
   import Toast from "./components/Toast.svelte";
   import { DARK_QUERY } from "./constants/theme";
   import AppShell from "./layout/AppShell.svelte";
-  import { ExportService } from "./services/ExportService";
-  import { BackupService } from "./services/BackupService";
-  import { ImportService } from "./services/ImportService";
+  import CalendarScreen from "./screens/calendar/CalendarScreen.svelte";
+  import IdleDialog from "./screens/idle/IdleDialog.svelte";
+  import ProjectsScreen from "./screens/projects/ProjectsScreen.svelte";
+  import ReportsScreen from "./screens/reports/ReportsScreen.svelte";
+  import SettingsScreen from "./screens/settings/SettingsScreen.svelte";
+  import TrackerScreen from "./screens/tracker/TrackerScreen.svelte";
   import { AppControlService } from "./services/AppControlService";
   import { BackendEvents } from "./services/BackendEvents";
-  import { IdleSample } from "./services/IdleSample";
-  import { IdleService } from "./services/IdleService";
-  import { QuitShortcut } from "./services/QuitShortcut";
+  import { BackupService } from "./services/BackupService";
   import { CalendarWeekService } from "./services/CalendarWeekService";
   import { CatalogService } from "./services/CatalogService";
+  import { ExportService } from "./services/ExportService";
+  import { IdleSample } from "./services/IdleSample";
+  import { IdleService } from "./services/IdleService";
+  import { ImportService } from "./services/ImportService";
   import { MonthOverrideService } from "./services/MonthOverrideService";
   import { ProjectsService } from "./services/ProjectsService";
+  import { QuitShortcut } from "./services/QuitShortcut";
   import { ReportsService } from "./services/ReportsService";
   import { SettingsService } from "./services/SettingsService";
   import { TagsService } from "./services/TagsService";
   import { ThemeService } from "./services/ThemeService";
   import { TrackerService } from "./services/TrackerService";
-  import CalendarScreen from "./screens/calendar/CalendarScreen.svelte";
-  import ProjectsScreen from "./screens/projects/ProjectsScreen.svelte";
-  import ReportsScreen from "./screens/reports/ReportsScreen.svelte";
-  import SettingsScreen from "./screens/settings/SettingsScreen.svelte";
-  import TrackerScreen from "./screens/tracker/TrackerScreen.svelte";
   import { BackupStore } from "./stores/BackupStore";
   import { CalendarStore } from "./stores/CalendarStore";
   import { CatalogStore } from "./stores/CatalogStore";
+  import { CatalogSync } from "./stores/CatalogSync";
   import { DataSync } from "./stores/DataSync";
   import { DayWatch } from "./stores/DayWatch";
   import { ErrorReporter } from "./stores/ErrorReporter";
   import { EventWiring } from "./stores/EventWiring";
-  import { ImportStore } from "./stores/ImportStore";
-  import { IdleStore } from "./stores/IdleStore";
   import { ExportStore } from "./stores/ExportStore";
-  import { CatalogSync } from "./stores/CatalogSync";
+  import { IdleStore } from "./stores/IdleStore";
+  import { ImportStore } from "./stores/ImportStore";
   import { MonthOverrideStore } from "./stores/MonthOverrideStore";
   import { NavStore } from "./stores/NavStore";
   import { ProjectsStore } from "./stores/ProjectsStore";
@@ -47,10 +45,12 @@
   import { TagsStore } from "./stores/TagsStore";
   import { ThemeStore } from "./stores/ThemeStore";
   import { Ticker } from "./stores/Ticker";
-  import { ToastStore } from "./stores/ToastStore";
   import { TimerSync } from "./stores/TimerSync";
+  import { ToastStore } from "./stores/ToastStore";
   import { TrackerStore } from "./stores/TrackerStore";
   import { ViewReloader } from "./stores/ViewReloader";
+  import { onMount } from "svelte";
+  import { derived, get } from "svelte/store";
 
   const toasts = new ToastStore();
   const theme = new ThemeStore(
@@ -82,9 +82,14 @@
     void settingsStore.refreshPreview();
     void reportsStore.reload();
   });
+  // Imported entries change the catalog, the tracker, the views and the salary preview.
+  function refreshAfterImport() {
+    void sync.refresh();
+    void settingsStore.refreshPreview();
+  }
   // A restore already reloads the tracker, views and idle prompt through Rust's `timer-changed`.
-  const dataSync = new DataSync([catalog, settingsStore, theme, overridesStore]);
-  const imports = new ImportStore(new ImportService(), toasts, () => void sync.refresh());
+  const dataSync = new DataSync([catalog, settingsStore, theme, overridesStore], errors);
+  const imports = new ImportStore(new ImportService(), toasts, refreshAfterImport);
   const backups = new BackupStore(new BackupService(), toasts, () => void dataSync.refresh());
   const runningStartMs = derived(trackerStore.running, (entry) => entry?.start_utc_ms ?? null);
 

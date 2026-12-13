@@ -57,4 +57,17 @@ describe("Dialog", () => {
     await user.keyboard("{Escape}");
     expect(onclose).toHaveBeenCalledOnce();
   });
+
+  it("ignores Escape and disables Close while closeDisabled", async () => {
+    const onclose = vi.fn();
+    const { getByRole } = render(DialogHarness, {
+      open: true,
+      title: "Busy",
+      onclose,
+      closeDisabled: true,
+    });
+    await user.keyboard("{Escape}");
+    expect(getByRole("button", { name: "Close" })).toBeDisabled();
+    expect(onclose).not.toHaveBeenCalled();
+  });
 });

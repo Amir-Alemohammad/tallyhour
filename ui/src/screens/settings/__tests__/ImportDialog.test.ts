@@ -106,4 +106,32 @@ describe("ImportDialog", () => {
     release(DataFixture.importDone());
     await running;
   });
+
+  it("hides the project, tag and skipped lists when they are empty", async () => {
+    api.pick.mockResolvedValue(
+      DataFixture.importPreview({ new_projects: [], new_tags: [], skipped_lines: [] }),
+    );
+    const { queryByText } = render(ImportDialog, { store });
+    await store.pick();
+    await tick();
+    for (const heading of ["New projects", "New tags", "Skipped rows"]) {
+      expect(queryByText(heading, { selector: ".lbl" })).toBeNull();
+    }
+  });
+
+  it("returns focus to the dialog after a failed commit so Escape works", async () => {
+    const { getByRole } = render(ImportDialog, { store });
+    await store.pick();
+    await tick();
+    let fail!: (reason: unknown) => void;
+    api.commit.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    await user.click(getByRole("button", { name: "Import 2 entries" }));
+    // A browser drops focus from a button that becomes disabled.
+    await tick();
+    (document.activeElement as HTMLElement).blur();
+    fail({ code: "invalid_input", message: "Nothing new to import" });
+    await vi.waitFor(() => expect(getByRole("dialog")).toHaveFocus());
+    await user.keyboard("{Escape}");
+    expect(api.cancel).toHaveBeenCalledTimes(1);
+  });
 });

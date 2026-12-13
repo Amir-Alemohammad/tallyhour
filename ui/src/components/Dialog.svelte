@@ -31,6 +31,15 @@
     (first ?? cardNow)?.focus();
   });
 
+  // A button that turned disabled drops focus in a browser, which would leave Escape without a
+  // target: when closing is allowed again, the card takes focus back.
+  let wasDisabled = false;
+  $effect(() => {
+    const disabled = closeDisabled;
+    if (wasDisabled && !disabled) untrack(() => card)?.focus();
+    wasDisabled = disabled;
+  });
+
   // Nested popovers stop Escape on their own card, so only an unhandled Escape reaches here.
   function onkeydown(event: KeyboardEvent) {
     if (event.key === "Escape" && !closeDisabled) onclose();

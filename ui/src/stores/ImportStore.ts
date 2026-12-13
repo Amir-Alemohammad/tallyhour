@@ -4,6 +4,7 @@ import type { DateOrder } from "../types/generated/DateOrder";
 import type { ImportPreview } from "../types/generated/ImportPreview";
 import { BusyGuard } from "./BusyGuard";
 import { ErrorReporter } from "./ErrorReporter";
+import { GuardedValue } from "./GuardedValue";
 import type { ToastStore } from "./ToastStore";
 
 /** The Clockify import dialog: the staged file's preview, the order question and the commit. */
@@ -24,23 +25,27 @@ export class ImportStore {
   }
 
   async pick(): Promise<void> {
-    const picked = await this.guard.run(() => this.errors.run(() => this.api.pick()));
-    if (!picked.skipped && picked.value) this.previewState.set(picked.value);
+    const picked = GuardedValue.of(
+      await this.guard.run(() => this.errors.run(() => this.api.pick())),
+    );
+    if (picked) this.previewState.set(picked);
   }
 
   async chooseOrder(order: DateOrder): Promise<void> {
-    const preview = await this.guard.run(() => this.errors.run(() => this.api.preview(order)));
-    if (!preview.skipped && preview.value) this.previewState.set(preview.value);
+    const preview = GuardedValue.of(
+      await this.guard.run(() => this.errors.run(() => this.api.preview(order))),
+    );
+    if (preview) this.previewState.set(preview);
   }
 
   async confirm(): Promise<void> {
     const preview = get(this.previewState);
     if (preview === null || !preview.can_import) return;
-    const done = await this.guard.run(() =>
-      this.errors.run(() => this.api.commit(preview.date_order)),
+    const done = GuardedValue.of(
+      await this.guard.run(() => this.errors.run(() => this.api.commit(preview.date_order))),
     );
-    if (done.skipped || done.value === null) return;
-    this.toasts.show(done.value.message);
+    if (done === null) return;
+    this.toasts.show(done.message);
     this.previewState.set(null);
     this.onimported();
   }
