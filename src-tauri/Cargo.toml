@@ -22,7 +22,9 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 chrono = { workspace = true }
+rust_decimal = { workspace = true }
 ts-rs = { workspace = true }
 
 [dev-dependencies]
+rust_decimal_macros = { workspace = true }
 tauri = { workspace = true, features = ["test"] }

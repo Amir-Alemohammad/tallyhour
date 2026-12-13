@@ -2,9 +2,11 @@ mod support;
 
 use serde_json::json;
 use support::{tempdir, Ipc};
+use tallyhour_core::types::SettingsField;
 use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::types::{
-    EntryView, ProjectView, ProjectsPage, RecentEntries, TagRowView, TagView,
+    EntryView, ProjectView, ProjectsPage, RecentEntries, SettingsForm, SettingsSaveResult,
+    TagRowView, TagView,
 };
 
 // The real command layer through Tauri's mock runtime, on a database file.
@@ -63,4 +65,17 @@ fn project_and_tag_commands_round_trip() {
     let _: () = ipc.call("delete_tag", json!({ "id": tag.id }));
     let rows: Vec<TagRowView> = ipc.call("list_tag_rows", json!({}));
     assert!(rows.is_empty());
+}
+
+#[test]
+fn settings_commands_and_database_path() {
+    let dir = tempdir();
+    let paths = AppPaths::resolve(dir.path(), None);
+    let ipc = Ipc::open(&paths);
+    let mut form: SettingsForm = ipc.call("get_settings", json!({}));
+    form.required_hours = "0".into();
+    let result: SettingsSaveResult = ipc.call("save_settings", json!({ "form": form }));
+    assert_eq!(result.error.unwrap().field, SettingsField::RequiredHours);
+    let path: String = ipc.call("get_database_path", json!({}));
+    assert!(path.ends_with("tallyhour.db"));
 }

@@ -32,3 +32,5 @@ pub const INVALID_PROJECT_COLOR: &str = "Pick a color";
 pub const INVALID_PROJECT_ESTIMATE: &str = "Enter the estimate as whole hours, 0 for none";
 pub const MAX_ESTIMATE_HOURS: u32 = 100_000;
 pub const FULL_PERCENT: i64 = 100;
+pub const AMOUNT_NOT_A_NUMBER: &str = "Enter a number like 2600 or 18.50";
+pub const REMINDER_BAD_TIME: &str = "Use a time like 09:30";
