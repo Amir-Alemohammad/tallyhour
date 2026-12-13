@@ -57,6 +57,11 @@ export class MockDb {
     return entry;
   }
 
+  /** Drops every entry, the running one included; ids keep counting up. */
+  clearEntries(): void {
+    this.entries = [];
+  }
+
   remove(id: number): void {
     this.entries = this.entries.filter((e) => e.id !== id);
   }

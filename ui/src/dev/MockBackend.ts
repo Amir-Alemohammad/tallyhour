@@ -1,6 +1,8 @@
 import { COMMANDS } from "../constants/commands";
 import type { EntryFields } from "../types/generated/EntryFields";
+import type { PeriodInput } from "../types/generated/PeriodInput";
 import type { ProjectInput } from "../types/generated/ProjectInput";
+import type { ReportQuery } from "../types/generated/ReportQuery";
 import type { SettingsForm } from "../types/generated/SettingsForm";
 import type { SpanInput } from "../types/generated/SpanInput";
 import type { ThemeChoice } from "../types/generated/ThemeChoice";
@@ -9,6 +11,11 @@ import { MockDb } from "./MockDb";
 import { MockEntries } from "./MockEntries";
 import { MockOverrides } from "./MockOverrides";
 import { MockPay } from "./MockPay";
+import { MockPeriods } from "./MockPeriods";
+import { MockReport } from "./MockReport";
+import { MockReportRows } from "./MockReportRows";
+import { MockReportSections } from "./MockReportSections";
+import { MockRequired } from "./MockRequired";
 import { MockProjects } from "./MockProjects";
 import { MockSettings } from "./MockSettings";
 import { MockTags } from "./MockTags";
@@ -18,6 +25,9 @@ import { MockViews } from "./MockViews";
 type Args = Record<string, unknown>;
 type Handler = (args: Args) => unknown;
 
+/** `emptyEntries` starts without any seeded entry, the running one included. */
+export type MockBackendOptions = { emptyEntries?: boolean };
+
 /**
  * Dev-only, in-memory stand-in for the Tauri commands, for checking the UI in a browser
  * (`pnpm vite:mock`). It is a sanctioned duplicate of the Rust services (ruling F12):
@@ -26,8 +36,9 @@ type Handler = (args: Args) => unknown;
 export class MockBackend {
   private readonly handlers: Record<string, Handler>;
 
-  constructor(now: () => number) {
+  constructor(now: () => number, options: MockBackendOptions = {}) {
     const db = new MockDb(now());
+    if (options.emptyEntries) db.clearEntries();
     const views = new MockViews(
       () => db.projects,
       () => db.tags,
@@ -39,7 +50,11 @@ export class MockBackend {
     const tags = new MockTags(db);
     const settings = new MockSettings(db);
     const overrides = new MockOverrides(db);
-    const pay = new MockPay(db, now);
+    const periods = new MockPeriods(now);
+    const rows = new MockReportRows(db);
+    const required = new MockRequired(db);
+    const pay = new MockPay(db, periods, rows, required);
+    const report = new MockReport(db, views, pay, required, rows, new MockReportSections(pay));
     this.handlers = {
       [COMMANDS.getRunning]: () => timer.running(),
       [COMMANDS.startTimer]: (a) => timer.start(a.fields as EntryFields),
@@ -79,7 +94,10 @@ export class MockBackend {
       [COMMANDS.listMonthOverrides]: () => overrides.list(),
       [COMMANDS.setMonthOverride]: (a) => overrides.set(a.year_month as string, a.hours as string),
       [COMMANDS.removeMonthOverride]: (a) => overrides.remove(a.year_month as string),
-      [COMMANDS.salaryPreview]: () => pay.preview(),
+      [COMMANDS.salaryPreview]: (a) => pay.preview((a.period ?? null) as PeriodInput | null),
+      [COMMANDS.getReport]: (a) => report.view(a.query as ReportQuery),
+      [COMMANDS.reportPresets]: () => periods.presets(),
+      [COMMANDS.shiftPeriod]: (a) => periods.shift(a.period as PeriodInput, a.direction as number),
     };
   }
 

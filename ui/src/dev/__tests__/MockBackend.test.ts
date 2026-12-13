@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { COMMANDS } from "../../constants/commands";
+import type { PeriodView } from "../../types/generated/PeriodView";
+import type { PresetView } from "../../types/generated/PresetView";
+import type { ReportFilterInput } from "../../types/generated/ReportFilterInput";
+import type { ReportView } from "../../types/generated/ReportView";
 import type { EntryView } from "../../types/generated/EntryView";
 import type { ProjectsPage } from "../../types/generated/ProjectsPage";
 import type { RecentEntries } from "../../types/generated/RecentEntries";
@@ -56,21 +60,20 @@ const sampleArgs: Partial<Record<CommandName, Record<string, unknown>>> = {
   save_settings: { form: SEED_FORM },
   set_month_override: { year_month: "2026-11", hours: "120" },
   remove_month_override: { year_month: "2026-11" },
+  get_report: {
+    query: {
+      period: { start: "2026-11-01", end: "2026-11-30" },
+      filter: { project_id: null, tag_id: null, billable: "any" },
+      group_by: "project",
+      detail_limit: 50,
+    },
+  },
+  shift_period: { period: { start: "2026-11-01", end: "2026-11-30" }, direction: 1 },
 };
-
-const MAX_SEED_ENTRY_ID = 500;
 
 /** Only November 2026 entries: 15 days of 10:03, so 150:45 worked ("now" is Dec 11). */
 function pricedBackend(): MockBackend {
-  const b = backend();
-  // A fresh backend numbers its seed entries 1..n, so this clears every one (running included).
-  for (let id = 1; id <= MAX_SEED_ENTRY_ID; id++) {
-    try {
-      b.handle("delete_entry", { id });
-    } catch (failure) {
-      expect(failure).toHaveProperty("code", "not_found");
-    }
-  }
+  const b = new MockBackend(() => NOW, { emptyEntries: true });
   expect((b.handle("list_recent", { days: 3660 }) as RecentEntries).days).toEqual([]);
   expect(b.handle("get_running", {})).toBeNull();
   for (let day = 2; day <= 16; day++) {
@@ -78,6 +81,29 @@ function pricedBackend(): MockBackend {
     b.handle("create_entry", { fields, span: { date, from: "09:00", to: "19:03" } });
   }
   return b;
+}
+
+const FIXED_NOW = new Date(2026, 11, 13, 12, 0).getTime();
+const EMPTY_FILTER: ReportFilterInput = { project_id: null, tag_id: null, billable: "any" };
+
+function lastMonth(b: MockBackend): PeriodView {
+  const presets = b.handle("report_presets", {}) as PresetView[];
+  return presets.find((p) => p.kind === "lastMonth")!.period;
+}
+
+function report(
+  b: MockBackend,
+  period: PeriodView,
+  extra: Partial<{ filter: ReportFilterInput }> = {},
+) {
+  const query = {
+    period,
+    filter: EMPTY_FILTER,
+    group_by: "project",
+    detail_limit: 50,
+    ...extra,
+  };
+  return b.handle("get_report", { query }) as ReportView;
 }
 
 const settingsForm = (b: MockBackend) => b.handle("get_settings", {}) as SettingsForm;
@@ -221,5 +247,105 @@ describe("MockBackend", () => {
       form: { ...form, pay_mode: "hourly", currency: "IRT", amount: "10" },
     });
     expect(preview().hourly_rate).toBe("10 IRT");
+  });
+
+  it("serves a last-month report whose parts agree", () => {
+    const b = new MockBackend(() => FIXED_NOW);
+    const presets = b.handle("report_presets", {}) as PresetView[];
+    expect(presets.map((p) => p.label)).toEqual([
+      "Today",
+      "Yesterday",
+      "This week",
+      "Last week",
+      "This month",
+      "Last month",
+      "Last 30 days",
+      "This year",
+      "Last year",
+    ]);
+    const nov = lastMonth(b);
+    expect(nov.label).toBe("Nov 1 – Nov 30, 2026");
+    const view = report(b, nov);
+    expect(view.empty).toBe(false);
+    expect(view.chart.bars).toHaveLength(30);
+    expect(view.chart.title).toBe("Hours per day");
+    expect(view.groups.reduce((n, g) => n + parseInt(g.sub, 10), 0)).toBe(view.entry_count);
+    expect(view.detail.rows).toHaveLength(Math.min(50, view.entry_count));
+    expect(view.kpis.required_note.text).toBe("145h · default");
+    expect(view.weekly.columns[0]).toBe("Nov 1");
+    expect(view.weekly.columns).toHaveLength(6);
+    expect(view.weekly.total).toBe(view.total_hours);
+  });
+
+  it("shifts, filters and previews the Reports period", () => {
+    const b = new MockBackend(() => FIXED_NOW);
+    const nov = lastMonth(b);
+    expect((b.handle("shift_period", { period: nov, direction: -1 }) as PeriodView).label).toBe(
+      "Oct 1 – Oct 31, 2026",
+    );
+    expect((b.handle("shift_period", { period: nov, direction: 1 }) as PeriodView).label).toBe(
+      "Dec 1 – Dec 31, 2026",
+    );
+    const week = { start: "2026-11-30", end: "2026-12-06", label: "" };
+    expect((b.handle("shift_period", { period: week, direction: 1 }) as PeriodView).start).toBe(
+      "2026-12-07",
+    );
+    const one = report(b, nov, { filter: { ...EMPTY_FILTER, project_id: 1 } });
+    expect(one.groups.every((g) => g.name === "Platform API")).toBe(true);
+    expect(one.kpis.required.hours).toBe("145");
+    expect((b.handle("salary_preview", { period: nov }) as SalaryPreview).period_label).toBe(
+      "Nov 1 – Nov 30, 2026",
+    );
+    const oct = { start: "2026-10-01", end: "2026-10-31", label: "" };
+    expect((b.handle("salary_preview", { period: oct }) as SalaryPreview).period_label).toBe(
+      "Oct 1 – Oct 31, 2026",
+    );
+    expect((b.handle("salary_preview", {}) as SalaryPreview).period_label).toBe(
+      "Nov 1 – Nov 30, 2026",
+    );
+  });
+
+  it("labels periods across years and refuses a bad one", () => {
+    const b = new MockBackend(() => FIXED_NOW);
+    const winter = { start: "2026-12-01", end: "2027-01-31", label: "" };
+    expect((b.handle("shift_period", { period: winter, direction: 0 }) as PeriodView).label).toBe(
+      "Dec 1, 2026 – Jan 31, 2027",
+    );
+    const backwards = { start: "2026-12-02", end: "2026-12-01", label: "" };
+    expect(() => b.handle("shift_period", { period: backwards, direction: 1 })).toThrow(
+      expect.objectContaining({ message: "Pick a valid period" }),
+    );
+  });
+
+  it("settles a long period once, with monthly chart buckets", () => {
+    const b = new MockBackend(() => FIXED_NOW);
+    const year = { start: "2026-01-01", end: "2026-12-31", label: "" };
+    const view = report(b, year);
+    expect(view.chart.title).toBe("Hours per month");
+    expect(view.chart.bars).toHaveLength(12);
+    expect(view.kpis.required_note.text).toBe("145 h a month, spread over working days");
+    expect(view.kpis.required.hours).toBe("1,740");
+  });
+
+  it("answers a period with no required time without dividing by zero", () => {
+    const b = new MockBackend(() => FIXED_NOW);
+    b.handle("set_month_override", { year_month: "2026-11", hours: "0" });
+    const view = report(b, lastMonth(b));
+    expect(view.kpis.required.hours).toBe("0");
+    expect(view.kpis.worked_note).toBe(`${view.entry_count} entries`);
+    expect(view.kpis.progress_percent).toBe(0);
+    expect(view.kpis.difference_label).toBe("Extra hours");
+  });
+
+  it("keeps the active filter's archived project in the picker", () => {
+    const b = new MockBackend(() => FIXED_NOW);
+    const input = { ...projectInput, name: "Old", estimate_hours: "0" };
+    const added = b.handle("add_project", { input }) as { id: number };
+    b.handle("set_project_archived", { id: added.id, archived: true });
+    const nov = lastMonth(b);
+    expect(report(b, nov).options.projects.some((p) => p.id === added.id)).toBe(false);
+    const active = report(b, nov, { filter: { ...EMPTY_FILTER, project_id: added.id } });
+    expect(active.empty).toBe(true);
+    expect(active.options.projects.find((p) => p.id === added.id)?.hours).toBe("");
   });
 });

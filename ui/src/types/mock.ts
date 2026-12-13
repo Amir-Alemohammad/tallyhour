@@ -1,6 +1,9 @@
 import type { EntryFields } from "./generated/EntryFields";
 import type { ProjectView } from "./generated/ProjectView";
 
+/** A local date range, both ends inclusive, at local midnight. */
+export type MockPeriod = { start: Date; end: Date };
+
 /** A stored entry in the dev-only `MockBackend`; `end_utc_ms` is `null` while running. */
 export type MockEntry = EntryFields & {
   id: number;
@@ -30,3 +33,42 @@ export type MockAmountValue = { negative: boolean; integer: string; fraction: st
 
 /** How one currency is written: text around the number and the decimals it keeps. */
 export type MockCurrencyFormat = { prefix: string; suffix: string; decimals: number };
+
+/** One finished entry resolved for a report: local date, rounded minutes and display names. */
+export type MockReportRow = {
+  entry: MockEntry;
+  date: Date;
+  minutes: number;
+  description: string;
+  project_id: number | null;
+  project_name: string;
+  project_color: string;
+  tag_names: string[];
+  billable: boolean;
+};
+
+/** A summed report line before it is formatted. */
+export type MockGroup = {
+  key: string;
+  name: string;
+  color: string | null;
+  subtitle: string | null;
+  minutes: number;
+  entryCount: number;
+};
+
+/** The exact pay figures of one period; money is in ten-thousandths like `MockAmount.units`. */
+export type MockSettlement = {
+  required: MockFraction;
+  difference: MockFraction;
+  overtime: MockFraction;
+  /** Pay per worked minute. */
+  minuteRate: MockFraction;
+  hourlyRate: MockFraction;
+  regular: MockFraction;
+  overtimePay: MockFraction;
+  total: MockFraction;
+};
+
+/** A money amount split around its number, like the Rust `MoneyKpi`. */
+export type MockMoneyParts = { prefix: string; amount: string; suffix: string };

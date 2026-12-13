@@ -1,8 +1,10 @@
 import { DUPLICATE_NAME_ERROR_CODE, INVALID_INPUT_ERROR_CODE } from "./errors";
 import type { Currency } from "../types/generated/Currency";
+import type { PresetKind } from "../types/generated/PresetKind";
+import type { ReportFilterInput } from "../types/generated/ReportFilterInput";
 import type { Overtime } from "../types/generated/Overtime";
 import type { SettingsForm } from "../types/generated/SettingsForm";
-import type { MockCurrencyFormat, MockSeedProject } from "../types/mock";
+import type { MockCurrencyFormat, MockFraction, MockSeedProject } from "../types/mock";
 
 /** Seed of the mockup's `seed()`, used by the dev-only `MockBackend`. */
 export const MOCK_SEED_PROJECTS: MockSeedProject[] = [
@@ -57,7 +59,8 @@ export const MOCK_SEED_PROJECTS: MockSeedProject[] = [
 ];
 
 export const MOCK_SEED_TAGS = ["backend", "frontend", "team", "reading", "bugfix"];
-export const MOCK_SEED_DAYS = 20;
+/** Enough days that last month is fully seeded whenever the app is opened. */
+export const MOCK_SEED_DAYS = 75;
 export const MOCK_RANDOM_SEED = 20261213;
 /** Cumulative odds of picking each seed project, in `MOCK_SEED_PROJECTS` order. */
 export const MOCK_PROJECT_ODDS = [0.4, 0.66, 0.86, 0.94, 1];
@@ -184,3 +187,59 @@ export const MOCK_PAY_LABELS = {
   hourly: "Regular pay",
 } as const;
 export const MOCK_PERIOD_SEPARATOR = " – ";
+
+/** The Rust period presets in picker order, with their labels. */
+export const MOCK_PRESETS: { kind: PresetKind; label: string }[] = [
+  { kind: "today", label: "Today" },
+  { kind: "yesterday", label: "Yesterday" },
+  { kind: "thisWeek", label: "This week" },
+  { kind: "lastWeek", label: "Last week" },
+  { kind: "thisMonth", label: "This month" },
+  { kind: "lastMonth", label: "Last month" },
+  { kind: "last30Days", label: "Last 30 days" },
+  { kind: "thisYear", label: "This year" },
+  { kind: "lastYear", label: "Last year" },
+];
+export const MOCK_LAST_DAYS_LENGTH = 30;
+export const MOCK_INVALID_PERIOD = "Pick a valid period";
+export const MOCK_ANY_FILTER: ReportFilterInput = {
+  project_id: null,
+  tag_id: null,
+  billable: "any",
+};
+
+/** Mirrors of the Rust chart rules and report wording. */
+export const MOCK_CHART = {
+  dailyMaxDays: 62,
+  minMaxMinutes: 60,
+  maxTicks: 5,
+  tickGaps: 4,
+  titleDaily: "Hours per day",
+  titleMonthly: "Hours per month",
+} as const;
+export const MOCK_CHART_HEADROOM: MockFraction = { num: 13n, den: 10n };
+export const MOCK_REPORT_TEXT = {
+  noTag: "(no tag)",
+  noDescription: "(no description)",
+  noProjectKey: "-",
+  tagSeparator: ", ",
+  subtitleSeparator: " · ",
+  entrySingular: "entry",
+  entryPlural: "entries",
+  signExtra: "+",
+  signMissing: "−",
+  labelExtra: "Extra hours",
+  labelMissing: "Missing hours",
+  notPaid: "Not paid",
+  paidAt: "Paid at ",
+  deducted: "Deducted from salary",
+  notDeducted: "Not deducted",
+  salaryHourly: "Hourly rate × hours",
+  salaryOvertimeAt: "Monthly salary, overtime at ",
+  salaryOvertimeUnpaid: "Monthly salary, overtime not paid",
+  requiredDefault: "default",
+  requiredOverridden: "set for this month",
+  requiredSpread: "a month, spread over working days",
+  requiredDiffer: "Months differ; spread over working days",
+  rangeSeparator: "–",
+} as const;
