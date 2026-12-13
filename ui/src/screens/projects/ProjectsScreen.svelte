@@ -46,6 +46,7 @@
   {#if tab === "projects"}
     <div class="controls">
       <Switch
+        compact
         label="Show archived"
         checked={$showArchived}
         onchange={(on) => projects.setShowArchived(on)}

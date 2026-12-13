@@ -53,15 +53,20 @@
     <span class="lbl">Color</span>
     <ColorSwatches colors={palette} value={form.color} onpick={(color) => (form.color = color)} />
   </div>
-  <TextField
-    id="project-estimate"
-    label="Estimate (hours, 0 = none)"
-    inputmode="numeric"
-    width="160px"
-    value={form.estimate}
-    onchange={(estimate) => (form.estimate = estimate)}
-  />
-  <Checkbox label="Billable by default" bind:checked={form.billable_default} />
+  <div class="row">
+    <TextField
+      id="project-estimate"
+      label="Estimate (hours, 0 = none)"
+      inputmode="numeric"
+      width="160px"
+      mono
+      value={form.estimate}
+      onchange={(estimate) => (form.estimate = estimate)}
+    />
+    <div class="billable">
+      <Checkbox label="Billable by default" bind:checked={form.billable_default} />
+    </div>
+  </div>
   {#if message}
     <p class="err" role="alert">{message}</p>
   {/if}
@@ -76,6 +81,17 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-end;
+  }
+  .billable {
+    display: flex;
+    align-items: center;
+    min-height: 40px;
   }
   .err {
     margin: 0;

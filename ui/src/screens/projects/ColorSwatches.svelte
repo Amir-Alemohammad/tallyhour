@@ -25,8 +25,7 @@
   .swatches {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    padding: 4px 6px;
+    gap: 8px;
   }
   .swatch {
     width: 32px;

@@ -2,11 +2,17 @@
   let {
     checked = $bindable(false),
     label,
+    compact = false,
     onchange,
-  }: { checked?: boolean; label: string; onchange?: (checked: boolean) => void } = $props();
+  }: {
+    checked?: boolean;
+    label: string;
+    compact?: boolean;
+    onchange?: (checked: boolean) => void;
+  } = $props();
 </script>
 
-<label class="toggle-row">
+<label class="toggle-row" class:compact>
   <input
     type="checkbox"
     class="sw"
@@ -17,3 +23,10 @@
   />
   <span>{label}</span>
 </label>
+
+<style>
+  .compact {
+    font-size: 13px;
+    min-height: 32px;
+  }
+</style>

@@ -24,6 +24,7 @@
     <h2 class="h head">{SETTINGS_TEXT.trackingTitle}</h2>
     <div class="row">
       <Switch
+        compact
         checked={form.idle_prompt}
         label={SettingsCopy.idleLabel(form.idle_minutes)}
         onchange={(idle_prompt) => onchange({ idle_prompt })}
@@ -42,6 +43,7 @@
     </div>
     <div class="row">
       <Switch
+        compact
         checked={form.start_reminder}
         label={SettingsCopy.reminderLabel(form.reminder_time)}
         onchange={(start_reminder) => onchange({ start_reminder })}
@@ -60,6 +62,7 @@
     </div>
     <div class="row">
       <Switch
+        compact
         checked={form.long_timer_warning}
         label={SettingsCopy.longTimerLabel(form.long_timer_hours)}
         onchange={(long_timer_warning) => onchange({ long_timer_warning })}
@@ -77,6 +80,7 @@
       />
     </div>
     <Switch
+      compact
       checked={form.show_in_top_bar}
       label={SETTINGS_TEXT.showInTopBar}
       onchange={(show_in_top_bar) => onchange({ show_in_top_bar })}
@@ -95,10 +99,9 @@
   }
   .row {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 10px;
-    font-size: 13px;
   }
   .time {
     display: flex;

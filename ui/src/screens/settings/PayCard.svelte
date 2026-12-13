@@ -88,11 +88,13 @@
       />
     </div>
     {#if form.pay_mode === "monthly"}
-      <Switch
-        checked={form.deduct_missing}
-        label={SETTINGS_TEXT.deduct}
-        onchange={(deduct_missing) => onchange({ deduct_missing })}
-      />
+      <div class="toggle">
+        <Switch
+          checked={form.deduct_missing}
+          label={SETTINGS_TEXT.deduct}
+          onchange={(deduct_missing) => onchange({ deduct_missing })}
+        />
+      </div>
     {/if}
     <div class="group">
       <span class="lbl">{SETTINGS_TEXT.rounding}</span>
@@ -129,6 +131,11 @@
     display: flex;
     flex-wrap: wrap;
     gap: 16px;
+  }
+  .toggle {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
   }
   .grow {
     flex: 1 1 180px;

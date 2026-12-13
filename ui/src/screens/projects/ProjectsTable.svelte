@@ -35,8 +35,7 @@
         {#each rows as row (row.id)}
           <tr>
             <th scope="row" style:color={row.archived ? "var(--muted)" : "var(--text)"}>
-              <span class="dot" style:background={row.color}></span>
-              {row.name}
+              <span class="dot" style:background={row.color}></span>{row.name}
               {#if row.archived}<span class="status">{PROJECTS_COPY.archivedTag}</span>{/if}
             </th>
             <td class="mono right">{row.month_label}</td>

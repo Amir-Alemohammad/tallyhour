@@ -51,7 +51,7 @@
     color: var(--accent);
   }
   button.text {
-    color: var(--text);
+    color: var(--muted);
   }
   button.text.selected {
     background: var(--accent);
