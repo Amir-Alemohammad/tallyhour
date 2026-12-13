@@ -1,0 +1,101 @@
+import { render } from "@testing-library/svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CatalogStore } from "../../../stores/CatalogStore";
+import { Ticker } from "../../../stores/Ticker";
+import { ToastStore } from "../../../stores/ToastStore";
+import { TrackerStore } from "../../../stores/TrackerStore";
+import { FakeCatalogApi } from "../../../stores/__tests__/support/FakeCatalogApi";
+import { FakeTrackerApi } from "../../../stores/__tests__/support/FakeTrackerApi";
+import type { ProjectView } from "../../../types/generated/ProjectView";
+import { user } from "../../../test/user";
+import TrackerScreen from "../TrackerScreen.svelte";
+
+const trackerApi = new FakeTrackerApi();
+const catalogApi = new FakeCatalogApi();
+const view = FakeTrackerApi.view;
+
+function renderScreen() {
+  const toasts = new ToastStore();
+  const tracker = new TrackerStore(trackerApi, toasts);
+  const catalog = new CatalogStore(catalogApi, toasts);
+  void catalog.load();
+  void tracker.load();
+  return render(TrackerScreen, { tracker, catalog, ticker: new Ticker() });
+}
+
+describe("TrackerScreen", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date("2026-12-11T10:24:05"));
+    vi.clearAllMocks();
+    const projects: ProjectView[] = [FakeCatalogApi.project()];
+    catalogApi.listProjects.mockImplementation(async () => [...projects]);
+    catalogApi.createProject.mockImplementation(async (name) => {
+      const created = FakeCatalogApi.project({ id: 2, name });
+      projects.push(created);
+      return created;
+    });
+    catalogApi.listTags.mockResolvedValue([{ id: 3, name: "backend" }]);
+    trackerApi.getRunning.mockResolvedValue(null);
+    trackerApi.weekTotal.mockResolvedValue({ minutes: 0 });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("idle bar shows 0:00:00 and starts with Enter", async () => {
+    const { getByRole, getByText } = renderScreen();
+    expect(getByText("0:00:00")).toBeInTheDocument();
+    await user.type(getByRole("textbox", { name: "What are you working on?" }), "Spec{Enter}");
+    expect(trackerApi.startTimer).toHaveBeenCalledWith(
+      expect.objectContaining({ description: "Spec" }),
+    );
+  });
+
+  it("a running entry loaded at start-up shows elapsed time from its start, Stop and Discard", async () => {
+    trackerApi.getRunning.mockResolvedValue(
+      view({ start_utc_ms: Date.now() - 5_045_000, end_utc_ms: null }),
+    );
+    const { findByText, getByRole } = renderScreen();
+    expect(await findByText("1:24:05")).toBeInTheDocument();
+    expect(getByRole("button", { name: "Stop" })).toBeInTheDocument();
+    expect(getByRole("button", { name: "Discard running entry" })).toBeInTheDocument();
+  });
+
+  it("This week adds the running minutes live", async () => {
+    trackerApi.weekTotal.mockResolvedValue({ minutes: 1820 });
+    trackerApi.getRunning.mockResolvedValue(
+      view({ start_utc_ms: Date.now() - 84 * 60_000, end_utc_ms: null }),
+    );
+    const { findByText } = renderScreen();
+    expect(await findByText("31:44")).toBeInTheDocument();
+  });
+
+  it("project popover offers create only without an exact match and selects the new project", async () => {
+    const { getByRole, queryByRole, getByPlaceholderText } = renderScreen();
+    await user.click(getByRole("button", { name: /Project/ }));
+    await user.type(getByPlaceholderText("Find or create project…"), "Res");
+    await user.click(getByRole("button", { name: "+ Create “Res”" }));
+    expect(catalogApi.createProject).toHaveBeenCalledWith("Res");
+    await user.click(getByRole("button", { name: /Res/ }));
+    await user.type(getByPlaceholderText("Find or create project…"), "platform api");
+    expect(queryByRole("button", { name: /\+ Create/ })).toBeNull();
+  });
+
+  it("tag popover toggles a tag and shows the count", async () => {
+    const { getByRole, findByRole } = renderScreen();
+    await user.click(getByRole("button", { name: "Tags" }));
+    await user.click(await findByRole("button", { name: /backend/ }));
+    expect(getByRole("button", { name: "Tags" })).toHaveTextContent("1");
+  });
+
+  it("manual mode shows the span and adds it", async () => {
+    const { getByRole, getByText } = renderScreen();
+    await user.click(getByRole("button", { name: "Manual entry mode" }));
+    expect(getByText("1:00")).toBeInTheDocument();
+    await user.click(getByRole("button", { name: "Add" }));
+    expect(trackerApi.createEntry).toHaveBeenCalledWith(expect.anything(), {
+      date: "2026-12-11",
+      from: "09:00",
+      to: "10:00",
+    });
+  });
+});
