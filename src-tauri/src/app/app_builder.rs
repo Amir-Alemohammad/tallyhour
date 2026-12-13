@@ -1,15 +1,18 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use tallyhour_core::zone::SystemZone;
 use tauri::{App, AppHandle, Builder, Manager, Wry};
 
-use super::{AppState, CommandRegistry};
-use crate::constants::{DATA_DIR_ENV, MAIN_WINDOW_LABEL};
+use super::{AppState, CommandRegistry, RunnerParts, TrackingRunner, WindowPolicy};
+use crate::constants::DATA_DIR_ENV;
 use crate::errors::AppError;
 use crate::paths::AppPaths;
+use crate::platform::{StateSnapshots, SystemIdle, TauriNotifier, TauriTray, TauriUiSignal};
 use crate::services::IdleInbox;
 
-/// Assembles the Tauri builder: plugins, commands and the start-up hook that opens the database.
+/// Assembles the Tauri builder: plugins, commands, the window policy and the start-up hook that
+/// opens the database and starts tracking.
 pub struct AppBuilder;
 
 impl AppBuilder {
@@ -18,16 +21,19 @@ impl AppBuilder {
             // First among the plugins, as the plugin requires: a second launch brings this
             // instance's window forward instead of starting another app.
             .plugin(tauri_plugin_single_instance::init(|handle, _args, _cwd| {
-                Self::show_main_window(handle)
+                WindowPolicy::show_main(handle)
             }))
             .plugin(tauri_plugin_window_state::Builder::default().build())
             .plugin(tauri_plugin_dialog::init())
+            .plugin(tauri_plugin_notification::init())
+            .on_window_event(WindowPolicy::on_window_event)
             .manage(Arc::new(IdleInbox::default()))
             .setup(|app| {
                 let state = Self::open_state(app).inspect_err(|error| {
                     eprintln!("Tallyhour could not open its data: {error}");
                 })?;
                 app.manage(state);
+                Self::start_tracking(app.handle());
                 Ok(())
             })
     }
@@ -41,12 +47,17 @@ impl AppBuilder {
         AppState::open(&AppPaths::resolve(&system_data_dir, override_dir))
     }
 
-    /// Shows, unminimizes and focuses the main window; each step is best effort.
-    fn show_main_window(handle: &AppHandle<Wry>) {
-        if let Some(window) = handle.get_webview_window(MAIN_WINDOW_LABEL) {
-            let _ = window.show();
-            let _ = window.unminimize();
-            let _ = window.set_focus();
-        }
+    /// Creates the tray and starts the tracking runner on its own thread.
+    fn start_tracking(handle: &AppHandle<Wry>) {
+        let parts = RunnerParts {
+            snapshots: Box::new(StateSnapshots::new(handle.clone())),
+            idle: SystemIdle::source(),
+            notifier: Box::new(TauriNotifier::new(handle.clone())),
+            tray: TauriTray::view(handle),
+            ui: Box::new(TauriUiSignal::new(handle.clone())),
+            inbox: handle.state::<Arc<IdleInbox>>().inner().clone(),
+            zone: Box::new(SystemZone),
+        };
+        TrackingRunner::new(parts).spawn();
     }
 }

@@ -1,8 +1,8 @@
 use tauri::{Builder, Runtime};
 
 use crate::commands::{
-    calendar, catalog, entries, exports, idle, month_overrides, projects, reports, salary,
-    settings, tags, timer,
+    app_control, calendar, catalog, entries, exports, idle, month_overrides, projects, reports,
+    salary, settings, tags, timer,
 };
 
 /// The one list of commands the UI can invoke.
@@ -51,6 +51,7 @@ impl CommandRegistry {
             exports::export_file,
             idle::pending_idle,
             idle::resolve_idle,
+            app_control::quit_app,
         ])
     }
 }

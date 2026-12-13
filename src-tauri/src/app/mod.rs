@@ -1,13 +1,18 @@
-//! Application wiring: shared state, the command list, the Tauri builder and the tracking runner.
+//! Application wiring: shared state, the command list, the Tauri builder, the tracking runner, the tray
+//! actions and the window policy.
 
 mod app_builder;
 mod app_state;
 mod command_registry;
 mod runner_parts;
 mod tracking_runner;
+mod tray_actions;
+mod window_policy;
 
 pub use app_builder::AppBuilder;
 pub use app_state::AppState;
 pub use command_registry::CommandRegistry;
 pub use runner_parts::RunnerParts;
 pub use tracking_runner::TrackingRunner;
+pub use tray_actions::TrayActions;
+pub use window_policy::WindowPolicy;

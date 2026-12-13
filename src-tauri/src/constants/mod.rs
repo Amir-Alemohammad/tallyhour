@@ -106,6 +106,34 @@ pub const TRAY_TEXT_OPEN: &str = "Open Tallyhour";
 pub const TRAY_TEXT_QUIT: &str = "Quit";
 pub const TRAY_DOT: &str = "● ";
 pub const TRAY_TOOLTIP: &str = "Tallyhour";
+/// Width and height of the tray glyph, in pixels.
+pub const TRAY_GLYPH_SIZE: u32 = 32;
+/// Glyph color on the dark GNOME top bar.
+pub const TRAY_GLYPH_RGB_LINUX: [u8; 3] = [0xF2, 0xF4, 0xF5];
+/// Glyph color on macOS; the menu bar recolors it, as it is a template image.
+pub const TRAY_GLYPH_RGB_MACOS: [u8; 3] = [0, 0, 0];
+/// The ring and the hand are `size / TRAY_GLYPH_STROKE_DIVISOR` wide (1.5 px at 16 px).
+pub const TRAY_GLYPH_STROKE_DIVISOR: f64 = 10.7;
+/// The hand is `size × TRAY_GLYPH_HAND_SIXTEENTHS / 16` long.
+pub const TRAY_GLYPH_HAND_SIXTEENTHS: f64 = 5.0;
+pub const TRAY_GLYPH_OPAQUE: u8 = 255;
+pub const RGBA_BYTES: usize = 4;
+/// Starts a mnemonic in a menu label; doubled, it shows itself.
+pub const MENU_MNEMONIC: &str = "&";
+pub const MENU_MNEMONIC_ESCAPED: &str = "&&";
+/// Logged before the error when the tray cannot be created; the app then runs without it.
+pub const TRAY_CREATE_FAILED: &str = "tray: cannot create the tray icon: ";
+/// Logged before the error when the tray cannot show a change.
+pub const TRAY_UPDATE_FAILED: &str = "tray: cannot update: ";
+/// Logged before the error when a tray menu action fails.
+pub const TRAY_ACTION_FAILED: &str = "tray: action failed: ";
+
+// Window and app control
+pub const EXIT_CODE_OK: i32 = 0;
+pub const EVENT_TIMER_CHANGED: &str = "timer-changed";
+pub const EVENT_IDLE_PROMPT: &str = "idle-prompt";
+/// Logged before the error when an event cannot reach the window.
+pub const EVENT_EMIT_FAILED: &str = "event: cannot reach the window: ";
 
 // Idle
 /// The refusal of an idle answer that no longer matches the running timer.
