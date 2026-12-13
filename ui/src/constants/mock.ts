@@ -301,4 +301,4 @@ export const MOCK_CALENDAR = {
   runningPrefix: "running · ",
   runningEnd: "now",
   timeSeparator: "–",
-};
+} as const;

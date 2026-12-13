@@ -27,6 +27,14 @@ export class CalendarFixture {
     };
   }
 
+  /** The week a `calendar_week` call asks for; the previous week answers with its own label. */
+  static weekFor(payload: unknown): CalendarWeekView {
+    const offset = (payload as { offset: number }).offset;
+    return CalendarFixture.week(
+      offset === -1 ? { offset, label: "Nov 30 – Dec 6, 2026" } : { offset },
+    );
+  }
+
   private static hours(): CalendarWeekView["hours"] {
     return Array.from({ length: HOUR_SLOTS }, (_, index) => ({
       from: CalendarFixture.clock(WINDOW_START_HOUR + index),

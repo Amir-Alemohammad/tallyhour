@@ -27,7 +27,7 @@ export class MockCalendarWeek {
   ) {}
 
   week(offset: number): CalendarWeekView {
-    const today = DateText.addDays(new Date(this.now()), 0);
+    const today = this.today();
     const monday = DateText.addDays(MockCalendar.mondayOf(today), DAYS_PER_WEEK * offset);
     const sunday = DateText.addDays(monday, DAYS_PER_WEEK - 1);
     const days = Array.from({ length: DAYS_PER_WEEK }, (_, n) =>
@@ -41,6 +41,11 @@ export class MockCalendarWeek {
       days,
       as_of_utc_ms: this.now(),
     };
+  }
+
+  /** Local midnight of the current day. */
+  private today(): Date {
+    return DateText.addDays(new Date(this.now()), 0);
   }
 
   private day(date: Date, today: Date): CalendarDayView {

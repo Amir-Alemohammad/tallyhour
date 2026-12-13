@@ -13,12 +13,6 @@ import { ReportFixture } from "../test/ReportFixture";
 import { user } from "../test/user";
 import App from "../App.svelte";
 
-/** The previous week answers with its own label; other offsets keep the fixture's. */
-function weekPatch(payload: unknown): { offset: number; label?: string } {
-  const offset = (payload as { offset: number }).offset;
-  return offset === -1 ? { offset, label: "Nov 30 – Dec 6, 2026" } : { offset };
-}
-
 /** Replies to every command App sends at start-up and on the Projects, Reports and Settings screens. */
 function reply(command: string): unknown {
   const replies: Record<string, unknown> = {
@@ -58,7 +52,7 @@ describe("App", () => {
     mockIPC((command, payload) => {
       commands.push(command);
       payloads.push((payload ?? {}) as Record<string, unknown>);
-      if (command === "calendar_week") return CalendarFixture.week(weekPatch(payload));
+      if (command === "calendar_week") return CalendarFixture.weekFor(payload);
       return reply(command);
     });
   });
