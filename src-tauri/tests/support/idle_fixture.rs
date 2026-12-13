@@ -1,3 +1,4 @@
+use tallyhour_core::constants::MILLIS_PER_HOUR;
 use tallyhour_lib::types::{EntryView, IdlePeriod};
 
 use super::{tray_fixture::TrayFixture, utc};
@@ -8,8 +9,9 @@ pub struct IdleFixture;
 impl IdleFixture {
     /// The idle threshold, in minutes, used by the tests.
     pub const THRESHOLD: u32 = 10;
+    /// The threshold as the watch takes it: switched on at `THRESHOLD` minutes.
+    pub const MIN: Option<u32> = Some(Self::THRESHOLD);
     pub const ENTRY_ID: i64 = 7;
-    const HOUR_MS: i64 = 3_600_000;
 
     /// Wednesday December 9, 2026 at 10:00 UTC.
     pub fn t() -> i64 {
@@ -18,7 +20,7 @@ impl IdleFixture {
 
     /// Entry 7, running since one hour before `t()`.
     pub fn entry() -> EntryView {
-        Self::entry_started(Self::ENTRY_ID, Self::t() - Self::HOUR_MS)
+        Self::entry_started(Self::ENTRY_ID, Self::t() - MILLIS_PER_HOUR)
     }
 
     /// A running entry with the given id and start.

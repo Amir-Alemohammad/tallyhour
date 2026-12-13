@@ -5,6 +5,7 @@ use crate::types::{EntryView, IdlePeriod};
 /// Detects when the user was away from a running timer, including through sleep.
 ///
 /// Pure: the time and the idle seconds are injected, nothing here reads the clock or the OS.
+/// A forward clock jump looks like a sleep gap and is asked about; the user decides.
 #[derive(Debug, Default)]
 pub struct IdleWatch {
     /// The entry id and the instant its away stretch began.
@@ -14,7 +15,7 @@ pub struct IdleWatch {
 
 impl IdleWatch {
     /// Feeds one tick. Gives the away period once the user is back from at least
-    /// `threshold_minutes` away; `None` for the threshold means the watch is off.
+    /// `threshold_minutes` away; `None` or zero for the threshold means the watch is off.
     pub fn observe(
         &mut self,
         now_ms: i64,
@@ -22,7 +23,7 @@ impl IdleWatch {
         running: Option<&EntryView>,
         threshold_minutes: Option<u32>,
     ) -> Option<IdlePeriod> {
-        let period = match (running, threshold_minutes) {
+        let period = match (running, threshold_minutes.filter(|minutes| *minutes > 0)) {
             (Some(entry), Some(minutes)) => self.track(
                 now_ms,
                 idle_ms,
