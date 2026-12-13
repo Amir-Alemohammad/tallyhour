@@ -134,6 +134,29 @@ impl Ipc {
 
     /// Invokes `cmd` with `body` as its arguments; panics on an error response.
     pub fn call<T: serde::de::DeserializeOwned>(&self, cmd: &str, body: serde_json::Value) -> T {
+        match self.invoke(cmd, body) {
+            Ok(response) => response.deserialize().unwrap(),
+            Err(error) => panic!("{cmd} failed: {error}"),
+        }
+    }
+
+    /// Invokes `cmd` expecting a refusal; panics on success.
+    pub fn call_error(
+        &self,
+        cmd: &str,
+        body: serde_json::Value,
+    ) -> tallyhour_lib::types::AppErrorPayload {
+        match self.invoke(cmd, body) {
+            Ok(_) => panic!("{cmd} unexpectedly succeeded"),
+            Err(error) => serde_json::from_value(error).unwrap(),
+        }
+    }
+
+    fn invoke(
+        &self,
+        cmd: &str,
+        body: serde_json::Value,
+    ) -> Result<tauri::ipc::InvokeResponseBody, serde_json::Value> {
         let request = tauri::webview::InvokeRequest {
             cmd: cmd.to_string(),
             callback: tauri::ipc::CallbackFn(0),
@@ -143,10 +166,7 @@ impl Ipc {
             headers: Default::default(),
             invoke_key: tauri::test::INVOKE_KEY.to_string(),
         };
-        match tauri::test::get_ipc_response(&self.webview, request) {
-            Ok(response) => response.deserialize().unwrap(),
-            Err(error) => panic!("{cmd} failed: {error}"),
-        }
+        tauri::test::get_ipc_response(&self.webview, request)
     }
 }
 

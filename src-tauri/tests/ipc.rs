@@ -3,7 +3,9 @@ mod support;
 use serde_json::json;
 use support::{tempdir, Ipc};
 use tallyhour_lib::paths::AppPaths;
-use tallyhour_lib::types::{EntryView, RecentEntries};
+use tallyhour_lib::types::{
+    EntryView, ProjectView, ProjectsPage, RecentEntries, TagRowView, TagView,
+};
 
 // The real command layer through Tauri's mock runtime, on a database file.
 #[test]
@@ -26,4 +28,39 @@ fn timer_survives_reopening_through_commands() {
     let stopped = stopped.unwrap();
     assert_eq!(stopped.description, "Spec");
     assert!(stopped.minutes.is_some());
+}
+
+#[test]
+fn project_and_tag_commands_round_trip() {
+    let dir = tempdir();
+    let paths = AppPaths::resolve(dir.path(), None);
+    let ipc = Ipc::open(&paths);
+    let input = json!({ "name": "Ops", "color": "#2BB3A3", "billable_default": false, "estimate_hours": "40" });
+    let made: ProjectView = ipc.call("add_project", json!({ "input": input }));
+    let _: EntryView = ipc.call(
+        "create_entry",
+        json!({
+            "fields": { "description": "x", "project_id": made.id, "tag_ids": [], "billable": false },
+            "span": { "date": "2026-11-02", "from": "09:00", "to": "10:00" }
+        }),
+    );
+    let refused = ipc.call_error("delete_project", json!({ "id": made.id }));
+    assert_eq!(
+        (refused.code.as_str(), refused.message.as_str()),
+        (
+            "project_has_entries",
+            "It has time entries. Archive it instead."
+        )
+    );
+    let archived: ProjectView = ipc.call(
+        "set_project_archived",
+        json!({ "id": made.id, "archived": true }),
+    );
+    assert!(archived.archived);
+    let page: ProjectsPage = ipc.call("get_projects_page", json!({ "include_archived": true }));
+    assert_eq!(page.rows[0].estimate_hours, Some(40));
+    let tag: TagView = ipc.call("create_tag", json!({ "name": "team" }));
+    let _: () = ipc.call("delete_tag", json!({ "id": tag.id }));
+    let rows: Vec<TagRowView> = ipc.call("list_tag_rows", json!({}));
+    assert!(rows.is_empty());
 }

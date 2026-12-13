@@ -11,6 +11,7 @@ mod project_view;
 mod projects_page;
 mod recent_entries;
 mod span_input;
+mod tag_row_view;
 mod tag_view;
 mod week_total;
 
@@ -25,5 +26,6 @@ pub use project_view::ProjectView;
 pub use projects_page::ProjectsPage;
 pub use recent_entries::RecentEntries;
 pub use span_input::SpanInput;
+pub use tag_row_view::TagRowView;
 pub use tag_view::TagView;
 pub use week_total::WeekTotal;

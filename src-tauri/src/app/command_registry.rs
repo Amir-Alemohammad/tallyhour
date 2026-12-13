@@ -1,6 +1,6 @@
 use tauri::{Builder, Runtime};
 
-use crate::commands::{catalog, entries, settings, timer};
+use crate::commands::{catalog, entries, projects, settings, tags, timer};
 
 /// The one list of commands the UI can invoke.
 pub struct CommandRegistry;
@@ -26,6 +26,13 @@ impl CommandRegistry {
             catalog::create_tag,
             settings::get_theme,
             settings::set_theme,
+            projects::get_projects_page,
+            projects::add_project,
+            projects::edit_project,
+            projects::set_project_archived,
+            projects::delete_project,
+            tags::list_tag_rows,
+            tags::delete_tag,
         ])
     }
 }
