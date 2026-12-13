@@ -261,3 +261,28 @@ fn a_picked_path_is_written_and_reported() {
     assert_eq!(saved.file_name, "picked.json");
     assert!(path.exists());
 }
+
+#[test]
+fn a_picked_name_gets_the_formats_extension() {
+    let store = ReportStore::new(&named(monthly()));
+    let dir = tempdir();
+    let request = export_request(
+        "2026-11-01",
+        "2026-11-30",
+        ExportFormat::Pdf,
+        ReportKind::Salary,
+    );
+    let names: Vec<String> = ["statement", "x.txt", "ok.pdf"]
+        .iter()
+        .map(|name| {
+            let saved = store
+                .exports()
+                .save_if_picked(&request, Some(dir.path().join(name)))
+                .unwrap()
+                .unwrap();
+            assert!(std::path::Path::new(&saved.path).exists());
+            saved.file_name
+        })
+        .collect();
+    assert_eq!(names, ["statement.pdf", "x.txt.pdf", "ok.pdf"]);
+}

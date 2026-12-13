@@ -69,7 +69,24 @@ impl<'a> ExportService<'a> {
         request: &ExportRequest,
         picked: Option<PathBuf>,
     ) -> Result<Option<ExportSaved>, AppError> {
-        picked.map(|path| self.write_to(request, &path)).transpose()
+        picked
+            .map(|path| self.write_to(request, &Self::with_extension(path, request.format)))
+            .transpose()
+    }
+
+    /// Adds the format's extension unless the path already ends with it.
+    fn with_extension(path: PathBuf, format: ExportFormat) -> PathBuf {
+        let wanted = format.extension();
+        let has_it = path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case(wanted));
+        if has_it {
+            return path;
+        }
+        let mut name = path.into_os_string();
+        name.push(".");
+        name.push(wanted);
+        PathBuf::from(name)
     }
 
     /// Loads and builds the report of the request, then hands the statement input to `f`.
