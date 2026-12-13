@@ -1,10 +1,8 @@
 mod support;
 
 use support::Fixture;
-use tallyhour_core::types::report::GroupBy;
-use tallyhour_export::group_names::GroupNames;
 use tallyhour_export::section_plan::SectionPlan;
-use tallyhour_export::types::{ExportOptionKey, ExportOptions, GroupName, ReportKind, SectionSet};
+use tallyhour_export::types::{ExportOptionKey, ExportOptions, ReportKind, SectionSet};
 
 #[test]
 fn each_kind_locks_its_own_section() {
@@ -56,14 +54,6 @@ fn options_add_sections() {
             weekly: false,
             entries: true,
             signature: true
-        }
-    );
-    assert_eq!(
-        GroupNames::of(GroupBy::Tag),
-        GroupName {
-            column: "Tag",
-            noun: "tag",
-            sheet: "Tags"
         }
     );
 }

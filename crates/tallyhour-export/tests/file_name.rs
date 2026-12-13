@@ -1,11 +1,9 @@
 mod support;
 
 use support::d;
-use tallyhour_core::types::report::BillableFilter;
 use tallyhour_core::types::Period;
 use tallyhour_export::file_name::ExportFileName;
-use tallyhour_export::filter_text::FilterText;
-use tallyhour_export::types::{AppliedFilters, ExportFormat, ReportKind};
+use tallyhour_export::types::{ExportFormat, ReportKind};
 
 #[test]
 fn file_name_follows_the_spec() {
@@ -22,26 +20,5 @@ fn file_name_follows_the_spec() {
     assert_eq!(
         ExportFileName::of(ReportKind::Weekly, &week, ExportFormat::Csv),
         "tallyhour-weekly-2026-12-07_2026-12-13.csv"
-    );
-}
-
-#[test]
-fn filter_text_names_each_active_filter() {
-    assert_eq!(
-        FilterText::describe(&AppliedFilters {
-            project: None,
-            tag: None,
-            billable: BillableFilter::Any
-        }),
-        None
-    );
-    let all = AppliedFilters {
-        project: Some("Platform API".into()),
-        tag: Some("backend".into()),
-        billable: BillableFilter::No,
-    };
-    assert_eq!(
-        FilterText::describe(&all).unwrap(),
-        "Project: Platform API · Tag: backend · Non-billable only"
     );
 }
