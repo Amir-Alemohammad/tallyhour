@@ -39,6 +39,11 @@ impl<T> Staging<T> {
         self.lock().take().ok_or_else(Self::empty)
     }
 
+    /// Re-stages a value taken for a use that failed, unless a newer pick took its place.
+    pub fn put_back(&self, value: T) {
+        self.lock().get_or_insert(value);
+    }
+
     pub fn clear(&self) {
         self.lock().take();
     }

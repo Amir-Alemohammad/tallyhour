@@ -107,6 +107,46 @@ pub const PREVIEW_ENTRY_ROWS: usize = 14;
 pub const PREVIEW_MORE_PREFIX: &str = "… and ";
 pub const PREVIEW_MORE_SUFFIX: &str = " more entries";
 
+// Import and backup
+/// Skip lines an import preview lists; `… and N more` counts the rest.
+pub const IMPORT_SKIPPED_SHOWN: usize = 20;
+pub const IMPORT_FIGURE_FORMAT: &str = "Format";
+pub const IMPORT_FIGURE_ROWS: &str = "Rows in the file";
+pub const IMPORT_FIGURE_DATES: &str = "Dates";
+pub const IMPORT_FIGURE_NEW_ENTRIES: &str = "New entries";
+pub const IMPORT_FIGURE_EXISTING: &str = "Already in Tallyhour";
+pub const IMPORT_FIGURE_SKIPPED: &str = "Skipped";
+pub const IMPORT_FIGURE_NEW_PROJECTS: &str = "New projects";
+pub const IMPORT_FIGURE_NEW_TAGS: &str = "New tags";
+/// Date-order names in the `Format` figure, then the clock: `MM/DD/YYYY · 12-hour`.
+pub const IMPORT_FORMAT_DAY_FIRST: &str = "DD/MM/YYYY";
+pub const IMPORT_FORMAT_MONTH_FIRST: &str = "MM/DD/YYYY";
+pub const IMPORT_FORMAT_YEAR_FIRST: &str = "YYYY-MM-DD";
+pub const IMPORT_FORMAT_24_HOUR: &str = "24-hour";
+pub const IMPORT_FORMAT_12_HOUR: &str = "12-hour";
+/// A skipped row: `Line 5: the end is not after the start`.
+pub const IMPORT_LINE_PREFIX: &str = "Line ";
+pub const IMPORT_LINE_SEPARATOR: &str = ": ";
+pub const IMPORT_SKIP_BAD_DATE: &str = "unreadable date";
+pub const IMPORT_SKIP_BAD_TIME: &str = "unreadable time";
+pub const IMPORT_SKIP_NO_END: &str = "no end time";
+pub const IMPORT_SKIP_END_NOT_AFTER_START: &str = "the end is not after the start";
+/// Ruling R7: one end of the row falls in a fall-back hour.
+pub const IMPORT_SKIP_REPEATED_HOUR: &str =
+    "The time falls in the hour repeated when clocks went back";
+pub const IMPORT_SKIP_BAD_BILLABLE: &str = "billable must be Yes or No";
+/// The primary button: `Import` alone while the order is unknown, else `Import 2 entries`.
+pub const IMPORT_BUTTON: &str = "Import";
+pub const IMPORT_NOTHING_NEW: &str = "Nothing new to import";
+pub const IMPORT_PICK_ORDER_FIRST: &str = "Pick the date order first";
+/// The done toast: `Imported 2 entries from Clockify · 1 new project · 2 new tags`.
+pub const IMPORT_DONE_PREFIX: &str = "Imported ";
+pub const IMPORT_DONE_SOURCE: &str = " from Clockify";
+pub const IMPORT_NEW_PROJECT: &str = "new project";
+pub const IMPORT_NEW_PROJECTS: &str = "new projects";
+pub const IMPORT_NEW_TAG: &str = "new tag";
+pub const IMPORT_NEW_TAGS: &str = "new tags";
+
 // Calendar
 pub const CALENDAR_FIRST_HOUR: i64 = 7;
 pub const CALENDAR_END_HOUR: i64 = 20;

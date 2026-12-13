@@ -1,4 +1,5 @@
 use serde::{Serialize, Serializer};
+use tallyhour_core::types::clockify_error::ClockifyError;
 use tallyhour_core::types::error::CoreError;
 use tallyhour_export::types::ExportError;
 use tallyhour_store::error::StoreError;
@@ -86,5 +87,12 @@ impl From<CoreError> for AppError {
 impl From<ExportError> for AppError {
     fn from(error: ExportError) -> Self {
         Self::Internal(error.to_string())
+    }
+}
+
+impl From<ClockifyError> for AppError {
+    /// Every Clockify refusal is shown to the user as is.
+    fn from(error: ClockifyError) -> Self {
+        Self::InvalidInput(error.to_string())
     }
 }

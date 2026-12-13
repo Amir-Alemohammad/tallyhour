@@ -151,9 +151,9 @@ fn take_removes_the_value_so_a_second_take_finds_nothing() {
 #[test]
 fn a_new_pick_replaces_the_staged_value() {
     let pending = PendingFiles::default();
-    pending.import.put(PickedFixture::file("a.csv"));
-    pending.import.put(PickedFixture::file("b.csv"));
-    assert_eq!(pending.import.take().unwrap().name, "b.csv");
+    pending.import.put(PickedFixture::staged("a.csv"));
+    pending.import.put(PickedFixture::staged("b.csv"));
+    assert_eq!(pending.import.take().unwrap().file_name, "b.csv");
 }
 
 #[test]

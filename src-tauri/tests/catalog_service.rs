@@ -4,7 +4,7 @@ use support::migrated;
 use tallyhour_core::types::ids::ProjectId;
 use tallyhour_core::types::ThemeChoice;
 use tallyhour_lib::errors::AppError;
-use tallyhour_lib::services::{CatalogService, ThemeService};
+use tallyhour_lib::services::{CatalogService, ProjectPalette, ThemeService};
 use tallyhour_store::repos::projects::ProjectRepo;
 
 #[test]
@@ -18,6 +18,21 @@ fn quick_create_trims_and_cycles_palette() {
     assert_eq!(svc.projects(true).unwrap()[0].color, "#4C8DFF");
     assert_eq!(svc.create_project("Ops").unwrap().color, "#F28C38");
     assert!(svc.create_project("Ops2").unwrap().billable_default);
+}
+
+#[test]
+fn colors_for_several_new_projects_continue_the_palette_and_wrap() {
+    let db = migrated();
+    let svc = CatalogService::new(&db);
+    for name in ["A", "B", "C", "D", "E", "F", "G"] {
+        svc.create_project(name).unwrap();
+    }
+    assert_eq!(
+        ProjectPalette::next_n(&db, 3).unwrap(),
+        vec!["#8A949B", "#4C8DFF", "#F28C38"]
+    );
+    assert_eq!(ProjectPalette::next(&db).unwrap(), "#8A949B");
+    assert!(ProjectPalette::next_n(&db, 0).unwrap().is_empty());
 }
 
 #[test]

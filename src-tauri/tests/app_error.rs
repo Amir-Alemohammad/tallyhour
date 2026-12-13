@@ -1,3 +1,4 @@
+use tallyhour_core::types::clockify_error::ClockifyError;
 use tallyhour_core::types::error::CoreError;
 use tallyhour_core::types::{SettingsField, SettingsIssue};
 use tallyhour_lib::errors::AppError;
@@ -56,5 +57,19 @@ fn messages_shown_to_the_user() {
     assert_eq!(
         AppError::from(StoreError::DuplicateName("a".into())).code(),
         "duplicate_name"
+    );
+}
+
+#[test]
+fn clockify_refusals_are_shown_as_is() {
+    assert_eq!(
+        AppError::from(ClockifyError::MissingColumn("End Time")),
+        AppError::InvalidInput(
+            "Not a Clockify Detailed report CSV (missing column End Time)".into()
+        )
+    );
+    assert_eq!(
+        AppError::from(ClockifyError::NotUtf8).code(),
+        "invalid_input"
     );
 }

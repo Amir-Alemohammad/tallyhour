@@ -27,6 +27,7 @@ use tallyhour_store::repos::tags::TagRepo;
 pub mod fakes;
 pub mod idle_desk;
 pub mod idle_fixture;
+pub mod import_fixture;
 pub mod reminder_fixture;
 pub mod runner_rig;
 pub mod tray_fixture;
@@ -617,14 +618,16 @@ impl LocalZone for DstZone {
     }
 }
 
-/// Picked files for the staging tests.
+/// Staged imports for the staging tests.
 pub struct PickedFixture;
 
 impl PickedFixture {
-    pub fn file(name: &str) -> tallyhour_lib::types::PickedFile {
-        tallyhour_lib::types::PickedFile {
-            name: name.into(),
-            bytes: vec![],
+    /// An empty file called `name`, staged as the import pick stages it.
+    pub fn staged(name: &str) -> tallyhour_lib::types::StagedImport {
+        tallyhour_lib::types::StagedImport {
+            file_name: name.into(),
+            table: tallyhour_core::types::clockify::ClockifyTable { records: vec![] },
+            detection: tallyhour_core::types::clockify::DateDetection::Ambiguous,
         }
     }
 }

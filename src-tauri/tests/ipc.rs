@@ -2,15 +2,16 @@ mod support;
 
 use serde_json::json;
 use support::idle_desk::IdleDesk;
+use support::import_fixture::ImportFixture;
 use support::{tempdir, Ipc};
 use tallyhour_core::period::PeriodPresets;
 use tallyhour_core::types::{PresetKind, SettingsField};
 use tallyhour_export::types::ExportOptionKey;
 use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::types::{
-    CalendarWeekView, EntryView, ExportPreview, IdlePromptView, MonthOverrideView, Now, PeriodView,
-    PresetView, ProjectView, ProjectsPage, RecentEntries, ReportView, SalaryPreview, SettingsForm,
-    SettingsSaveResult, TagRowView, TagView,
+    CalendarWeekView, EntryView, ExportPreview, IdlePromptView, ImportDone, ImportPreview,
+    MonthOverrideView, Now, PeriodView, PresetView, ProjectView, ProjectsPage, RecentEntries,
+    ReportView, SalaryPreview, SettingsForm, SettingsSaveResult, TagRowView, TagView,
 };
 use tallyhour_store::database::Database;
 
@@ -255,4 +256,42 @@ fn an_answer_to_another_prompt_is_refused_and_keeps_the_waiting_one() {
     assert_eq!(pending, Some(prompt));
     let running: Option<EntryView> = ipc.call("get_running", json!({}));
     assert!(running.is_some());
+}
+
+// The pick command opens a real dialog and is not called here; `ImportStaging`, which it runs
+// once a path is picked, is tested in import_service.rs.
+#[test]
+fn import_commands_preview_commit_and_cancel() {
+    let dir = tempdir();
+    let ipc = Ipc::open(&AppPaths::resolve(dir.path(), None));
+    ipc.pending()
+        .import
+        .put(ImportFixture::staged(ImportFixture::AMBIGUOUS));
+    let preview: ImportPreview = ipc.call(
+        "import_clockify_preview",
+        json!({ "date_order": "day_first" }),
+    );
+    assert!(preview.can_import);
+    let done: ImportDone = ipc.call(
+        "import_clockify_commit",
+        json!({ "date_order": "day_first" }),
+    );
+    assert_eq!(done.entries, 2);
+    assert_eq!(
+        ipc.call_error("import_clockify_commit", json!({ "date_order": null }))
+            .message,
+        "Pick the file again"
+    );
+    ipc.pending()
+        .import
+        .put(ImportFixture::staged(ImportFixture::AMBIGUOUS));
+    let () = ipc.call("import_clockify_cancel", json!({}));
+    assert_eq!(
+        ipc.call_error(
+            "import_clockify_preview",
+            json!({ "date_order": "day_first" })
+        )
+        .message,
+        "Pick the file again"
+    );
 }

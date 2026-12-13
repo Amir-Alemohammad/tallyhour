@@ -18,7 +18,14 @@ impl ProjectPalette {
 
     /// The palette color after those already handed out; archived projects count.
     pub fn next(db: &Database) -> Result<&'static str, AppError> {
+        Ok(Self::next_n(db, 1)?[0])
+    }
+
+    /// The next `n` palette colors, in turn, for `n` projects created together.
+    pub fn next_n(db: &Database, n: usize) -> Result<Vec<&'static str>, AppError> {
         let count = ProjectRepo::new(db).list(true)?.len();
-        Ok(PROJECT_PALETTE[count % PROJECT_PALETTE.len()])
+        Ok((0..n)
+            .map(|i| PROJECT_PALETTE[(count + i) % PROJECT_PALETTE.len()])
+            .collect())
     }
 }
