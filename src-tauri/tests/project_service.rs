@@ -8,6 +8,7 @@ use tallyhour_lib::errors::AppError;
 use tallyhour_lib::services::ProjectService;
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
+use tallyhour_store::repos::projects::ProjectRepo;
 
 fn add_running(db: &Database, project: i64, start_ms: i64) {
     let draft = EntryDraft {
@@ -211,4 +212,26 @@ fn names_differing_only_in_unicode_case_are_duplicates() {
     ));
     let renamed = svc.edit(first, &input("ärger", "#2BB3A3", "0")).unwrap();
     assert_eq!(renamed.name, "ärger");
+}
+
+#[test]
+fn an_existing_unicode_twin_can_still_be_edited_without_a_rename() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let repo = ProjectRepo::new(&db);
+    let upper = repo.create("Ärger", "#2BB3A3", true, None).unwrap().id.0;
+    let lower = repo.create("ärger", "#2BB3A3", true, None).unwrap().id.0;
+    let ops = repo.create("Ops", "#2BB3A3", true, None).unwrap().id.0;
+    let svc = ProjectService::new(&db, &zone);
+    let edited = svc.edit(upper, &input("Ärger", "#4C8DFF", "12")).unwrap();
+    assert_eq!(
+        (edited.name.as_str(), edited.color.as_str()),
+        ("Ärger", "#4C8DFF")
+    );
+    assert!(svc.edit(lower, &input(" ärger ", "#4C8DFF", "0")).is_ok());
+    assert!(matches!(
+        svc.edit(upper, &input("OPS", "#2BB3A3", "0")),
+        Err(AppError::DuplicateName(_))
+    ));
+    assert!(svc.edit(ops, &input("Ops", "#2BB3A3", "3")).is_ok());
 }

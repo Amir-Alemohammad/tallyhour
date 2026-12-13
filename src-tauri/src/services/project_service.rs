@@ -52,7 +52,7 @@ impl<'a> ProjectService<'a> {
         let checked = CheckedProjectInput::of(input)?;
         let repo = ProjectRepo::new(self.db);
         let existing = repo.get(ProjectId(id))?;
-        ProjectNameGuard::new(self.db).ensure_free(checked.name, Some(existing.id))?;
+        ProjectNameGuard::new(self.db).ensure_rename_free(checked.name, &existing)?;
         let project = Project {
             id: existing.id,
             name: checked.name.to_string(),

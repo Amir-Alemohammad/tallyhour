@@ -1,5 +1,6 @@
 use tallyhour_core::name_key::NameKey;
 use tallyhour_core::types::ids::ProjectId;
+use tallyhour_core::types::project::Project;
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::projects::ProjectRepo;
 
@@ -27,5 +28,15 @@ impl<'a> ProjectNameGuard<'a> {
             return Err(AppError::DuplicateName(name.to_string()));
         }
         Ok(())
+    }
+
+    /// As `ensure_free` for an edit of `existing`. Keeping the name, or changing only its
+    /// case or outer blanks, is always allowed, so a Unicode twin stored before this guard
+    /// existed can still be edited.
+    pub fn ensure_rename_free(&self, name: &str, existing: &Project) -> Result<(), AppError> {
+        if NameKey::of(name) == NameKey::of(&existing.name) {
+            return Ok(());
+        }
+        self.ensure_free(name, Some(existing.id))
     }
 }
