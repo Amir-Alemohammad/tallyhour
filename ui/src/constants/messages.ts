@@ -7,6 +7,15 @@ class Messages {
   readonly runningDiscarded = "Running entry discarded";
   readonly undo = "Undo";
   readonly somethingWrong = "Something went wrong. Try again.";
+  /** Projects screen: the dialog's create. */
+  readonly projectAdded = "Project created";
+  /** Projects screen: the dialog's edit. */
+  readonly projectSaved = "Project saved";
+  readonly projectArchived = "Project archived";
+  readonly projectRestored = "Project restored";
+  readonly projectDeleted = "Project deleted";
+  readonly tagAdded = "Tag added";
+  readonly tagDeleted = "Tag deleted";
 
   saved(duration: string, project: string): string {
     return `Saved ${duration} on ${project}`;
@@ -16,8 +25,13 @@ class Messages {
     return `Added ${duration}`;
   }
 
+  /** Tracker picker's quick create; the Projects dialog uses `projectAdded`. */
   projectCreated(name: string): string {
     return `Project “${name}” created`;
+  }
+
+  tagExists(name: string): string {
+    return `Tag “${name}” already exists`;
   }
 }
 
