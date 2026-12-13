@@ -1,3 +1,4 @@
+import { MOCK_PERCENT_TENTHS, MOCK_TENTHS } from "../constants/mock";
 import type { MockFraction } from "../types/mock";
 
 /**
@@ -53,9 +54,9 @@ export class MockFractions {
   static percent(part: MockFraction, whole: MockFraction): string {
     if (MockFractions.isZero(whole)) return "0.0";
     const tenths = MockFractions.rounded(
-      MockFractions.times(MockFractions.over(part, whole), MockFractions.of(1000)),
+      MockFractions.times(MockFractions.over(part, whole), MockFractions.of(MOCK_PERCENT_TENTHS)),
     );
-    return `${Math.trunc(tenths / 10)}.${Math.abs(tenths % 10)}`;
+    return `${Math.trunc(tenths / MOCK_TENTHS)}.${Math.abs(tenths % MOCK_TENTHS)}`;
   }
 
   private static make(num: bigint, den: bigint): MockFraction {

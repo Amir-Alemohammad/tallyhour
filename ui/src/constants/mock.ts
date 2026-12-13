@@ -124,6 +124,9 @@ export const MOCK_INVALID_PROJECT_COLOR = "Pick a color";
 export const MOCK_INVALID_PROJECT_ESTIMATE = "Enter the estimate as whole hours, 0 for none";
 export const MOCK_MAX_ESTIMATE_HOURS = 100_000;
 export const MOCK_FULL_PERCENT = 100;
+/** A percent in tenths (`45.5%` is 455 of 1000), and the tenths in one percent. */
+export const MOCK_PERCENT_TENTHS = 1000;
+export const MOCK_TENTHS = 10;
 export const MOCK_HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
 export const MOCK_DATABASE_PATH = "~/.local/share/tallyhour/tallyhour.db";
 
@@ -174,6 +177,7 @@ export const MOCK_CURRENCY_FORMATS: Record<Currency, MockCurrencyFormat> = {
   IRT: { prefix: "", suffix: " IRT", decimals: 0 },
 };
 /** Overtime multiplier in hundredths, and its label. */
+export const MOCK_OVERTIME_SCALE = 100;
 export const MOCK_OVERTIME: Record<Overtime, { hundredths: number; label: string }> = {
   "1": { hundredths: 100, label: "1×" },
   "1.25": { hundredths: 125, label: "1.25×" },

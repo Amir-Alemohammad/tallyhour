@@ -6,9 +6,11 @@ import type { ReportQuery } from "../types/generated/ReportQuery";
 import type { SettingsForm } from "../types/generated/SettingsForm";
 import type { SpanInput } from "../types/generated/SpanInput";
 import type { ThemeChoice } from "../types/generated/ThemeChoice";
+import type { MockBackendOptions } from "../types/mock";
 import { MockCatalog } from "./MockCatalog";
 import { MockDb } from "./MockDb";
 import { MockEntries } from "./MockEntries";
+import { MockMoney } from "./MockMoney";
 import { MockOverrides } from "./MockOverrides";
 import { MockPay } from "./MockPay";
 import { MockPeriods } from "./MockPeriods";
@@ -24,9 +26,6 @@ import { MockViews } from "./MockViews";
 
 type Args = Record<string, unknown>;
 type Handler = (args: Args) => unknown;
-
-/** `emptyEntries` starts without any seeded entry, the running one included. */
-export type MockBackendOptions = { emptyEntries?: boolean };
 
 /**
  * Dev-only, in-memory stand-in for the Tauri commands, for checking the UI in a browser
@@ -53,8 +52,10 @@ export class MockBackend {
     const periods = new MockPeriods(now);
     const rows = new MockReportRows(db);
     const required = new MockRequired(db);
-    const pay = new MockPay(db, periods, rows, required);
-    const report = new MockReport(db, views, pay, required, rows, new MockReportSections(pay));
+    const money = new MockMoney(db);
+    const pay = new MockPay(db, periods, rows, required, money);
+    const sections = new MockReportSections(money);
+    const report = new MockReport(db, views, pay, required, rows, sections, money);
     this.handlers = {
       [COMMANDS.getRunning]: () => timer.running(),
       [COMMANDS.startTimer]: (a) => timer.start(a.fields as EntryFields),

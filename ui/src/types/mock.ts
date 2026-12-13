@@ -72,3 +72,9 @@ export type MockSettlement = {
 
 /** A money amount split around its number, like the Rust `MoneyKpi`. */
 export type MockMoneyParts = { prefix: string; amount: string; suffix: string };
+
+/** One chart bucket before it is drawn: a day or a month with its target. */
+export type MockBucket = { label: string; minutes: number; target: MockFraction; weekend: boolean };
+
+/** `emptyEntries` starts without any seeded entry, the running one included. */
+export type MockBackendOptions = { emptyEntries?: boolean };

@@ -13,22 +13,20 @@ import type { ChartView } from "../types/generated/ChartView";
 import type { GroupBy } from "../types/generated/GroupBy";
 import type { GroupView } from "../types/generated/GroupView";
 import type { WeeklyView } from "../types/generated/WeeklyView";
-import type { MockFraction, MockGroup, MockPeriod, MockReportRow } from "../types/mock";
+import type { MockBucket, MockFraction, MockGroup, MockPeriod, MockReportRow } from "../types/mock";
 import { MockCalendar } from "./MockCalendar";
 import { MockFractions } from "./MockFractions";
 import { MockGrouper } from "./MockGrouper";
-import type { MockPay } from "./MockPay";
+import type { MockMoney } from "./MockMoney";
 import type { MockRequired } from "./MockRequired";
 import { MockText } from "./MockText";
-
-type Bucket = { label: string; minutes: number; target: MockFraction; weekend: boolean };
 
 /**
  * The chart, group table and weekly matrix of a report: sanctioned Rust-authoritative duplicate
  * (ruling F12) of `ChartBuilder`, `Grouper`, `WeeklyBuilder` and their mappers, only for the mock.
  */
 export class MockReportSections {
-  constructor(private readonly pay: MockPay) {}
+  constructor(private readonly money: MockMoney) {}
 
   chart(rows: MockReportRow[], period: MockPeriod, required: MockRequired): ChartView {
     const daily = MockCalendar.days(period) <= MOCK_CHART.dailyMaxDays;
@@ -56,7 +54,7 @@ export class MockReportSections {
       sub: MockReportSections.sub(group),
       hours: DurationText.hm(group.minutes),
       share: `${MockFractions.percent(MockFractions.of(group.minutes), total)}%`,
-      value: this.pay.money(MockFractions.times(rate, MockFractions.of(group.minutes))),
+      value: this.money.text(MockFractions.times(rate, MockFractions.of(group.minutes))),
     }));
   }
 
@@ -129,7 +127,7 @@ export class MockReportSections {
     rows: MockReportRow[],
     period: MockPeriod,
     required: MockRequired,
-  ): Bucket[] {
+  ): MockBucket[] {
     return MockCalendar.eachDay(period).map((day) => ({
       label: MockText.day(day),
       minutes: MockReportSections.sum(rows.filter((row) => row.date.getTime() === day.getTime())),
@@ -142,7 +140,7 @@ export class MockReportSections {
     rows: MockReportRow[],
     period: MockPeriod,
     required: MockRequired,
-  ): Bucket[] {
+  ): MockBucket[] {
     return MockCalendar.months(period).map((month) => {
       const part = MockCalendar.within(period, month);
       const inMonth = rows.filter(
@@ -167,14 +165,14 @@ export class MockReportSections {
     return MockFractions.over(required.minutes(period), MockFractions.of(divisor));
   }
 
-  private static maxMinutes(buckets: Bucket[], target: MockFraction): MockFraction {
+  private static maxMinutes(buckets: MockBucket[], target: MockFraction): MockFraction {
     const largest = Math.max(0, ...buckets.map((bucket) => bucket.minutes));
     const headroom = MockFractions.times(target, MOCK_CHART_HEADROOM);
     const floor = MockFractions.of(Math.max(MOCK_CHART.minMaxMinutes, largest));
     return MockFractions.max(headroom, floor);
   }
 
-  private static bar(bucket: Bucket, max: MockFraction): ChartBarView {
+  private static bar(bucket: MockBucket, max: MockFraction): ChartBarView {
     const minutes = MockFractions.of(bucket.minutes);
     const met = MockFractions.compare(minutes, bucket.target) >= 0;
     return {
@@ -186,7 +184,7 @@ export class MockReportSections {
   }
 
   /** Labels at every `step`-th bucket, at most `maxTicks`. */
-  private static ticks(buckets: Bucket[]): string[] {
+  private static ticks(buckets: MockBucket[]): string[] {
     const step = Math.max(1, Math.floor((buckets.length - 1) / MOCK_CHART.tickGaps));
     return buckets
       .filter((_, index) => index % step === 0)

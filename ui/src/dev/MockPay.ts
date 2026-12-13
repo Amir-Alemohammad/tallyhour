@@ -1,24 +1,23 @@
 import {
   MOCK_ANY_FILTER,
-  MOCK_CURRENCY_FORMATS,
   MOCK_OVERTIME,
+  MOCK_OVERTIME_SCALE,
   MOCK_PAY_LABELS,
-  MOCK_AMOUNT_SCALE,
 } from "../constants/mock";
 import { MINUTES_PER_HOUR } from "../constants/time";
 import { DurationText } from "../services/DurationText";
 import type { SalaryPreview } from "../types/generated/SalaryPreview";
 import type { PeriodInput } from "../types/generated/PeriodInput";
 import type { SettingsForm } from "../types/generated/SettingsForm";
-import type { MockFraction, MockMoneyParts, MockPeriod, MockSettlement } from "../types/mock";
+import type { MockFraction, MockPeriod, MockSettlement } from "../types/mock";
 import { MockAmount } from "./MockAmount";
 import type { MockDb } from "./MockDb";
 import { MockFractions } from "./MockFractions";
+import type { MockMoney } from "./MockMoney";
 import { MockCalendar } from "./MockCalendar";
 import { MockPeriods } from "./MockPeriods";
 import type { MockRequired } from "./MockRequired";
 import { MockReportRows } from "./MockReportRows";
-import { MockText } from "./MockText";
 
 /**
  * The pay rules and the salary preview: sanctioned Rust-authoritative duplicate (ruling F12) of
@@ -29,13 +28,14 @@ import { MockText } from "./MockText";
  */
 export class MockPay {
   private static readonly MINUTES = MockFractions.of(MINUTES_PER_HOUR);
-  private static readonly HUNDRED = MockFractions.of(100);
+  private static readonly OVERTIME_SCALE = MockFractions.of(MOCK_OVERTIME_SCALE);
 
   constructor(
     private readonly db: MockDb,
     private readonly periods: MockPeriods,
     private readonly rows: MockReportRows,
     private readonly required: MockRequired,
+    private readonly money: MockMoney,
   ) {}
 
   /** The statement of the period; no period means last month, the default Reports period. */
@@ -48,13 +48,13 @@ export class MockPay {
       period_label: MockPeriods.label(period.start, period.end),
       worked: DurationText.hm(worked),
       required: DurationText.hm(MockFractions.rounded(pay.required)),
-      hourly_rate: this.money(pay.hourlyRate),
+      hourly_rate: this.money.text(pay.hourlyRate),
       regular_label: MockPay.regularLabel(settings),
-      regular_pay: this.money(pay.regular),
+      regular_pay: this.money.text(pay.regular),
       overtime_hours: DurationText.hm(MockFractions.rounded(pay.overtime)),
       overtime_factor: MOCK_OVERTIME[settings.overtime].label,
-      overtime_pay: this.money(pay.overtimePay),
-      total: this.money(pay.total),
+      overtime_pay: this.money.text(pay.overtimePay),
+      total: this.money.text(pay.total),
     };
   }
 
@@ -70,7 +70,7 @@ export class MockPay {
     const regular = this.regular(salary, minuteRate, required, worked);
     const factor = MockFractions.over(
       MockFractions.of(MOCK_OVERTIME[settings.overtime].hundredths),
-      MockPay.HUNDRED,
+      MockPay.OVERTIME_SCALE,
     );
     const overtimePay = MockFractions.times(MockFractions.times(minuteRate, overtime), factor);
     return {
@@ -132,26 +132,6 @@ export class MockPay {
     if (!settings.deduct_missing) return salary;
     const missing = MockFractions.max(MockFractions.minus(required, worked), MockFractions.of(0));
     return MockFractions.minus(salary, MockFractions.times(minuteRate, missing));
-  }
-
-  /** Written like `MoneyFormat`: grouped thousands, the currency's symbol and decimals. */
-  money(value: MockFraction): string {
-    const { prefix, amount, suffix } = this.moneyParts(value);
-    return `${prefix}${amount}${suffix}`;
-  }
-
-  /** The amount and the text around it, for tiles that style the symbol. */
-  moneyParts(value: MockFraction): MockMoneyParts {
-    const format = MOCK_CURRENCY_FORMATS[this.db.settings.currency];
-    const scale = 10n ** BigInt(MOCK_AMOUNT_SCALE);
-    const minor = 10n ** BigInt(format.decimals);
-    const denominator = value.den * scale;
-    const rounded = (value.num * minor * 2n + denominator) / (denominator * 2n);
-    const whole = MockText.grouped((rounded / minor).toString());
-    const fraction = format.decimals
-      ? `.${(rounded % minor).toString().padStart(format.decimals, "0")}`
-      : "";
-    return { prefix: format.prefix, amount: `${whole}${fraction}`, suffix: format.suffix };
   }
 
   private static regularLabel(settings: SettingsForm): string {

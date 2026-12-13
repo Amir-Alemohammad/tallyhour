@@ -1,4 +1,9 @@
-import { MOCK_ANY_FILTER, MOCK_OVERTIME, MOCK_REPORT_TEXT } from "../constants/mock";
+import {
+  MOCK_ANY_FILTER,
+  MOCK_FULL_PERCENT,
+  MOCK_OVERTIME,
+  MOCK_REPORT_TEXT,
+} from "../constants/mock";
 import { DurationText } from "../services/DurationText";
 import { MonthText } from "../services/MonthText";
 import type { YearMonthParts } from "../types/calendar";
@@ -14,6 +19,7 @@ import type { MockPeriod, MockReportRow, MockSettlement } from "../types/mock";
 import { MockCalendar } from "./MockCalendar";
 import type { MockDb } from "./MockDb";
 import { MockFractions } from "./MockFractions";
+import type { MockMoney } from "./MockMoney";
 import type { MockPay } from "./MockPay";
 import { MockPeriods } from "./MockPeriods";
 import type { MockRequired } from "./MockRequired";
@@ -36,6 +42,7 @@ export class MockReport {
     private readonly required: MockRequired,
     private readonly rows: MockReportRows,
     private readonly sections: MockReportSections,
+    private readonly money: MockMoney,
   ) {}
 
   view(query: ReportQuery): ReportView {
@@ -49,11 +56,11 @@ export class MockReport {
       entry_count: rows.length,
       empty: rows.length === 0,
       kpis: this.kpis(rows.length, worked, pay, this.requiredNote(period)),
-      hourly_rate: this.pay.money(pay.hourlyRate),
+      hourly_rate: this.money.text(pay.hourlyRate),
       chart: this.sections.chart(rows, period, this.required),
       groups: this.sections.groups(rows, query.group_by, pay.minuteRate),
       total_hours: DurationText.hm(worked),
-      total_value: this.pay.money(this.pay.value(pay, worked)),
+      total_value: this.money.text(this.pay.value(pay, worked)),
       detail: this.detail(rows, Math.max(1, query.detail_limit)),
       weekly: this.sections.weekly(rows, period, query.group_by),
       options: this.options(unfiltered, query.filter),
@@ -70,7 +77,7 @@ export class MockReport {
         percent === null
           ? MockText.entries(count)
           : `${MockText.entries(count)} · ${percent}% of required`,
-      progress_percent: Math.min(percent ?? 0, 100),
+      progress_percent: Math.min(percent ?? 0, MOCK_FULL_PERCENT),
       met: extra,
       required: MockText.duration(MockFractions.rounded(pay.required), ""),
       required_note: note,
@@ -81,7 +88,7 @@ export class MockReport {
       ),
       difference_tone: extra ? "warn" : "danger",
       difference_note: this.differenceNote(extra),
-      salary: this.pay.moneyParts(pay.total),
+      salary: this.money.parts(pay.total),
       salary_note: this.salaryNote(),
     };
   }
@@ -89,7 +96,7 @@ export class MockReport {
   /** Worked time as a whole percent of required; `null` when nothing is required. */
   private percentOfRequired(worked: number, pay: MockSettlement): number | null {
     if (MockFractions.isZero(pay.required)) return null;
-    const share = MockFractions.over(MockFractions.of(worked * 100), pay.required);
+    const share = MockFractions.over(MockFractions.of(worked * MOCK_FULL_PERCENT), pay.required);
     return MockFractions.rounded(share);
   }
 
