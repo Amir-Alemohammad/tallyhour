@@ -1,0 +1,21 @@
+/// A stretch of a running entry during which the user was away.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IdlePeriod {
+    pub entry_id: i64,
+    pub since_ms: i64,
+    pub back_ms: i64,
+}
+
+impl IdlePeriod {
+    /// The period without the part before `start_ms` (the start of its entry).
+    pub fn within(self, start_ms: i64) -> IdlePeriod {
+        IdlePeriod {
+            since_ms: self.since_ms.max(start_ms),
+            ..self
+        }
+    }
+
+    pub fn length_ms(&self) -> i64 {
+        self.back_ms - self.since_ms
+    }
+}
