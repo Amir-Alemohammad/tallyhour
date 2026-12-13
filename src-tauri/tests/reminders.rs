@@ -152,3 +152,22 @@ fn notice_copy() {
         "Timer still running"
     );
 }
+
+#[test]
+fn the_window_ends_just_before_two_hours_after_the_time() {
+    let settings = TrackingSettings::default();
+    let mut reminder = StartReminder::default();
+    assert!(!reminder.due(ReminderFixture::at(14, 11, 30), &settings, false));
+    assert!(reminder.due(ReminderFixture::at(15, 11, 29), &settings, false));
+}
+
+#[test]
+fn a_late_evening_time_does_not_wrap_past_midnight() {
+    let settings = TrackingSettings {
+        reminder_time: NaiveTime::from_hms_opt(23, 30, 0).unwrap(),
+        ..TrackingSettings::default()
+    };
+    let mut reminder = StartReminder::default();
+    assert!(!reminder.due(ReminderFixture::at(15, 0, 10), &settings, false));
+    assert!(reminder.due(ReminderFixture::at(15, 23, 30), &settings, false));
+}

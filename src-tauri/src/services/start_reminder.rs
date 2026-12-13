@@ -6,7 +6,8 @@ use crate::constants::REMINDER_WINDOW_MINUTES;
 /// Decides when to remind the user to start tracking: once per weekday, from the reminder
 /// time until two hours later (so a late wake or launch still reminds).
 ///
-/// Pure: the local time is injected. The handled date lives in memory only.
+/// Pure: the local time is injected. The handled date lives in memory only, so after a
+/// restart inside the window the reminder shows again, but only if no timer runs then.
 #[derive(Debug, Default)]
 pub struct StartReminder {
     handled: Option<NaiveDate>,
