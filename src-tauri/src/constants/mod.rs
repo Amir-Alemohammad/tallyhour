@@ -16,3 +16,7 @@ pub const ERROR_IO: &str = "io";
 pub const ERROR_INTERNAL: &str = "internal";
 
 pub const POISONED_DB_LOCK: &str = "the database lock was poisoned by an earlier failure";
+
+pub const TODAY_PREFIX: &str = "Today · ";
+pub const TIME_RANGE_SEPARATOR: &str = " – ";
+pub const MAX_RECENT_DAYS: u32 = 3660;

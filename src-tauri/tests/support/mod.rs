@@ -1,7 +1,13 @@
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
+
+use chrono::NaiveDate;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use tallyhour_core::types::entry::TimeEntry;
+use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
+use tallyhour_core::types::project::Project;
+use tallyhour_core::types::tag::Tag;
 
 static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
 
@@ -27,4 +33,57 @@ pub fn tempdir() -> TempDir {
     let path = std::env::temp_dir().join(format!("tallyhour-app-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&path).unwrap();
     TempDir { path }
+}
+
+pub fn d(y: i32, m: u32, day: u32) -> NaiveDate {
+    NaiveDate::from_ymd_opt(y, m, day).unwrap()
+}
+
+/// UTC epoch milliseconds for a calendar time.
+pub fn utc(y: i32, m: u32, day: u32, h: u32, min: u32) -> i64 {
+    d(y, m, day)
+        .and_hms_opt(h, min, 0)
+        .unwrap()
+        .and_utc()
+        .timestamp_millis()
+}
+
+pub fn projects() -> Vec<Project> {
+    vec![Project {
+        id: ProjectId(1),
+        name: "Platform API".to_string(),
+        color: "#4C8DFF".to_string(),
+        billable_default: true,
+        estimate_minutes: None,
+        archived: false,
+    }]
+}
+
+pub fn tags() -> Vec<Tag> {
+    [(1, "team"), (2, "backend")]
+        .into_iter()
+        .map(|(id, name)| Tag {
+            id: TagId(id),
+            name: name.to_string(),
+        })
+        .collect()
+}
+
+/// An entry with a fixed description; `end_ms: None` makes it the running one.
+pub fn entry(
+    id: i64,
+    start_ms: i64,
+    end_ms: Option<i64>,
+    project: Option<i64>,
+    tags: &[i64],
+) -> TimeEntry {
+    TimeEntry {
+        id: EntryId(id),
+        description: format!("entry {id}"),
+        project_id: project.map(ProjectId),
+        billable: true,
+        tag_ids: tags.iter().copied().map(TagId).collect(),
+        start_utc_ms: start_ms,
+        end_utc_ms: end_ms,
+    }
 }

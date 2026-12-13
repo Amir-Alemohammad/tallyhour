@@ -3,6 +3,7 @@ pub mod constants;
 pub mod errors;
 pub mod paths;
 pub mod types;
+pub mod views;
 
 use app::AppBuilder;
 
