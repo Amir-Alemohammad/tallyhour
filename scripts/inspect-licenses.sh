@@ -23,7 +23,7 @@ failures=0
 while IFS= read -r target; do
   [ -n "$target" ] || continue
   count=$((count + 1))
-  found="$(find "$dir" -path "*/$target" -print | head -n 1)" || {
+  found="$(find "$dir" -path "*/$target" -print | sed -n 1p)" || {
     echo "FAIL: could not search $dir" >&2
     exit 1
   }

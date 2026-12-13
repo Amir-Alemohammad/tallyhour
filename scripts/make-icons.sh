@@ -8,13 +8,18 @@ if [ "$#" -ne 0 ]; then
   exit 1
 fi
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$root"
+die() {
+  echo "FAIL: $1" >&2
+  exit 1
+}
 
-tmp="$(mktemp -d)"
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || die "cannot resolve the repo root"
+cd "$root" || die "cannot enter $root"
+
+tmp="$(mktemp -d)" || die "cannot create a temp dir"
 trap 'rm -rf "$tmp"' EXIT
 
-pnpm tauri icon src-tauri/icons/app-icon.svg -o "$tmp" >/dev/null
+pnpm tauri icon src-tauri/icons/app-icon.svg -o "$tmp" >/dev/null || die "pnpm tauri icon failed"
 
 icon_list="$(node -e 'for (const i of require("./src-tauri/tauri.conf.json").bundle.icon) console.log(i)')" || {
   echo "FAIL: could not read src-tauri/tauri.conf.json" >&2
@@ -29,7 +34,7 @@ failures=0
 while IFS= read -r icon; do
   name="$(basename "$icon")"
   if [ -f "$tmp/$name" ]; then
-    cp "$tmp/$name" "src-tauri/icons/$name"
+    cp "$tmp/$name" "src-tauri/icons/$name" || die "cannot copy $name into src-tauri/icons"
   else
     echo "FAIL: tauri icon did not produce $name" >&2
     failures=1
