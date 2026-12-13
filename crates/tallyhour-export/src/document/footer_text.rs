@@ -1,6 +1,6 @@
 use tallyhour_core::money::MoneyFormat;
 
-use crate::constants::{FOOTER_BRAND, FOOTER_SEPARATOR};
+use crate::constants::{FOOTER_BRAND, FOOTER_RATE, FOOTER_SEPARATOR};
 use crate::rounding_text::RoundingText;
 use crate::types::StatementInput;
 
@@ -12,6 +12,11 @@ impl FooterText {
         let pay = &input.report.pay;
         let rate = MoneyFormat::format(pay.hourly_rate, pay.currency);
         let rounding = RoundingText::footer(input.settings.rounding);
-        [FOOTER_BRAND.to_string(), format!("rate {rate}/h"), rounding].join(FOOTER_SEPARATOR)
+        [
+            FOOTER_BRAND.to_string(),
+            format!("{FOOTER_RATE} {rate}/h"),
+            rounding,
+        ]
+        .join(FOOTER_SEPARATOR)
     }
 }

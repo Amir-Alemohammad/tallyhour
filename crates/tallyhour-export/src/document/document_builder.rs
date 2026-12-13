@@ -14,6 +14,7 @@ impl DocumentBuilder {
         let set = SectionPlan::sections(input.kind, &input.options);
         let settings = input.settings;
         let period = input.report.period;
+        let filters = FilterText::describe(&input.filters);
         ExportDocument {
             kind: input.kind,
             title: input.kind.title().to_string(),
@@ -21,9 +22,9 @@ impl DocumentBuilder {
             period_label: period.label(),
             employee: settings.your_name.clone(),
             manager: settings.manager_name.clone(),
-            filters: FilterText::describe(&input.filters),
+            info: InfoRows::rows(input, filters.as_deref()),
+            filters,
             currency: settings.currency,
-            info: InfoRows::rows(input),
             sections: Self::sections(input, &set),
             signature: set.signature,
             footer: FooterText::of(input),
