@@ -80,6 +80,11 @@ impl IdleInbox {
         stale
     }
 
+    /// Drops any waiting prompt, as after a restore replaced the entry it was about.
+    pub fn clear(&self) {
+        *self.slot() = None;
+    }
+
     fn slot(&self) -> MutexGuard<'_, Option<(IdlePeriod, IdlePromptView)>> {
         self.slot.lock().unwrap_or_else(|poisoned| {
             self.slot.clear_poison();

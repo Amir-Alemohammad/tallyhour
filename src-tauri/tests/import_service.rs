@@ -1,6 +1,7 @@
 mod support;
 
 use chrono::NaiveDate;
+use support::figure_fixture::FigureFixture;
 use support::import_fixture::ImportFixture;
 use support::tempdir;
 use tallyhour_core::types::clockify::{DateOrder, SkipReason, SkippedRow};
@@ -27,7 +28,7 @@ fn previews_a_detected_file() {
         .unwrap();
     assert_eq!(p.date_order, Some(DateOrder::MonthFirst));
     assert_eq!(
-        ImportFixture::figures(&p),
+        FigureFixture::pairs(&p.figures),
         vec![
             ("Format", "MM/DD/YYYY · 12-hour"),
             ("Rows in the file", "3"),
@@ -89,7 +90,7 @@ fn an_ambiguous_file_asks_before_anything_else() {
         .preview_staged(&ambiguous, Some(DateOrder::DayFirst))
         .unwrap();
     assert_eq!(
-        (picked.date_order, ImportFixture::figures(&picked)[0]),
+        (picked.date_order, FigureFixture::pairs(&picked.figures)[0]),
         (
             Some(DateOrder::DayFirst),
             ("Format", "DD/MM/YYYY · 24-hour")
@@ -132,8 +133,8 @@ fn commits_once_and_a_second_import_finds_nothing_new() {
     let again = service.preview_staged(&us, None).unwrap();
     assert_eq!(
         (
-            ImportFixture::figure(&again, "New entries"),
-            ImportFixture::figure(&again, "Already in Tallyhour")
+            FigureFixture::value(&again.figures, "New entries"),
+            FigureFixture::value(&again.figures, "Already in Tallyhour")
         ),
         ("0", "2")
     );
@@ -380,9 +381,9 @@ fn counts_are_grouped_and_nouns_follow_the_count() {
     let preview: ImportPreview = ImportMapper::preview("a.csv", DateOrder::YearFirst, &plan);
     assert_eq!(
         (
-            ImportFixture::figure(&preview, "Format"),
-            ImportFixture::figure(&preview, "New entries"),
-            ImportFixture::figure(&preview, "Dates"),
+            FigureFixture::value(&preview.figures, "Format"),
+            FigureFixture::value(&preview.figures, "New entries"),
+            FigureFixture::value(&preview.figures, "Dates"),
             preview.import_label.as_str()
         ),
         (

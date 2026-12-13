@@ -4,7 +4,7 @@ use tallyhour_core::constants::MILLIS_PER_HOUR;
 use tallyhour_core::types::TrackingSettings;
 use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_lib::app::{RunnerParts, TrackingRunner};
-use tallyhour_lib::services::IdleInbox;
+use tallyhour_lib::services::{DataEpoch, IdleInbox};
 use tallyhour_lib::types::{EntryView, TrackingSnapshot};
 
 use super::fakes::{FakeIdle, FakeNotifier, FakeSnapshots, FakeTray, FakeUi};
@@ -20,6 +20,7 @@ pub struct RunnerRig {
     pub tray: FakeTray,
     pub ui: FakeUi,
     pub inbox: Arc<IdleInbox>,
+    pub epoch: Arc<DataEpoch>,
 }
 
 impl RunnerRig {
@@ -36,6 +37,7 @@ impl RunnerRig {
         let tray = FakeTray::default();
         let ui = FakeUi::default();
         let inbox = Arc::new(IdleInbox::default());
+        let epoch = Arc::new(DataEpoch::default());
         let runner = TrackingRunner::new(RunnerParts {
             snapshots: Box::new(snapshots.clone()),
             idle: Box::new(idle.clone()),
@@ -43,6 +45,7 @@ impl RunnerRig {
             tray: Box::new(tray.clone()),
             ui: Box::new(ui.clone()),
             inbox: Arc::clone(&inbox),
+            epoch: Arc::clone(&epoch),
             zone: Box::new(FixedOffsetZone::new(0)),
         });
         RunnerRig {
@@ -53,6 +56,7 @@ impl RunnerRig {
             tray,
             ui,
             inbox,
+            epoch,
         }
     }
 

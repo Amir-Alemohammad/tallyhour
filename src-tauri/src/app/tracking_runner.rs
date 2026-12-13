@@ -19,14 +19,18 @@ pub struct TrackingRunner {
     parts: RunnerParts,
     tracking: TrackingLoop,
     idle: IdleFallback,
+    /// The data epoch the state above was built in.
+    epoch: u64,
 }
 
 impl TrackingRunner {
     pub fn new(parts: RunnerParts) -> TrackingRunner {
+        let epoch = parts.epoch.current();
         TrackingRunner {
             parts,
             tracking: TrackingLoop::default(),
             idle: IdleFallback::default(),
+            epoch,
         }
     }
 
@@ -39,6 +43,7 @@ impl TrackingRunner {
     }
 
     fn tick(&mut self, now_ms: i64) {
+        self.forget_replaced_data();
         let snapshot = match self.parts.snapshots.snapshot() {
             Ok(snapshot) => snapshot,
             Err(error) => {
@@ -58,6 +63,17 @@ impl TrackingRunner {
         };
         let output = self.tracking.tick(&input);
         self.apply(&input, output);
+    }
+
+    /// After a restore, starts over: the idle watch, the long-timer warning, the start
+    /// reminder, the idle fallback and the cached tray model all described the old data.
+    fn forget_replaced_data(&mut self) {
+        let epoch = self.parts.epoch.current();
+        if epoch != self.epoch {
+            self.epoch = epoch;
+            self.tracking = TrackingLoop::default();
+            self.idle = IdleFallback::default();
+        }
     }
 
     /// Ticks every `TICK_MS` on the clock, on its own named thread, for the life of the app.

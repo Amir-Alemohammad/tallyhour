@@ -6,7 +6,7 @@ use support::{fields, migrated};
 use tallyhour_core::types::Settings;
 use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_lib::errors::AppError;
-use tallyhour_lib::services::{TimerService, TrackingSnapshotService};
+use tallyhour_lib::services::{DataReset, TimerService, TrackingSnapshotService};
 use tallyhour_lib::types::{TrayChange, TrayMenu};
 use tallyhour_lib::views::NoticeFactory;
 use tallyhour_store::repos::settings::SettingsRepo;
@@ -250,4 +250,45 @@ fn a_good_read_resets_the_failure_count() {
         rig.runner.step(t + tick * 1_000);
     }
     assert!(rig.ui.prompts().is_empty());
+}
+
+#[test]
+fn a_restore_forgets_the_long_timer_warning_and_redraws_the_tray() {
+    let t = RunnerRig::mon_0930();
+    let mut rig = RunnerRig::new(Some(RunnerRig::spec_hours_old(12)));
+    rig.runner.step(t);
+    let drawn = rig.tray.changes().len();
+    rig.runner.step(t + 1_000);
+    assert_eq!(rig.notifier.sent().len(), 1);
+    DataReset::new(&rig.inbox, &rig.epoch).after_restore(&rig.ui);
+    assert_eq!(rig.ui.timer_changes(), 1);
+    rig.runner.step(t + 2_000);
+    assert_eq!(rig.notifier.sent().len(), 2); // the restored entry warns again
+    let redrawn = &rig.tray.changes()[rig.tray.changes().len() - drawn..];
+    assert!(matches!(
+        redrawn[0],
+        TrayChange::Menu(TrayMenu::Tracking { .. })
+    ));
+    rig.runner.step(t + 3_000);
+    assert_eq!(rig.notifier.sent().len(), 2); // and only once
+}
+
+#[test]
+fn a_restore_forgets_the_away_stretch_and_the_waiting_prompt() {
+    let t = RunnerRig::mon_0930();
+    let mut rig = RunnerRig::new(Some(RunnerRig::spec()));
+    rig.idle.set(Some(600_000));
+    rig.runner.step(t);
+    rig.idle.set(Some(2_000));
+    rig.runner.step(t + 120_000);
+    assert!(rig.inbox.pending().is_some());
+    DataReset::new(&rig.inbox, &rig.epoch).after_restore(&rig.ui);
+    assert!(rig.inbox.pending().is_none());
+    rig.idle.set(Some(600_000));
+    rig.runner.step(t + 720_000);
+    rig.epoch.bump(); // another restore while the user was away
+    rig.idle.set(Some(2_000));
+    rig.runner.step(t + 840_000);
+    assert_eq!(rig.ui.prompts().len(), 1); // nothing asked about the stretch before the restore
+    assert!(rig.inbox.pending().is_none());
 }

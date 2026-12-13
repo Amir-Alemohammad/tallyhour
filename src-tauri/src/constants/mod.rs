@@ -146,6 +146,27 @@ pub const IMPORT_NEW_PROJECT: &str = "new project";
 pub const IMPORT_NEW_PROJECTS: &str = "new projects";
 pub const IMPORT_NEW_TAG: &str = "new tag";
 pub const IMPORT_NEW_TAGS: &str = "new tags";
+/// Backup file names: `tallyhour-backup-2026-12-13.json`.
+pub const BACKUP_FILE_PREFIX: &str = "tallyhour-backup-";
+pub const BACKUP_FILE_DATE: &str = "%Y-%m-%d";
+/// The copy of the old data a restore writes beside the database file first.
+pub const SAFETY_COPY_FORMAT: &str = "tallyhour-before-restore-%Y-%m-%d_%H%M%S.db";
+pub const RESTORE_FIGURE_MADE: &str = "Backup made";
+pub const RESTORE_FIGURE_ENTRIES: &str = "Entries";
+pub const RESTORE_FIGURE_PROJECTS: &str = "Projects";
+pub const RESTORE_FIGURE_TAGS: &str = "Tags";
+pub const RESTORE_FIGURE_OVERRIDES: &str = "Months with different hours";
+pub const RESTORE_FIGURE_DATES: &str = "Dates";
+pub const RESTORE_FIGURE_RUNNING: &str = "Running timer";
+pub const RESTORE_YES: &str = "Yes";
+pub const RESTORE_NO: &str = "No";
+/// The time after the date in `Backup made`: `Dec 13, 2026 10:15`.
+pub const RESTORE_MADE_TIME: &str = "%H:%M";
+/// `Restoring replaces all data in Tallyhour, including 5 entries now. The current …`.
+pub const RESTORE_WARNING_PREFIX: &str = "Restoring replaces all data in Tallyhour, including ";
+pub const RESTORE_WARNING_SUFFIX: &str = " now. The current database is copied next to it first.";
+/// The done toast: `Backup restored. The old data was saved as tallyhour-before-restore-….db`.
+pub const RESTORE_DONE_PREFIX: &str = "Backup restored. The old data was saved as ";
 
 // Calendar
 pub const CALENDAR_FIRST_HOUR: i64 = 7;

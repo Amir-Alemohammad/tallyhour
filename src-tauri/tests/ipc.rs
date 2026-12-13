@@ -1,6 +1,7 @@
 mod support;
 
 use serde_json::json;
+use support::backup_fixture::BackupFixture;
 use support::idle_desk::IdleDesk;
 use support::import_fixture::ImportFixture;
 use support::{tempdir, Ipc};
@@ -11,7 +12,7 @@ use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::types::{
     CalendarWeekView, EntryView, ExportPreview, IdlePromptView, ImportDone, ImportPreview,
     MonthOverrideView, Now, PeriodView, PresetView, ProjectView, ProjectsPage, RecentEntries,
-    ReportView, SalaryPreview, SettingsForm, SettingsSaveResult, TagRowView, TagView,
+    ReportView, RestoreDone, SalaryPreview, SettingsForm, SettingsSaveResult, TagRowView, TagView,
 };
 use tallyhour_store::database::Database;
 
@@ -294,4 +295,35 @@ fn import_commands_preview_commit_and_cancel() {
         .message,
         "Pick the file again"
     );
+}
+
+// The pick and save commands open real dialogs and are not called here; `RestoreStaging` and
+// `BackupService`, which they run once a path is picked, are tested in backup_service.rs.
+#[test]
+fn restore_commands_confirm_and_cancel() {
+    let dir = tempdir();
+    let ipc = Ipc::open(&AppPaths::resolve(dir.path(), None));
+    ipc.ask_idle();
+    ipc.pending().restore.put(BackupFixture::staged_empty());
+    let done: RestoreDone = ipc.call("restore_confirm", json!({}));
+    assert!(dir
+        .path()
+        .join("tallyhour")
+        .join(&done.safety_copy)
+        .exists());
+    let running: Option<EntryView> = ipc.call("get_running", json!({}));
+    assert_eq!(running, None);
+    assert!(ipc.inbox().pending().is_none());
+    assert_eq!(ipc.epoch().current(), 1);
+    assert_eq!(
+        ipc.call_error("restore_confirm", json!({})).message,
+        "Pick the file again"
+    );
+    ipc.pending().restore.put(BackupFixture::staged_empty());
+    let () = ipc.call("restore_cancel", json!({}));
+    assert_eq!(
+        ipc.call_error("restore_confirm", json!({})).message,
+        "Pick the file again"
+    );
+    assert_eq!(ipc.epoch().current(), 1);
 }

@@ -24,7 +24,9 @@ use tallyhour_store::repos::projects::ProjectRepo;
 use tallyhour_store::repos::settings::SettingsRepo;
 use tallyhour_store::repos::tags::TagRepo;
 
+pub mod backup_fixture;
 pub mod fakes;
+pub mod figure_fixture;
 pub mod idle_desk;
 pub mod idle_fixture;
 pub mod import_fixture;
@@ -151,6 +153,9 @@ impl Ipc {
                 tallyhour_lib::services::IdleInbox::default(),
             ))
             .manage(tallyhour_lib::app::PendingFiles::default())
+            .manage(std::sync::Arc::new(
+                tallyhour_lib::services::DataEpoch::default(),
+            ))
             .build(tauri::test::mock_context(tauri::test::noop_assets()))
             .unwrap();
         let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
@@ -170,6 +175,15 @@ impl Ipc {
         use tauri::Manager;
         self.app
             .state::<std::sync::Arc<tallyhour_lib::services::IdleInbox>>()
+            .inner()
+            .clone()
+    }
+
+    /// The data epoch the app manages, as the tracking runner reads it.
+    pub fn epoch(&self) -> std::sync::Arc<tallyhour_lib::services::DataEpoch> {
+        use tauri::Manager;
+        self.app
+            .state::<std::sync::Arc<tallyhour_lib::services::DataEpoch>>()
             .inner()
             .clone()
     }

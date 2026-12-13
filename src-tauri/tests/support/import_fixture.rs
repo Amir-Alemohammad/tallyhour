@@ -3,7 +3,7 @@ use tallyhour_core::types::import_plan::ImportPlan;
 use tallyhour_lib::app::AppState;
 use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::services::ImportReader;
-use tallyhour_lib::types::{ImportPreview, PickedFile, StagedImport};
+use tallyhour_lib::types::{PickedFile, StagedImport};
 
 use super::{tempdir, TempDir};
 
@@ -32,25 +32,6 @@ impl ImportFixture {
     /// `bytes` read and staged as the pick command stages them.
     pub fn staged(bytes: &[u8]) -> StagedImport {
         ImportReader::read(Self::file(bytes)).unwrap()
-    }
-
-    /// Every figure as `(label, value)`, in order.
-    pub fn figures(preview: &ImportPreview) -> Vec<(&str, &str)> {
-        preview
-            .figures
-            .iter()
-            .map(|f| (f.label.as_str(), f.value.as_str()))
-            .collect()
-    }
-
-    /// The value of the figure called `label`.
-    pub fn figure<'a>(preview: &'a ImportPreview, label: &str) -> &'a str {
-        &preview
-            .figures
-            .iter()
-            .find(|f| f.label == label)
-            .unwrap()
-            .value
     }
 
     /// A migrated database in a temp folder, behind the app's lock. Keep the folder alive.

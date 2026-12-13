@@ -16,6 +16,11 @@ impl FigureFormat {
         }
     }
 
+    /// A figure holding a grouped count: `New entries` → `1,204`.
+    pub fn count_row(label: &str, count: usize) -> FigureRow {
+        Self::row(label, Self::count(count))
+    }
+
     /// `1,204`.
     pub fn count(count: usize) -> String {
         MoneyFormat::group_thousands(&count.to_string())

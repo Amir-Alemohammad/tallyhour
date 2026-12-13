@@ -1,6 +1,7 @@
 //! Tauri commands: thin wrappers that hand each call to a service.
 
 pub mod app_control;
+pub mod backups;
 pub mod calendar;
 pub mod catalog;
 pub mod entries;

@@ -9,7 +9,7 @@ use crate::constants::DATA_DIR_ENV;
 use crate::errors::AppError;
 use crate::paths::AppPaths;
 use crate::platform::{StateSnapshots, SystemIdle, TauriNotifier, TauriTray, TauriUiSignal};
-use crate::services::IdleInbox;
+use crate::services::{DataEpoch, IdleInbox};
 
 /// Assembles the Tauri builder: plugins, commands, the window policy and the start-up hook that
 /// opens the database and starts tracking.
@@ -28,6 +28,7 @@ impl AppBuilder {
             .plugin(tauri_plugin_notification::init())
             .on_window_event(WindowPolicy::on_window_event)
             .manage(Arc::new(IdleInbox::default()))
+            .manage(Arc::new(DataEpoch::default()))
             .manage(PendingFiles::default())
             .setup(|app| {
                 let state = Self::open_state(app).inspect_err(|error| {
@@ -59,6 +60,7 @@ impl AppBuilder {
             tray,
             ui: Box::new(TauriUiSignal::new(handle.clone())),
             inbox: handle.state::<Arc<IdleInbox>>().inner().clone(),
+            epoch: handle.state::<Arc<DataEpoch>>().inner().clone(),
             zone: Box::new(SystemZone),
         };
         TrackingRunner::new(parts).spawn();

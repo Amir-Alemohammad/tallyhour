@@ -1,8 +1,11 @@
 //! Application services: the use cases the commands call.
 
+mod backup_service;
 mod calendar_service;
 mod catalog_service;
 mod checked_project_input;
+mod data_epoch;
+mod data_reset;
 mod entries_in_period;
 mod entry_service;
 mod export_service;
@@ -28,6 +31,9 @@ mod project_service;
 mod report_query_parser;
 mod report_service;
 mod report_source;
+mod restore_service;
+mod restore_staging;
+mod safety_copy_name;
 mod salary_preview_service;
 mod save_picker;
 mod save_target;
@@ -42,8 +48,11 @@ mod tracking_loop;
 mod tracking_snapshot_service;
 mod view_factory;
 
+pub use backup_service::BackupService;
 pub use calendar_service::CalendarService;
 pub use catalog_service::CatalogService;
+pub use data_epoch::DataEpoch;
+pub use data_reset::DataReset;
 pub use entries_in_period::EntriesInPeriod;
 pub use entry_service::EntryService;
 pub use export_service::ExportService;
@@ -68,6 +77,9 @@ pub use project_service::ProjectService;
 pub use report_query_parser::ReportQueryParser;
 pub use report_service::ReportService;
 pub use report_source::ReportSource;
+pub use restore_service::RestoreService;
+pub use restore_staging::RestoreStaging;
+pub use safety_copy_name::SafetyCopyName;
 pub use salary_preview_service::SalaryPreviewService;
 pub use save_picker::SavePicker;
 pub use save_target::SaveTarget;
