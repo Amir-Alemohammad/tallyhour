@@ -1,0 +1,78 @@
+use std::path::Path;
+
+use tallyhour_core::zone::LocalZone;
+use tallyhour_export::document::DocumentBuilder;
+use tallyhour_export::file_name::ExportFileName;
+use tallyhour_export::section_plan::SectionPlan;
+use tallyhour_export::types::{ExportFormat, StatementInput};
+use tallyhour_export::writers::{Exporter, TextPreview};
+use tallyhour_store::database::Database;
+
+use super::{ReportQueryParser, ReportSource};
+use crate::errors::AppError;
+use crate::types::{ExportPreview, ExportRequest, ExportSaved};
+use crate::views::{AppliedFiltersMapper, ExportPreviewMapper, RequiredNoteMapper};
+
+/// Previews and writes the exports; every figure comes from the same build as Reports.
+pub struct ExportService<'a> {
+    db: &'a Database,
+    zone: &'a dyn LocalZone,
+}
+
+impl<'a> ExportService<'a> {
+    pub fn new(db: &'a Database, zone: &'a dyn LocalZone) -> ExportService<'a> {
+        ExportService { db, zone }
+    }
+
+    pub fn file_name(request: &ExportRequest) -> Result<String, AppError> {
+        let period = ReportQueryParser::period(&request.period)?;
+        Ok(ExportFileName::of(request.kind, &period, request.format))
+    }
+
+    pub fn preview(&self, request: &ExportRequest) -> Result<ExportPreview, AppError> {
+        let file_name = Self::file_name(request)?;
+        self.with_input(request, |input| {
+            let is_pdf = request.format == ExportFormat::Pdf;
+            Ok(ExportPreview {
+                file_name,
+                locked: SectionPlan::locked(request.kind),
+                page: is_pdf.then(|| ExportPreviewMapper::page(&DocumentBuilder::build(input))),
+                text: TextPreview::of(request.format, input)?,
+            })
+        })
+    }
+
+    pub fn write_to(&self, request: &ExportRequest, path: &Path) -> Result<ExportSaved, AppError> {
+        let bytes =
+            self.with_input(request, |input| Ok(Exporter::write(request.format, input)?))?;
+        std::fs::write(path, bytes).map_err(|error| AppError::Io(error.to_string()))?;
+        Ok(ExportSaved {
+            file_name: path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            path: path.to_string_lossy().into_owned(),
+        })
+    }
+
+    /// Loads and builds the report of the request, then hands the statement input to `f`.
+    fn with_input<T>(
+        &self,
+        request: &ExportRequest,
+        f: impl FnOnce(&StatementInput) -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
+        let period = ReportQueryParser::period(&request.period)?;
+        let filter = ReportQueryParser::filter(&request.filter);
+        let source = ReportSource::load(self.db, self.zone, &period)?;
+        let filters = AppliedFiltersMapper::of(&filter, &source.projects, &source.tags)?;
+        let report = source.build(period, filter, request.group_by, self.zone)?;
+        f(&StatementInput {
+            report: &report,
+            settings: &source.settings,
+            kind: request.kind,
+            options: request.options,
+            filters,
+            required_note: RequiredNoteMapper::note(&period, &source.required).text,
+        })
+    }
+}

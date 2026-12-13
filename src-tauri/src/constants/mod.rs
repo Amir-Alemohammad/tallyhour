@@ -74,3 +74,9 @@ pub const NOTE_SALARY_OVERTIME_AT_PREFIX: &str = "Monthly salary, overtime at ";
 pub const REQUIRED_NOTE_HOURS_SEPARATOR: &str = "h · ";
 pub const NO_DESCRIPTION: &str = "(no description)";
 pub const TAG_SEPARATOR: &str = ", ";
+
+// Exports
+/// Entry rows the PDF preview shows before it cuts the table.
+pub const PREVIEW_ENTRY_ROWS: usize = 14;
+pub const PREVIEW_MORE_PREFIX: &str = "… and ";
+pub const PREVIEW_MORE_SUFFIX: &str = " more entries";

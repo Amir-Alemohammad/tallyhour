@@ -11,8 +11,9 @@ use tallyhour_core::types::report::GroupBy;
 use tallyhour_core::types::tag::Tag;
 use tallyhour_core::types::Settings;
 use tallyhour_core::zone::FixedOffsetZone;
-use tallyhour_lib::services::ReportService;
-use tallyhour_lib::types::{BillableChoice, ReportFilterInput, ReportQuery};
+use tallyhour_export::types::{ExportFormat, ExportOptions, ReportKind};
+use tallyhour_lib::services::{ExportService, ReportService};
+use tallyhour_lib::types::{BillableChoice, ExportRequest, ReportFilterInput, ReportQuery};
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
 use tallyhour_store::repos::projects::ProjectRepo;
@@ -356,6 +357,10 @@ impl ReportStore {
         ReportService::new(&self.db, &self.zone)
     }
 
+    pub fn exports(&self) -> ExportService<'_> {
+        ExportService::new(&self.db, &self.zone)
+    }
+
     pub fn project(&self, name: &str) -> i64 {
         ProjectRepo::new(&self.db)
             .create(name, "#4C8DFF", true, None)
@@ -393,5 +398,37 @@ impl ReportStore {
                 end_utc_ms: Some(start_ms + minutes * 60_000),
             })
             .unwrap();
+    }
+}
+
+/// `settings` with an employee and a manager name.
+pub fn named(settings: Settings) -> Settings {
+    Settings {
+        your_name: "Alex Doe".to_string(),
+        manager_name: "Sam Lee".to_string(),
+        ..settings
+    }
+}
+
+/// An export request over `start`..`end`: no filter, grouped by project; the salary, groups and
+/// signature options on, entries off.
+pub fn export_request(
+    start: &str,
+    end: &str,
+    format: ExportFormat,
+    kind: ReportKind,
+) -> ExportRequest {
+    ExportRequest {
+        period: period_input(start, end),
+        filter: filter_input(None, None, BillableChoice::Any),
+        group_by: GroupBy::Project,
+        format,
+        kind,
+        options: ExportOptions {
+            salary: true,
+            groups: true,
+            entries: false,
+            signature: true,
+        },
     }
 }

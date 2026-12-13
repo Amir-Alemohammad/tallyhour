@@ -1,10 +1,12 @@
 //! Builds the view models the UI renders from stored entries.
 
+mod applied_filters_mapper;
 mod catalog_lookup;
 mod chart_mapper;
 mod detail_mapper;
 mod display_text;
 mod entry_view_mapper;
+mod export_preview_mapper;
 mod filter_options_builder;
 mod group_colors;
 mod group_mapper;
@@ -19,11 +21,13 @@ mod salary_preview_mapper;
 mod settings_form_mapper;
 mod weekly_mapper;
 
+pub use applied_filters_mapper::AppliedFiltersMapper;
 pub use catalog_lookup::CatalogLookup;
 pub use chart_mapper::ChartMapper;
 pub use detail_mapper::DetailMapper;
 pub use display_text::DisplayText;
 pub use entry_view_mapper::EntryViewMapper;
+pub use export_preview_mapper::ExportPreviewMapper;
 pub use filter_options_builder::FilterOptionsBuilder;
 pub use group_colors::GroupColors;
 pub use group_mapper::GroupMapper;

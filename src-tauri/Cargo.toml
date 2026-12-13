@@ -15,6 +15,7 @@ tauri-build = { workspace = true }
 [dependencies]
 tallyhour-core = { path = "../crates/tallyhour-core", features = ["ts"] }
 tallyhour-store = { path = "../crates/tallyhour-store" }
+tallyhour-export = { path = "../crates/tallyhour-export", features = ["ts"] }
 tauri = { workspace = true }
 tauri-plugin-single-instance = { workspace = true }
 tauri-plugin-window-state = { workspace = true }

@@ -1,5 +1,6 @@
 use serde::{Serialize, Serializer};
 use tallyhour_core::types::error::CoreError;
+use tallyhour_export::types::ExportError;
 use tallyhour_store::error::StoreError;
 
 use crate::constants::{
@@ -78,5 +79,11 @@ impl From<CoreError> for AppError {
             CoreError::InvalidSettings(issue) => Self::InvalidInput(issue.message),
             _ => Self::InvalidInput(error.to_string()),
         }
+    }
+}
+
+impl From<ExportError> for AppError {
+    fn from(error: ExportError) -> Self {
+        Self::Internal(error.to_string())
     }
 }

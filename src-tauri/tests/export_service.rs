@@ -1,0 +1,177 @@
+mod support;
+
+use support::{export_request, monthly, named, only_project, query, tempdir, utc, ReportStore};
+use tallyhour_export::types::{ExportFormat, ExportOptionKey, ExportOptions, ReportKind};
+use tallyhour_lib::errors::AppError;
+use tallyhour_lib::types::ExportRequest;
+
+#[test]
+fn the_pdf_preview_matches_the_reports_view() {
+    let store = ReportStore::new(&named(monthly()));
+    store.entry("work", None, &[], utc(2026, 11, 2, 8, 0), 9045);
+    let preview = store
+        .exports()
+        .preview(&export_request(
+            "2026-11-01",
+            "2026-11-30",
+            ExportFormat::Pdf,
+            ReportKind::Salary,
+        ))
+        .unwrap();
+    assert_eq!(
+        (
+            preview.file_name.as_str(),
+            preview.locked,
+            preview.text.is_none()
+        ),
+        (
+            "tallyhour-salary-statement-2026-11-01_2026-11-30.pdf",
+            Some(ExportOptionKey::Salary),
+            true
+        )
+    );
+    let page = preview.page.unwrap();
+    assert_eq!(
+        (
+            page.title.as_str(),
+            page.manager_line.as_str(),
+            page.signature.len()
+        ),
+        ("Salary statement", "To: Sam Lee", 2)
+    );
+    let statement = &page.tables[0];
+    let report = store
+        .service()
+        .report(&query("2026-11-01", "2026-11-30"))
+        .unwrap();
+    assert_eq!(
+        statement.rows.last().unwrap().cells,
+        [
+            "Salary due".to_string(),
+            format!("${}", report.kpis.salary.amount)
+        ]
+    );
+    assert_eq!(statement.rows[1].cells[1], report.total_hours);
+}
+
+#[test]
+fn filters_and_group_by_come_from_the_request() {
+    let store = ReportStore::new(&named(monthly()));
+    let api = store.project("Platform API");
+    store.entry("a", Some(api), &[], utc(2026, 11, 2, 8, 0), 120);
+    store.entry("b", None, &[], utc(2026, 11, 3, 8, 0), 60);
+    let request = ExportRequest {
+        filter: only_project(api),
+        format: ExportFormat::Csv,
+        kind: ReportKind::Summary,
+        ..export_request(
+            "2026-11-01",
+            "2026-11-30",
+            ExportFormat::Csv,
+            ReportKind::Summary,
+        )
+    };
+    let text = store.exports().preview(&request).unwrap().text.unwrap();
+    assert_eq!(
+        text,
+        "Project,Entries,Hours,Decimal hours,Share\nPlatform API,1,2:00,2.00,100.0%\n"
+    );
+    let pdf = store
+        .exports()
+        .preview(&ExportRequest {
+            format: ExportFormat::Pdf,
+            ..request
+        })
+        .unwrap()
+        .page
+        .unwrap();
+    assert_eq!(pdf.filters.as_deref(), Some("Project: Platform API"));
+}
+
+#[test]
+fn preview_caps_entries_at_fourteen() {
+    let store = ReportStore::new(&named(monthly()));
+    for day in 2..=21 {
+        store.entry("x", None, &[], utc(2026, 11, day, 8, 0), 60);
+    }
+    let request = ExportRequest {
+        options: ExportOptions {
+            salary: false,
+            groups: false,
+            entries: true,
+            signature: false,
+        },
+        ..export_request(
+            "2026-11-01",
+            "2026-11-30",
+            ExportFormat::Pdf,
+            ReportKind::Detailed,
+        )
+    };
+    let entries = store
+        .exports()
+        .preview(&request)
+        .unwrap()
+        .page
+        .unwrap()
+        .tables
+        .pop()
+        .unwrap();
+    assert_eq!(
+        (entries.rows.len(), entries.note.as_deref()),
+        (15, Some("… and 6 more entries"))
+    );
+}
+
+#[test]
+fn write_to_saves_the_bytes_or_reports_io() {
+    let store = ReportStore::new(&named(monthly()));
+    let dir = tempdir();
+    let path = dir.path().join("out.json");
+    let request = export_request(
+        "2026-11-01",
+        "2026-11-30",
+        ExportFormat::Json,
+        ReportKind::Salary,
+    );
+    let saved = store.exports().write_to(&request, &path).unwrap();
+    assert_eq!(saved.file_name, "out.json");
+    assert!(std::fs::read_to_string(&path)
+        .unwrap()
+        .starts_with("{\n  \"schema\": 1,"));
+    let missing = dir.path().join("gone").join("out.json");
+    assert!(matches!(
+        store.exports().write_to(&request, &missing),
+        Err(AppError::Io(_))
+    ));
+}
+
+#[test]
+fn bad_periods_and_unknown_filters_are_refused() {
+    let store = ReportStore::new(&monthly());
+    assert_eq!(
+        store
+            .exports()
+            .preview(&export_request(
+                "2026-11-30",
+                "2026-11-01",
+                ExportFormat::Pdf,
+                ReportKind::Salary
+            ))
+            .unwrap_err(),
+        AppError::InvalidInput("Pick a valid period".into())
+    );
+    let unknown = ExportRequest {
+        filter: only_project(999),
+        ..export_request(
+            "2026-11-01",
+            "2026-11-30",
+            ExportFormat::Pdf,
+            ReportKind::Salary,
+        )
+    };
+    assert_eq!(
+        store.exports().preview(&unknown).unwrap_err(),
+        AppError::NotFound
+    );
+}

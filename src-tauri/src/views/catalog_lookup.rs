@@ -39,6 +39,16 @@ impl CatalogLookup {
         }
     }
 
+    /// The project's name; `None` for an unknown id.
+    pub fn find_project(&self, id: ProjectId) -> Option<&str> {
+        self.projects.get(&id).map(|project| project.name.as_str())
+    }
+
+    /// The tag's name; `None` for an unknown id.
+    pub fn find_tag(&self, id: TagId) -> Option<&str> {
+        self.tags.get(&id).map(|tag| tag.name.as_str())
+    }
+
     /// Tag names sorted case-insensitively; unknown ids are skipped.
     pub fn tag_names(&self, ids: &[TagId]) -> Vec<String> {
         let mut names: Vec<String> = ids
