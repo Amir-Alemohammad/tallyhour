@@ -4,6 +4,7 @@ mod app_error_payload;
 mod block_span;
 mod calendar_week_view;
 mod chart_view;
+mod column_slot;
 mod day_group_view;
 mod detail_page;
 mod entry_fields;
@@ -45,6 +46,7 @@ pub use calendar_week_view::{
     CalendarBlockView, CalendarDayView, CalendarWeekView, HourSlotView, LiveGrowth,
 };
 pub use chart_view::{ChartBarView, ChartView};
+pub use column_slot::ColumnSlot;
 pub use day_group_view::DayGroupView;
 pub use detail_page::{DetailPage, DetailRowView};
 pub use entry_fields::EntryFields;

@@ -14,7 +14,7 @@ use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_export::types::{ExportFormat, ExportOptions, ReportKind};
 use tallyhour_lib::services::{ExportService, ReportService};
 use tallyhour_lib::types::{
-    BillableChoice, BlockSpan, ExportRequest, ReportFilterInput, ReportQuery,
+    BillableChoice, BlockSpan, ColumnSlot, ExportRequest, ReportFilterInput, ReportQuery,
 };
 use tallyhour_lib::views::CalendarWindow;
 use tallyhour_store::database::Database;
@@ -469,5 +469,9 @@ impl CalendarSupport {
             cut_top,
             cut_bottom,
         }
+    }
+
+    pub fn cs(column: u32, columns: u32) -> ColumnSlot {
+        ColumnSlot { column, columns }
     }
 }

@@ -2,7 +2,7 @@ mod support;
 
 use support::CalendarSupport as C;
 use tallyhour_lib::types::LiveGrowth;
-use tallyhour_lib::views::CalendarWindow;
+use tallyhour_lib::views::{CalendarWindow, ColumnLayout};
 
 #[test]
 fn window_hours_and_size() {
@@ -98,4 +98,50 @@ fn window_edges_are_cut_only_when_the_entry_crosses_them() {
         C::span((8, 21, 0), (8, 21, 30)),
         C::block_span(750, 30, 0, false, true)
     );
+}
+
+#[test]
+fn touching_blocks_share_one_column() {
+    assert_eq!(
+        ColumnLayout::assign(&[(0, 60), (60, 120)]),
+        vec![C::cs(0, 1), C::cs(0, 1)]
+    );
+}
+
+#[test]
+fn a_chain_of_overlaps_is_one_cluster() {
+    assert_eq!(
+        ColumnLayout::assign(&[(0, 120), (30, 90), (60, 180)]),
+        vec![C::cs(0, 3), C::cs(1, 3), C::cs(2, 3)]
+    );
+    assert_eq!(
+        ColumnLayout::assign(&[(0, 120), (30, 60), (90, 150)]),
+        vec![C::cs(0, 2), C::cs(1, 2), C::cs(1, 2)]
+    );
+}
+
+#[test]
+fn separate_clusters_keep_their_own_width() {
+    assert_eq!(
+        ColumnLayout::assign(&[(0, 60), (30, 90), (200, 260)]),
+        vec![C::cs(0, 2), C::cs(1, 2), C::cs(0, 1)]
+    );
+}
+
+#[test]
+fn input_order_and_ties() {
+    assert_eq!(
+        ColumnLayout::assign(&[(0, 60), (0, 60)]),
+        vec![C::cs(0, 2), C::cs(1, 2)]
+    );
+    // the taller block of two with the same top goes first
+    assert_eq!(
+        ColumnLayout::assign(&[(0, 30), (0, 90)]),
+        vec![C::cs(1, 2), C::cs(0, 2)]
+    );
+    assert_eq!(
+        ColumnLayout::assign(&[(200, 260), (0, 60)]),
+        vec![C::cs(0, 1), C::cs(0, 1)]
+    );
+    assert!(ColumnLayout::assign(&[]).is_empty());
 }
