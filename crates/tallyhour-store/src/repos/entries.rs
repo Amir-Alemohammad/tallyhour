@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use rusqlite::{Connection, OptionalExtension, Row};
 use tallyhour_core::types::entry::{EntryDraft, TimeEntry};
 use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
@@ -85,10 +87,22 @@ impl<'a> EntryRepo<'a> {
         let mut entries = stmt
             .query_map([from_utc_ms, to_utc_ms], Self::map_row)?
             .collect::<Result<Vec<_>, _>>()?;
+        let mut tags = Self::load_tags_between(conn, from_utc_ms, to_utc_ms)?;
         for entry in &mut entries {
-            entry.tag_ids = Self::load_tags(conn, entry.id)?;
+            entry.tag_ids = tags.remove(&entry.id.0).unwrap_or_default();
         }
         Ok(entries)
+    }
+
+    /// `MIN(start_utc)` over finished entries; a running entry is ignored so a
+    /// forgotten timer cannot make older history look endless.
+    pub fn earliest_start(&self) -> Result<Option<i64>, StoreError> {
+        let earliest = self.db.conn().query_row(
+            "SELECT MIN(start_utc) FROM entries WHERE end_utc IS NOT NULL",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok(earliest)
     }
 
     pub fn running(&self) -> Result<Option<TimeEntry>, StoreError> {
@@ -221,6 +235,28 @@ impl<'a> EntryRepo<'a> {
         let tags = stmt
             .query_map([id.0], |row| Ok(TagId(row.get(0)?)))?
             .collect::<Result<Vec<_>, _>>()?;
+        Ok(tags)
+    }
+
+    /// Tags of every entry starting in `[from_utc_ms, to_utc_ms)`, keyed by entry id.
+    fn load_tags_between(
+        conn: &Connection,
+        from_utc_ms: i64,
+        to_utc_ms: i64,
+    ) -> Result<HashMap<i64, Vec<TagId>>, StoreError> {
+        let mut stmt = conn.prepare(
+            "SELECT entry_id, tag_id FROM entry_tags WHERE entry_id IN
+             (SELECT id FROM entries WHERE start_utc >= ?1 AND start_utc < ?2)
+             ORDER BY entry_id, tag_id",
+        )?;
+        let rows = stmt.query_map([from_utc_ms, to_utc_ms], |row| {
+            Ok((row.get::<_, i64>(0)?, TagId(row.get(1)?)))
+        })?;
+        let mut tags: HashMap<i64, Vec<TagId>> = HashMap::new();
+        for row in rows {
+            let (entry_id, tag_id) = row?;
+            tags.entry(entry_id).or_default().push(tag_id);
+        }
         Ok(tags)
     }
 

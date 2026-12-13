@@ -1,4 +1,4 @@
-use chrono::{FixedOffset, Local, NaiveDateTime};
+use chrono::{DateTime, FixedOffset, Local, LocalResult, NaiveDateTime, TimeZone};
 
 use crate::constants::MAX_ZONE_OFFSET_MINUTES;
 use crate::utc_instant::UtcInstant;
@@ -6,6 +6,10 @@ use crate::utc_instant::UtcInstant;
 /// Converts UTC epoch milliseconds into a local wall-clock time.
 pub trait LocalZone {
     fn local(&self, utc_ms: i64) -> NaiveDateTime;
+
+    /// The inverse of `local`. An ambiguous (fall-back) time maps to the earliest
+    /// instant; a skipped (spring-forward) time gives `None`.
+    fn utc_ms(&self, local: NaiveDateTime) -> Option<i64>;
 }
 
 /// The operating system's local time zone.
@@ -16,6 +20,22 @@ impl LocalZone for SystemZone {
         UtcInstant::from_ms(utc_ms)
             .with_timezone(&Local)
             .naive_local()
+    }
+
+    fn utc_ms(&self, local: NaiveDateTime) -> Option<i64> {
+        Self::earliest_ms(Local.from_local_datetime(&local))
+    }
+}
+
+impl SystemZone {
+    /// Picks the smaller instant itself: chrono's `earliest()` returns the later
+    /// instant for ambiguous `Local` times on some platforms.
+    fn earliest_ms(result: LocalResult<DateTime<Local>>) -> Option<i64> {
+        match result {
+            LocalResult::Single(at) => Some(at.timestamp_millis()),
+            LocalResult::Ambiguous(a, b) => Some(a.timestamp_millis().min(b.timestamp_millis())),
+            LocalResult::None => None,
+        }
     }
 }
 
@@ -38,5 +58,12 @@ impl LocalZone for FixedOffsetZone {
         UtcInstant::from_ms(utc_ms)
             .with_timezone(&self.offset)
             .naive_local()
+    }
+
+    fn utc_ms(&self, local: NaiveDateTime) -> Option<i64> {
+        self.offset
+            .from_local_datetime(&local)
+            .single()
+            .map(|at| at.timestamp_millis())
     }
 }

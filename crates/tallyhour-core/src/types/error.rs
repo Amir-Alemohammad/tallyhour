@@ -10,4 +10,6 @@ pub enum CoreError {
     InvalidYearMonth(String),
     #[error("arithmetic overflow or division by zero")]
     ArithmeticOverflow,
+    #[error("{0}")]
+    InvalidSpan(String),
 }

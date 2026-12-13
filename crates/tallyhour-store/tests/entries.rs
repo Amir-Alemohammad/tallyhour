@@ -134,3 +134,42 @@ fn list_between_is_half_open_newest_first() {
         .collect();
     assert_eq!(names, ["b", "a"]);
 }
+
+#[test]
+fn list_between_gives_each_entry_its_own_tags() {
+    let db = migrated();
+    let (a, b) = (
+        TagRepo::new(&db).create("backend").unwrap(),
+        TagRepo::new(&db).create("team").unwrap(),
+    );
+    let repo = EntryRepo::new(&db);
+    let mut d1 = finished("One", 0, 60_000);
+    d1.tag_ids = vec![a.id];
+    let mut d2 = finished("Two", 120_000, 180_000);
+    d2.tag_ids = vec![a.id, b.id];
+    repo.create(&d1).unwrap();
+    repo.create(&d2).unwrap();
+    let listed = repo.list_between(0, 1_000_000).unwrap();
+    assert_eq!(listed[0].tag_ids, vec![a.id, b.id]); // newest first
+    assert_eq!(listed[1].tag_ids, vec![a.id]);
+}
+
+#[test]
+fn earliest_start_tracks_the_oldest_finished_entry() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    assert_eq!(repo.earliest_start().unwrap(), None);
+    repo.create(&finished("Late", 500_000, 560_000)).unwrap();
+    repo.create(&finished("Early", 100_000, 160_000)).unwrap();
+    assert_eq!(repo.earliest_start().unwrap(), Some(100_000));
+}
+
+#[test]
+fn earliest_start_ignores_a_running_entry() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    repo.start_timer(&draft("Forgotten"), 10_000).unwrap();
+    assert_eq!(repo.earliest_start().unwrap(), None);
+    repo.create(&finished("Done", 500_000, 560_000)).unwrap();
+    assert_eq!(repo.earliest_start().unwrap(), Some(500_000));
+}
