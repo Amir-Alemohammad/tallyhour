@@ -1,7 +1,8 @@
 mod support;
 
-use support::{migrated, BackupFixture};
+use support::{migrated, BackupFixture, DamagedBackup};
 use tallyhour_core::types::Settings;
+use tallyhour_store::backup::check::BackupCheck;
 use tallyhour_store::backup::json::BackupJson;
 use tallyhour_store::backup::reader::BackupReader;
 use tallyhour_store::backup::restorer::Restorer;
@@ -165,4 +166,21 @@ fn a_full_backup_with_a_negative_db_version_parses_and_is_refused_by_the_restore
         matches!(&result, Err(StoreError::InvalidBackup(m)) if m == BACKUP_DAMAGED),
         "{result:?}"
     );
+}
+
+#[test]
+fn the_check_passes_the_valid_fixture() {
+    let result = BackupCheck::new(&BackupFixture::document()).run();
+    assert!(result.is_ok(), "{result:?}");
+}
+
+#[test]
+fn the_check_refuses_outer_blanks_name_twins_and_negative_estimates() {
+    for (case, doc) in DamagedBackup::check_cases(&BackupFixture::document()) {
+        let result = BackupCheck::new(&doc).run();
+        assert!(
+            matches!(&result, Err(StoreError::InvalidBackup(m)) if m == BACKUP_DAMAGED),
+            "{case}: {result:?}"
+        );
+    }
 }

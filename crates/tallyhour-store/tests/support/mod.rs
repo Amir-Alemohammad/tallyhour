@@ -126,16 +126,52 @@ impl DamagedBackup {
                 Self::with(good, |d| d.tags[0].name = "".into()),
             ),
             (
-                "same project name",
-                Self::with(good, |d| d.projects[1].name = "platform api".into()),
-            ),
-            (
                 "override too large",
                 Self::with(good, |d| d.month_overrides[0].required_hours = 745),
             ),
             (
                 "override month unreadable",
                 Self::with(good, |d| d.month_overrides[0].year_month = "2026-13".into()),
+            ),
+        ]
+        .into_iter()
+        .chain(Self::check_cases(good))
+        .collect()
+    }
+
+    /// The cases `BackupCheck` alone refuses: names with outer blanks, two names with
+    /// the same `NameKey`, and a negative estimate.
+    pub fn check_cases(good: &BackupDocument) -> Vec<(&'static str, BackupDocument)> {
+        vec![
+            (
+                "project name with outer blanks",
+                Self::with(good, |d| d.projects[0].name = " Work".into()),
+            ),
+            (
+                "tag name with outer blanks",
+                Self::with(good, |d| d.tags[0].name = "backend ".into()),
+            ),
+            (
+                "project names differing in case",
+                Self::with(good, |d| {
+                    d.projects[0].name = "Work".into();
+                    d.projects[1].name = "work".into();
+                }),
+            ),
+            (
+                "project names differing in Unicode case",
+                Self::with(good, |d| {
+                    d.projects[0].name = "Ärger".into();
+                    d.projects[1].name = "ärger".into();
+                }),
+            ),
+            (
+                "tag names differing in case",
+                Self::with(good, |d| d.tags[1].name = "Backend".into()),
+            ),
+            (
+                "negative estimate",
+                Self::with(good, |d| d.projects[0].estimate_minutes = Some(-1)),
             ),
         ]
     }

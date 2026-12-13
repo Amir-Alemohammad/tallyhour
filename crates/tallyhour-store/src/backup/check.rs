@@ -1,4 +1,7 @@
+use std::collections::HashSet;
+
 use tallyhour_core::color::HexColor;
+use tallyhour_core::name_key::NameKey;
 use tallyhour_core::types::{Settings, YearMonth};
 
 use crate::constants::SETTINGS_KEY_APP;
@@ -21,6 +24,8 @@ impl<'d> BackupCheck<'d> {
         let valid = self.header_is_valid()
             && self.doc.projects.iter().all(Self::project_is_valid)
             && self.doc.tags.iter().all(Self::tag_is_valid)
+            && Self::names_are_unique(self.doc.projects.iter().map(|project| &project.name))
+            && Self::names_are_unique(self.doc.tags.iter().map(|tag| &tag.name))
             && self.doc.month_overrides.iter().all(Self::override_is_valid)
             && self.app_settings_are_valid();
         if valid {
@@ -35,12 +40,21 @@ impl<'d> BackupCheck<'d> {
         self.doc.schema >= 1 && self.doc.db_version >= 1
     }
 
+    /// The estimate, when set, is never negative.
     fn project_is_valid(project: &BackupProject) -> bool {
-        Self::has_text(&project.name) && HexColor::is_valid(&project.color)
+        Self::name_is_valid(&project.name)
+            && HexColor::is_valid(&project.color)
+            && project.estimate_minutes.is_none_or(|minutes| minutes >= 0)
     }
 
     fn tag_is_valid(tag: &BackupTag) -> bool {
-        Self::has_text(&tag.name)
+        Self::name_is_valid(&tag.name)
+    }
+
+    /// No two names share a `NameKey`, the rule the app keeps when it creates them.
+    fn names_are_unique<'n>(mut names: impl Iterator<Item = &'n String>) -> bool {
+        let mut seen = HashSet::new();
+        names.all(|name| seen.insert(NameKey::of(name)))
     }
 
     fn override_is_valid(month: &BackupMonthOverride) -> bool {
@@ -59,7 +73,8 @@ impl<'d> BackupCheck<'d> {
             })
     }
 
-    fn has_text(name: &str) -> bool {
-        !name.trim().is_empty()
+    /// Not blank and stored trimmed, as every form and the import store names.
+    fn name_is_valid(name: &str) -> bool {
+        !name.is_empty() && name.trim() == name
     }
 }
