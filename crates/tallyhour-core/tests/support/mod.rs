@@ -7,9 +7,14 @@ use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
 use tallyhour_core::types::project::Project;
 use tallyhour_core::types::report::ReportRow;
 use tallyhour_core::types::tag::Tag;
+use tallyhour_core::types::YearMonth;
 
 pub fn d(y: i32, m: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, day).unwrap()
+}
+
+pub fn ym(year: i32, month: u32) -> YearMonth {
+    YearMonth { year, month }
 }
 
 /// UTC epoch milliseconds for a calendar time.

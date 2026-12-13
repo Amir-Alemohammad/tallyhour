@@ -1,4 +1,7 @@
+mod support;
+
 use chrono::NaiveDate;
+use support::ym;
 use tallyhour_core::period::PeriodPresets;
 use tallyhour_core::types::period::PresetKind;
 use tallyhour_core::types::Period;
@@ -94,5 +97,19 @@ fn labels() {
     assert_eq!(
         per(d(2026, 12, 1), d(2027, 1, 31)).label(),
         "Dec 1, 2026 – Jan 31, 2027"
+    );
+}
+
+#[test]
+fn single_month_only_for_one_whole_month() {
+    assert_eq!(
+        per(d(2026, 11, 1), d(2026, 11, 30)).single_month(),
+        Some(ym(2026, 11))
+    );
+    assert_eq!(per(d(2026, 11, 2), d(2026, 11, 30)).single_month(), None);
+    assert_eq!(per(d(2026, 10, 1), d(2026, 11, 30)).single_month(), None);
+    assert_eq!(
+        per(d(2026, 2, 1), d(2026, 2, 28)).single_month(),
+        Some(ym(2026, 2))
     );
 }

@@ -37,6 +37,7 @@ impl ReportBuilder {
         let worked_minutes: i64 = rows.iter().map(|row| row.minutes).sum();
         let basis = PayCalculator::basis(input.settings, input.required, &input.period)?;
         let pay = PayCalculator::try_settle(input.settings, &basis, worked_minutes)?;
+        let worked_value = PayCalculator::try_value_with(input.settings, &basis, worked_minutes)?;
         let groups = Grouper::group(&rows, input.group_by);
         let group_values = Self::group_values(input, &basis, &groups)?;
         let weekly = WeeklyBuilder::build(&rows, &input.period, input.group_by);
@@ -47,6 +48,7 @@ impl ReportBuilder {
             group_by: input.group_by,
             rows,
             worked_minutes,
+            worked_value,
             pay,
             groups,
             group_values,

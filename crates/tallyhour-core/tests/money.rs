@@ -67,3 +67,21 @@ fn rounds_entry_minutes_to_nearest_step_half_up() {
     assert_eq!(Rounding::Min5.apply(2), 0);
     assert_eq!(Rounding::Min30.apply(15), 30);
 }
+
+#[test]
+fn number_is_the_formatted_amount_without_symbol() {
+    assert_eq!(
+        MoneyFormat::number(dec!(2703.1034), Currency::Usd),
+        "2,703.10"
+    );
+    assert_eq!(MoneyFormat::number(dec!(2703.5), Currency::Irt), "2,704");
+    assert_eq!(MoneyFormat::number(dec!(-5), Currency::Eur), "-5.00");
+    assert_eq!(
+        (
+            Currency::Usd.symbol(),
+            Currency::Irt.symbol(),
+            Currency::Irt.symbol_after()
+        ),
+        ("$", "IRT", true)
+    );
+}

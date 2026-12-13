@@ -108,3 +108,10 @@ fn try_build_rejects_invalid_settings_instead_of_panicking() {
         Err(CoreError::InvalidSettings(_))
     ));
 }
+
+#[test]
+fn worked_value_is_worked_minutes_at_the_exact_rate() {
+    let f = fixture(november_entries(), ReportFilter::default());
+    let r = ReportBuilder::build(&f.input());
+    assert_eq!(r.worked_value, dec!(2703.10)); // 9045 min × 2600 / 8700
+}

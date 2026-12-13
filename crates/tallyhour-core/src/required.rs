@@ -26,6 +26,10 @@ impl RequiredHours {
         self.default_hours
     }
 
+    pub fn has_override(&self, ym: YearMonth) -> bool {
+        self.overrides.contains_key(&ym)
+    }
+
     pub fn month_hours(&self, ym: YearMonth) -> u32 {
         self.overrides
             .get(&ym)

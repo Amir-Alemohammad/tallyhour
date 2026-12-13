@@ -17,6 +17,19 @@ impl Currency {
         }
     }
 
+    pub fn symbol(&self) -> &'static str {
+        match self {
+            Currency::Usd => "$",
+            Currency::Eur => "€",
+            Currency::Irt => "IRT",
+        }
+    }
+
+    /// True when the symbol follows the number (`187,137,931 IRT`).
+    pub fn symbol_after(&self) -> bool {
+        matches!(self, Currency::Irt)
+    }
+
     pub fn code(&self) -> &'static str {
         match self {
             Currency::Usd => "USD",

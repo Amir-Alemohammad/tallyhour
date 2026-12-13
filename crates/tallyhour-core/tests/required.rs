@@ -1,6 +1,10 @@
+mod support;
+
 use chrono::NaiveDate;
 use rust_decimal::prelude::ToPrimitive;
 use rust_decimal_macros::dec;
+use std::collections::BTreeMap;
+use support::ym;
 use tallyhour_core::duration::DurationFormat;
 use tallyhour_core::required::RequiredHours;
 use tallyhour_core::types::{Period, YearMonth};
@@ -57,4 +61,15 @@ fn weekend_only_period_and_zero_override_give_zero() {
     let aug = Period::new(d(2026, 8, 1), d(2026, 8, 31)).unwrap();
     assert_eq!(req(&[(2026, 8, 0)]).period_minutes(&aug), dec!(0));
     assert_eq!(req(&[]).day_target_minutes(d(2026, 11, 7)), dec!(0));
+}
+
+#[test]
+fn has_override_is_true_for_set_months_even_at_the_default() {
+    let r = RequiredHours::new(
+        145,
+        BTreeMap::from([(ym(2026, 11), 145), (ym(2026, 12), 0)]),
+    );
+    assert!(r.has_override(ym(2026, 11)));
+    assert!(r.has_override(ym(2026, 12)));
+    assert!(!r.has_override(ym(2026, 10)));
 }

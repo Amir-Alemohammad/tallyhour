@@ -11,7 +11,8 @@ impl MoneyFormat {
         amount.round_dp_with_strategy(currency.decimals(), RoundingStrategy::MidpointAwayFromZero)
     }
 
-    pub fn format(amount: Decimal, currency: Currency) -> String {
+    /// Rounded, grouped, signed digits without the currency symbol.
+    pub fn number(amount: Decimal, currency: Currency) -> String {
         let rounded = Self::round(amount, currency);
         let sign = if rounded.is_sign_negative() && !rounded.is_zero() {
             "-"
@@ -19,22 +20,25 @@ impl MoneyFormat {
             ""
         };
         let digits = format!("{:.*}", currency.decimals() as usize, rounded.abs());
-        let (int_part, frac_part) = match digits.split_once('.') {
-            Some((int_part, frac)) => (int_part, Some(frac)),
-            None => (digits.as_str(), None),
-        };
-        let number = match frac_part {
-            Some(frac) => format!("{}.{frac}", Self::group_thousands(int_part)),
-            None => Self::group_thousands(int_part),
-        };
-        match currency {
-            Currency::Usd => format!("{sign}${number}"),
-            Currency::Eur => format!("{sign}€{number}"),
-            Currency::Irt => format!("{sign}{number} IRT"),
+        match digits.split_once('.') {
+            Some((int_part, frac)) => format!("{sign}{}.{frac}", Self::group_thousands(int_part)),
+            None => format!("{sign}{}", Self::group_thousands(&digits)),
         }
     }
 
-    fn group_thousands(int_digits: &str) -> String {
+    pub fn format(amount: Decimal, currency: Currency) -> String {
+        let number = Self::number(amount, currency);
+        let symbol = currency.symbol();
+        if currency.symbol_after() {
+            return format!("{number} {symbol}");
+        }
+        match number.strip_prefix('-') {
+            Some(unsigned) => format!("-{symbol}{unsigned}"),
+            None => format!("{symbol}{number}"),
+        }
+    }
+
+    pub fn group_thousands(int_digits: &str) -> String {
         let len = int_digits.len();
         let mut grouped = String::with_capacity(len + len / THOUSANDS_GROUP);
         for (i, ch) in int_digits.chars().enumerate() {

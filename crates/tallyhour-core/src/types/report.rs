@@ -92,6 +92,7 @@ pub struct ReportRow {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum GroupBy {
     Project,
@@ -174,6 +175,8 @@ pub struct Report {
     pub group_by: GroupBy,
     pub rows: Vec<ReportRow>,
     pub worked_minutes: i64,
+    /// Worked minutes at the effective rate: the group table's total Value.
+    pub worked_value: Decimal,
     pub pay: PayBreakdown,
     pub groups: Vec<Group>,
     /// Each group's pay value, parallel to `groups`.

@@ -102,6 +102,12 @@ impl Period {
         )
     }
 
+    /// The month when the period is exactly one whole calendar month.
+    pub fn single_month(&self) -> Option<YearMonth> {
+        let month = YearMonth::of(self.start);
+        (self.is_whole_months() && YearMonth::of(self.end) == month).then_some(month)
+    }
+
     fn is_whole_months(&self) -> bool {
         self.start.day() == 1 && self.end == YearMonth::of(self.end).last_day()
     }
