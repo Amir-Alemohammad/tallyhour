@@ -53,4 +53,16 @@ impl<'a> TimerService<'a> {
         let entry = EntryRepo::new(self.db).get(EntryId(id))?;
         self.start(&EntryFields::of_entry(&entry), now_ms)
     }
+
+    /// The tray's Start: keeps a running timer, else continues the latest finished entry,
+    /// else starts a blank one.
+    pub fn start_last(&self, now_ms: i64) -> Result<EntryView, AppError> {
+        if let Some(running) = self.running()? {
+            return Ok(running);
+        }
+        match EntryRepo::new(self.db).latest_finished()? {
+            Some(latest) => self.continue_entry(latest.id.0, now_ms),
+            None => self.start(&EntryFields::blank(), now_ms),
+        }
+    }
 }

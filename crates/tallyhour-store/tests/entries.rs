@@ -199,3 +199,14 @@ fn minutes_by_project_rounds_each_entry_and_skips_running_and_unassigned() {
     assert_eq!(minutes.get(&project.id), Some(&91));
     assert_eq!(minutes.len(), 1);
 }
+
+#[test]
+fn latest_finished_ignores_the_running_entry() {
+    let db = migrated();
+    let repo = EntryRepo::new(&db);
+    assert!(repo.latest_finished().unwrap().is_none());
+    repo.create(&finished("old", 1_000, 2_000)).unwrap();
+    let newer = repo.create(&finished("newer", 5_000, 6_000)).unwrap();
+    repo.start_timer(&draft("running"), 9_000).unwrap();
+    assert_eq!(repo.latest_finished().unwrap().unwrap().id, newer.id);
+}

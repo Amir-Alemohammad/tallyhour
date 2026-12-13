@@ -91,3 +91,47 @@ fn running_returns_the_open_entry() {
     let started = svc.start(&fields("Spec"), utc(2026, 12, 11, 9, 0)).unwrap();
     assert_eq!(svc.running().unwrap(), Some(started));
 }
+
+#[test]
+fn start_last_continues_the_latest_entry_or_starts_blank() {
+    let db = migrated();
+    let zone = FixedOffsetZone::new(0);
+    let service = TimerService::new(&db, &zone);
+    let blank = service.start_last(utc(2026, 12, 9, 9, 0)).unwrap();
+    assert_eq!(
+        (blank.description.as_str(), blank.project_id, blank.billable),
+        ("", None, true)
+    );
+    service.stop(utc(2026, 12, 9, 10, 0)).unwrap();
+    let project = ProjectRepo::new(&db)
+        .create("Platform API", "#4C8DFF", true, None)
+        .unwrap();
+    let tag = tallyhour_store::repos::tags::TagRepo::new(&db)
+        .create("backend")
+        .unwrap();
+    service
+        .start(
+            &EntryFields {
+                project_id: Some(project.id.0),
+                tag_ids: vec![tag.id.0],
+                billable: false,
+                ..fields("Sprint")
+            },
+            utc(2026, 12, 9, 10, 0),
+        )
+        .unwrap();
+    service.stop(utc(2026, 12, 9, 11, 0)).unwrap();
+    let next = service.start_last(utc(2026, 12, 9, 12, 0)).unwrap();
+    assert_eq!(
+        (
+            next.description.as_str(),
+            next.project_id,
+            next.tag_ids.clone(),
+            next.billable
+        ),
+        ("Sprint", Some(project.id.0), vec![tag.id.0], false)
+    );
+    assert_eq!(next.start_utc_ms, utc(2026, 12, 9, 12, 0));
+    let again = service.start_last(utc(2026, 12, 9, 12, 5)).unwrap();
+    assert_eq!(again.id, next.id);
+}

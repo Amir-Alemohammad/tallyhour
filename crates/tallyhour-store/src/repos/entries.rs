@@ -121,6 +121,22 @@ impl<'a> EntryRepo<'a> {
         Ok(rows.collect::<Result<HashMap<_, _>, _>>()?)
     }
 
+    /// The finished entry with the greatest start (ties: the greatest id); a running entry is ignored.
+    pub fn latest_finished(&self) -> Result<Option<TimeEntry>, StoreError> {
+        let conn = self.db.conn();
+        let entry = conn
+            .query_row(
+                &format!(
+                    "SELECT {ENTRY_COLUMNS} FROM entries WHERE end_utc IS NOT NULL
+                     ORDER BY start_utc DESC, id DESC LIMIT 1"
+                ),
+                [],
+                Self::map_row,
+            )
+            .optional()?;
+        entry.map(|e| Self::with_tags(conn, e)).transpose()
+    }
+
     pub fn running(&self) -> Result<Option<TimeEntry>, StoreError> {
         Self::fetch_running(self.db.conn())
     }

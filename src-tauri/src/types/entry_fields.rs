@@ -27,6 +27,16 @@ impl EntryFields {
         }
     }
 
+    /// An empty billable entry with no project or tags (the UI's `EMPTY_DRAFT`).
+    pub fn blank() -> EntryFields {
+        EntryFields {
+            description: String::new(),
+            project_id: None,
+            tag_ids: Vec::new(),
+            billable: true,
+        }
+    }
+
     pub fn of_entry(entry: &TimeEntry) -> EntryFields {
         EntryFields {
             description: entry.description.clone(),
