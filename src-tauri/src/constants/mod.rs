@@ -118,12 +118,6 @@ pub const IMPORT_FIGURE_EXISTING: &str = "Already in Tallyhour";
 pub const IMPORT_FIGURE_SKIPPED: &str = "Skipped";
 pub const IMPORT_FIGURE_NEW_PROJECTS: &str = "New projects";
 pub const IMPORT_FIGURE_NEW_TAGS: &str = "New tags";
-/// Date-order names in the `Format` figure, then the clock: `MM/DD/YYYY · 12-hour`.
-pub const IMPORT_FORMAT_DAY_FIRST: &str = "DD/MM/YYYY";
-pub const IMPORT_FORMAT_MONTH_FIRST: &str = "MM/DD/YYYY";
-pub const IMPORT_FORMAT_YEAR_FIRST: &str = "YYYY-MM-DD";
-pub const IMPORT_FORMAT_24_HOUR: &str = "24-hour";
-pub const IMPORT_FORMAT_12_HOUR: &str = "12-hour";
 /// A skipped row: `Line 5: the end is not after the start`.
 pub const IMPORT_LINE_PREFIX: &str = "Line ";
 pub const IMPORT_LINE_SEPARATOR: &str = ": ";
@@ -131,7 +125,7 @@ pub const IMPORT_SKIP_BAD_DATE: &str = "unreadable date";
 pub const IMPORT_SKIP_BAD_TIME: &str = "unreadable time";
 pub const IMPORT_SKIP_NO_END: &str = "no end time";
 pub const IMPORT_SKIP_END_NOT_AFTER_START: &str = "the end is not after the start";
-/// Ruling R7: one end of the row falls in a fall-back hour.
+/// Ruling R7: the start or the end of the row falls in a fall-back hour (R20).
 pub const IMPORT_SKIP_REPEATED_HOUR: &str =
     "the time falls in the hour repeated when clocks went back";
 pub const IMPORT_SKIP_BAD_BILLABLE: &str = "billable must be Yes or No";
