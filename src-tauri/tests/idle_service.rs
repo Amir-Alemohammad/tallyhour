@@ -316,7 +316,6 @@ fn the_inbox_holds_one_prompt_and_numbers_each() {
     assert!(!inbox.is_open());
     let view1 = desk.ask(&inbox, p1);
     assert!(inbox.is_open());
-    assert!(inbox.put(p2, |_| unreachable!("refused")).is_none());
     assert_eq!(inbox.pending(), Some(view1.clone()));
     assert_eq!(inbox.period_of(view1.prompt_id), Some(p1));
     assert_eq!(inbox.period_of(view1.prompt_id + 1), None);
@@ -328,6 +327,25 @@ fn the_inbox_holds_one_prompt_and_numbers_each() {
     assert!(!inbox.take_if(view1.prompt_id));
     let view2 = desk.ask(&inbox, p2);
     assert!(view2.prompt_id > view1.prompt_id);
+}
+
+#[test]
+fn a_refused_put_leaves_the_waiting_prompt_unchanged() {
+    let desk = IdleDesk::new();
+    let p1 = IdleDesk::period((10, 0), (10, 20));
+    let p2 = IdleDesk::period((11, 0), (11, 30));
+    let inbox = IdleInbox::default();
+    let first = desk.ask(&inbox, p1);
+    let running = desk.running().unwrap();
+    let refused = inbox.put(p2, |prompt_id| {
+        IdlePromptMapper::view(prompt_id, &p2, &running, &desk.zone)
+    });
+    assert_eq!(refused, None);
+    assert_eq!(inbox.pending(), Some(first.clone()));
+    assert_eq!(inbox.period_of(first.prompt_id), Some(p1));
+    assert!(inbox.take_if(first.prompt_id));
+    let next = desk.ask(&inbox, p2);
+    assert!(next.prompt_id > first.prompt_id);
 }
 
 #[test]

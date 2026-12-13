@@ -22,18 +22,20 @@ impl Default for IdleInbox {
 }
 
 impl IdleInbox {
-    /// Holds the prompt `prompt` makes from its number and gives it back; `None`, and nothing
-    /// changes, when one is already open.
+    /// Holds the prompt `prompt` makes from its number and gives it back; `None`, and the
+    /// waiting prompt stays as it was, when one is already open. The prompt is built before
+    /// the lock is taken, so a refused one still uses up its number: numbers stay unique and
+    /// increasing, not consecutive.
     pub fn put(
         &self,
         period: IdlePeriod,
         prompt: impl FnOnce(i64) -> IdlePromptView,
     ) -> Option<IdlePromptView> {
+        let prompt = prompt(self.next_id.fetch_add(1, Ordering::Relaxed));
         let mut slot = self.slot();
         if slot.is_some() {
             return None;
         }
-        let prompt = prompt(self.next_id.fetch_add(1, Ordering::Relaxed));
         *slot = Some((period, prompt.clone()));
         Some(prompt)
     }
