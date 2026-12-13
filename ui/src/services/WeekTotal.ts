@@ -1,5 +1,5 @@
-import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "../constants/time";
 import { DateText } from "./DateText";
+import { LiveMinutes } from "./LiveMinutes";
 
 /** Live preview of the "This week" total; Rust stays the authority for stored entries. */
 export class WeekTotal {
@@ -12,8 +12,7 @@ export class WeekTotal {
     if (runningStartMs === null || runningStartMs < WeekTotal.mondayStartMs(nowMs)) {
       return weekMinutes;
     }
-    const elapsed = Math.max(0, nowMs - runningStartMs);
-    return weekMinutes + Math.round(elapsed / (MS_PER_SECOND * SECONDS_PER_MINUTE));
+    return weekMinutes + LiveMinutes.since(runningStartMs, nowMs);
   }
 
   /** Local midnight of the Monday of the week containing `nowMs`. */
