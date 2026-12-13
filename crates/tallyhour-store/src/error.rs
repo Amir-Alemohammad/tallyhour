@@ -16,6 +16,8 @@ pub enum StoreError {
     InvalidOverride(u32),
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
+    #[error("{0}")]
+    InvalidBackup(String),
     #[error("record not found")]
     NotFound,
     #[error("serialization error: {0}")]

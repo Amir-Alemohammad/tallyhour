@@ -51,7 +51,13 @@ impl Database {
         Ok(Database { conn })
     }
 
-    fn applied_version(&self) -> Result<i64, StoreError> {
+    /// The newest migration this build knows; a backup above it is from a newer app.
+    pub fn latest_version() -> i64 {
+        MIGRATIONS.last().map_or(0, |(version, _)| *version)
+    }
+
+    /// The highest migration recorded in `schema_version` (0 before the first).
+    pub fn applied_version(&self) -> Result<i64, StoreError> {
         let table_exists: bool = self.conn.query_row(
             "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version')",
             [],

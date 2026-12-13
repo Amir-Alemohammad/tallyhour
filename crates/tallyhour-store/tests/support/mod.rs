@@ -8,8 +8,13 @@ use tallyhour_core::types::clockify::ClockStyle;
 use tallyhour_core::types::entry::EntryDraft;
 use tallyhour_core::types::ids::{ProjectId, TagId};
 use tallyhour_core::types::import_plan::{CatalogRef, ImportPlan, PlannedEntry};
+use tallyhour_core::types::period::YearMonth;
+use tallyhour_core::types::Settings;
 use tallyhour_store::database::Database;
+use tallyhour_store::repos::entries::EntryRepo;
+use tallyhour_store::repos::month_overrides::MonthOverrideRepo;
 use tallyhour_store::repos::projects::ProjectRepo;
+use tallyhour_store::repos::settings::SettingsRepo;
 use tallyhour_store::repos::tags::TagRepo;
 
 pub fn migrated() -> Database {
@@ -25,6 +30,52 @@ pub fn seeded(db: &Database) -> (ProjectId, TagId) {
         .unwrap();
     let tag = TagRepo::new(db).create("backend").unwrap();
     (project.id, tag.id)
+}
+
+/// The one shared set of rows every backup test starts from.
+pub struct BackupFixture;
+
+impl BackupFixture {
+    pub const FINISHED_START_MS: i64 = 1_793_610_000_000; // 2026-11-02 09:00 UTC
+    pub const FINISHED_END_MS: i64 = 1_793_613_600_000; // 2026-11-02 10:00 UTC
+    pub const RUNNING_START_MS: i64 = 1_797_152_400_000; // 2026-12-13 09:00 UTC
+
+    /// `seeded`, an archived project `Old` (estimate 600), tag `team`, a finished
+    /// entry tagged backend+team, a running entry, saved default settings and a
+    /// month override of 120 hours for 2026-12.
+    pub fn rich(db: &Database) {
+        let (api, backend) = seeded(db);
+        let old = ProjectRepo::new(db)
+            .create("Old", "#8892A6", true, Some(600))
+            .unwrap();
+        ProjectRepo::new(db).set_archived(old.id, true).unwrap();
+        let team = TagRepo::new(db).create("team").unwrap();
+        let entries = EntryRepo::new(db);
+        entries
+            .create(&EntryDraft {
+                project_id: Some(api),
+                tag_ids: vec![team.id, backend],
+                ..finished(
+                    "Spec review",
+                    Self::FINISHED_START_MS,
+                    Self::FINISHED_END_MS,
+                )
+            })
+            .unwrap();
+        entries
+            .start_timer(&draft("Deploy"), Self::RUNNING_START_MS)
+            .unwrap();
+        SettingsRepo::new(db).save(&Settings::default()).unwrap();
+        MonthOverrideRepo::new(db)
+            .set(
+                YearMonth {
+                    year: 2026,
+                    month: 12,
+                },
+                120,
+            )
+            .unwrap();
+    }
 }
 
 /// Import plans for the store's import writer; fields the writer ignores are

@@ -20,3 +20,12 @@ pub const IMPORT_COLOR_MISSING: &str = "a color is needed for each new project";
 
 /// Projects an import creates are billable by default.
 pub const IMPORT_DEFAULT_BILLABLE: bool = true;
+
+pub const BACKUP_APP: &str = "tallyhour";
+pub const BACKUP_KIND: &str = "backup";
+pub const BACKUP_SCHEMA: u32 = 1;
+
+pub const BACKUP_NOT_A_BACKUP: &str = "This file is not a Tallyhour backup";
+pub const BACKUP_NEWER: &str =
+    "This backup was made by a newer Tallyhour. Update the app to restore it.";
+pub const BACKUP_DAMAGED: &str = "This backup is damaged, so nothing was restored";

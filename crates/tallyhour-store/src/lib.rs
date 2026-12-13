@@ -1,3 +1,4 @@
+pub mod backup;
 pub mod clock;
 pub mod constants;
 pub mod database;

@@ -3619,6 +3619,7 @@ dependencies = [
  "rusqlite",
  "rust_decimal",
  "rust_decimal_macros",
+ "serde",
  "serde_json",
  "tallyhour-core",
  "thiserror 2.0.21",
