@@ -10,6 +10,7 @@ use tallyhour_export::writers::{Exporter, TextPreview};
 use tallyhour_store::database::Database;
 
 use super::{ReportQueryParser, ReportSource};
+use crate::constants::EXPORT_EXISTS_SUFFIX;
 use crate::errors::AppError;
 use crate::types::{ExportPreview, ExportRequest, ExportSaved};
 use crate::views::{AppliedFiltersMapper, ExportPreviewMapper, RequiredNoteMapper};
@@ -70,8 +71,27 @@ impl<'a> ExportService<'a> {
         picked: Option<PathBuf>,
     ) -> Result<Option<ExportSaved>, AppError> {
         picked
-            .map(|path| self.write_to(request, &Self::with_extension(path, request.format)))
+            .map(|path| {
+                let target = Self::with_extension(path.clone(), request.format);
+                Self::refuse_unconfirmed_overwrite(&path, &target)?;
+                self.write_to(request, &target)
+            })
             .transpose()
+    }
+
+    /// The save dialog already confirmed the picked path; an extended path it never saw must
+    /// not replace an existing file.
+    fn refuse_unconfirmed_overwrite(picked: &Path, target: &Path) -> Result<(), AppError> {
+        if picked == target || !target.exists() {
+            return Ok(());
+        }
+        let name = target
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        Err(AppError::InvalidInput(format!(
+            "{name}{EXPORT_EXISTS_SUFFIX}"
+        )))
     }
 
     /// Adds the format's extension unless the path already ends with it; a trailing dot is dropped.
