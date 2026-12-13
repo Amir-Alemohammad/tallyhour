@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use rusqlite::{Connection, OptionalExtension, Row};
+use tallyhour_core::constants::{MILLIS_PER_MINUTE, MILLIS_PER_MINUTE_HALF};
 use tallyhour_core::types::entry::{EntryDraft, TimeEntry};
 use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
 
@@ -103,6 +104,21 @@ impl<'a> EntryRepo<'a> {
             |row| row.get(0),
         )?;
         Ok(earliest)
+    }
+
+    /// Finished minutes per project, each entry rounded half up before summing.
+    /// Running and project-less entries are left out.
+    pub fn minutes_by_project(&self) -> Result<HashMap<ProjectId, i64>, StoreError> {
+        let conn = self.db.conn();
+        let mut stmt = conn.prepare(&format!(
+            "SELECT project_id, SUM((end_utc - start_utc + {MILLIS_PER_MINUTE_HALF}) / {MILLIS_PER_MINUTE})
+             FROM entries WHERE end_utc IS NOT NULL AND project_id IS NOT NULL
+             GROUP BY project_id"
+        ))?;
+        let rows = stmt.query_map([], |row| {
+            Ok((ProjectId(row.get(0)?), row.get::<_, i64>(1)?))
+        })?;
+        Ok(rows.collect::<Result<HashMap<_, _>, _>>()?)
     }
 
     pub fn running(&self) -> Result<Option<TimeEntry>, StoreError> {

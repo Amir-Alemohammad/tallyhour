@@ -7,9 +7,11 @@ use crate::constants::{
     DEFAULT_REQUIRED_HOURS, MAX_AMOUNT, MAX_AMOUNT_DECIMAL_PLACES, MAX_REQUIRED_HOURS,
     MIN_REQUIRED_HOURS, MIN_TRACKING_VALUE,
 };
-use crate::types::{CoreError, Currency};
+use crate::settings_messages::SettingsMessages;
+use crate::types::{CoreError, Currency, SettingsField, SettingsIssue};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum Rounding {
     Off,
@@ -22,6 +24,7 @@ pub enum Rounding {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[serde(rename_all = "lowercase")]
 pub enum PayMode {
     Monthly,
@@ -29,6 +32,7 @@ pub enum PayMode {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 pub enum Overtime {
     #[serde(rename = "1")]
     X1,
@@ -111,16 +115,18 @@ pub struct Settings {
 }
 
 impl TrackingSettings {
-    fn validate(&self) -> Result<(), CoreError> {
+    fn check(&self) -> Result<(), SettingsIssue> {
         if self.idle_minutes < MIN_TRACKING_VALUE {
-            return Err(CoreError::InvalidSettings(format!(
-                "idle minutes must be at least {MIN_TRACKING_VALUE}"
-            )));
+            return Err(SettingsIssue::new(
+                SettingsField::IdleMinutes,
+                SettingsMessages::idle_minutes_min(),
+            ));
         }
         if self.long_timer_hours < MIN_TRACKING_VALUE {
-            return Err(CoreError::InvalidSettings(format!(
-                "long timer hours must be at least {MIN_TRACKING_VALUE}"
-            )));
+            return Err(SettingsIssue::new(
+                SettingsField::LongTimerHours,
+                SettingsMessages::long_timer_hours_min(),
+            ));
         }
         Ok(())
     }
@@ -146,36 +152,37 @@ impl Default for Settings {
 
 impl Settings {
     pub fn validate(&self) -> Result<(), CoreError> {
-        self.validate_amount()?;
-        self.validate_required_hours()?;
-        self.tracking.validate()
+        self.check().map_err(CoreError::InvalidSettings)
     }
 
-    fn validate_amount(&self) -> Result<(), CoreError> {
+    /// The first field-level problem, in form order.
+    pub fn check(&self) -> Result<(), SettingsIssue> {
+        self.check_amount()?;
+        self.check_required_hours()?;
+        self.tracking.check()
+    }
+
+    fn check_amount(&self) -> Result<(), SettingsIssue> {
+        let issue = |message| Err(SettingsIssue::new(SettingsField::Amount, message));
         if self.amount < Decimal::ZERO {
-            return Err(CoreError::InvalidSettings(
-                "amount must not be negative".to_string(),
-            ));
+            return issue(SettingsMessages::amount_negative());
         }
         if self.amount.normalize().scale() > MAX_AMOUNT_DECIMAL_PLACES {
-            return Err(CoreError::InvalidSettings(format!(
-                "amount must have at most {MAX_AMOUNT_DECIMAL_PLACES} decimal places"
-            )));
+            return issue(SettingsMessages::amount_decimals());
         }
         if self.amount > MAX_AMOUNT {
-            return Err(CoreError::InvalidSettings(format!(
-                "amount must be at most {MAX_AMOUNT}"
-            )));
+            return issue(SettingsMessages::amount_too_large());
         }
         Ok(())
     }
 
-    fn validate_required_hours(&self) -> Result<(), CoreError> {
+    fn check_required_hours(&self) -> Result<(), SettingsIssue> {
         if (MIN_REQUIRED_HOURS..=MAX_REQUIRED_HOURS).contains(&self.required_hours_default) {
             return Ok(());
         }
-        Err(CoreError::InvalidSettings(format!(
-            "required hours must be between {MIN_REQUIRED_HOURS} and {MAX_REQUIRED_HOURS}"
-        )))
+        Err(SettingsIssue::new(
+            SettingsField::RequiredHours,
+            SettingsMessages::required_hours_range(),
+        ))
     }
 }

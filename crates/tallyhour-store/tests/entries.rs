@@ -1,9 +1,11 @@
 mod support;
 
 use support::{draft, finished, migrated, tempdir};
+use tallyhour_core::types::entry::EntryDraft;
 use tallyhour_store::database::Database;
 use tallyhour_store::error::StoreError;
 use tallyhour_store::repos::entries::EntryRepo;
+use tallyhour_store::repos::projects::ProjectRepo;
 use tallyhour_store::repos::tags::TagRepo;
 
 #[test]
@@ -172,4 +174,28 @@ fn earliest_start_ignores_a_running_entry() {
     assert_eq!(repo.earliest_start().unwrap(), None);
     repo.create(&finished("Done", 500_000, 560_000)).unwrap();
     assert_eq!(repo.earliest_start().unwrap(), Some(500_000));
+}
+
+#[test]
+fn minutes_by_project_rounds_each_entry_and_skips_running_and_unassigned() {
+    let db = migrated();
+    let project = ProjectRepo::new(&db)
+        .create("Platform", "#4C8DFF", true, None)
+        .unwrap();
+    let repo = EntryRepo::new(&db);
+    let with_project = |draft: EntryDraft| EntryDraft {
+        project_id: Some(project.id),
+        ..draft
+    };
+    // 90 min 29 s rounds to 90; 30 s rounds half up to 1.
+    repo.create(&with_project(finished("a", 0, 5_400_000 + 29_000)))
+        .unwrap();
+    repo.create(&with_project(finished("b", 10_000_000, 10_030_000)))
+        .unwrap();
+    repo.create(&finished("unassigned", 0, 3_600_000)).unwrap();
+    repo.start_timer(&with_project(draft("running")), 20_000_000)
+        .unwrap();
+    let minutes = repo.minutes_by_project().unwrap();
+    assert_eq!(minutes.get(&project.id), Some(&91));
+    assert_eq!(minutes.len(), 1);
 }

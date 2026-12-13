@@ -1,4 +1,4 @@
-use rusqlite::Row;
+use rusqlite::{OptionalExtension, Row};
 use tallyhour_core::types::ids::ProjectId;
 use tallyhour_core::types::project::Project;
 
@@ -85,6 +85,19 @@ impl<'a> ProjectRepo<'a> {
             .execute("DELETE FROM projects WHERE id = ?1", [id.0])
             .map_err(|e| StoreError::project_in_use_or_sqlite(e, id.0))?;
         Self::require_changed(changed)
+    }
+
+    pub fn get(&self, id: ProjectId) -> Result<Project, StoreError> {
+        self.db
+            .conn()
+            .query_row(
+                "SELECT id, name, color, billable_default, estimate_minutes, archived
+                 FROM projects WHERE id = ?1",
+                [id.0],
+                Self::map_row,
+            )
+            .optional()?
+            .ok_or(StoreError::NotFound)
     }
 
     pub fn list(&self, include_archived: bool) -> Result<Vec<Project>, StoreError> {

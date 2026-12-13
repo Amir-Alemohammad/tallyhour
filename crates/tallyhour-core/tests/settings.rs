@@ -1,7 +1,24 @@
 use chrono::NaiveTime;
 use rust_decimal_macros::dec;
 use tallyhour_core::constants::MAX_AMOUNT;
-use tallyhour_core::types::{Currency, Overtime, PayMode, Settings, TrackingSettings};
+use tallyhour_core::types::{
+    CoreError, Currency, Overtime, PayMode, Settings, SettingsField, SettingsIssue,
+    TrackingSettings,
+};
+
+fn issue(field: SettingsField, message: &str) -> Result<(), CoreError> {
+    Err(CoreError::InvalidSettings(SettingsIssue {
+        field,
+        message: message.to_string(),
+    }))
+}
+
+fn with_amount(amount: rust_decimal::Decimal) -> Settings {
+    Settings {
+        amount,
+        ..Settings::default()
+    }
+}
 
 #[test]
 fn defaults_match_spec() {
@@ -83,10 +100,6 @@ fn overtime_factors_and_serde_names() {
 
 #[test]
 fn rejects_amount_with_more_than_four_decimal_places() {
-    let with_amount = |amount| Settings {
-        amount,
-        ..Settings::default()
-    };
     assert!(with_amount(dec!(10.1234)).validate().is_ok());
     assert!(with_amount(dec!(10.12345)).validate().is_err());
     assert!(with_amount(dec!(10.123400)).validate().is_ok());
@@ -94,16 +107,66 @@ fn rejects_amount_with_more_than_four_decimal_places() {
 
 #[test]
 fn rejects_amount_above_maximum() {
-    let with_amount = |amount| Settings {
-        amount,
-        ..Settings::default()
-    };
     assert!(with_amount(MAX_AMOUNT).validate().is_ok());
     let err = with_amount(MAX_AMOUNT + dec!(0.0001))
         .validate()
         .unwrap_err();
     assert_eq!(
         err.to_string(),
-        format!("invalid settings: amount must be at most {MAX_AMOUNT}")
+        "invalid settings: Enter at most 1000000000000"
+    );
+}
+
+#[test]
+fn issues_name_the_field_and_use_user_copy() {
+    assert_eq!(
+        with_hours(0).validate(),
+        issue(
+            SettingsField::RequiredHours,
+            "Enter whole hours from 1 to 744"
+        )
+    );
+    assert_eq!(
+        with_amount(dec!(-1)).validate(),
+        issue(SettingsField::Amount, "Enter an amount of 0 or more")
+    );
+    assert_eq!(
+        with_amount(dec!(10.12345)).validate(),
+        issue(SettingsField::Amount, "Use at most 4 decimal places")
+    );
+    assert_eq!(
+        with_amount(MAX_AMOUNT + dec!(1)).validate(),
+        issue(SettingsField::Amount, "Enter at most 1000000000000")
+    );
+    let idle = TrackingSettings {
+        idle_minutes: 0,
+        ..TrackingSettings::default()
+    };
+    assert_eq!(
+        with_tracking(idle).validate(),
+        issue(SettingsField::IdleMinutes, "Enter at least 1 minute")
+    );
+    let long = TrackingSettings {
+        long_timer_hours: 0,
+        ..TrackingSettings::default()
+    };
+    assert_eq!(
+        with_tracking(long).validate(),
+        issue(SettingsField::LongTimerHours, "Enter at least 1 hour")
+    );
+}
+
+#[test]
+fn check_returns_the_issue_without_the_error_wrapper() {
+    let found = with_hours(0).check().unwrap_err();
+    assert_eq!(found.field, SettingsField::RequiredHours);
+    assert!(Settings::default().check().is_ok());
+}
+
+#[test]
+fn settings_field_serializes_as_snake_case() {
+    assert_eq!(
+        serde_json::to_string(&SettingsField::RequiredHours).unwrap(),
+        "\"required_hours\""
     );
 }

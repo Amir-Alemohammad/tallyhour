@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use rusqlite::Row;
 use tallyhour_core::types::ids::TagId;
 use tallyhour_core::types::tag::Tag;
@@ -46,6 +48,14 @@ impl<'a> TagRepo<'a> {
             .query_map([], Self::map_row)?
             .collect::<Result<Vec<_>, _>>()?;
         Ok(tags)
+    }
+
+    /// Number of entries carrying each tag; tags with no entries are absent.
+    pub fn entry_counts(&self) -> Result<HashMap<TagId, i64>, StoreError> {
+        let conn = self.db.conn();
+        let mut stmt = conn.prepare("SELECT tag_id, COUNT(*) FROM entry_tags GROUP BY tag_id")?;
+        let rows = stmt.query_map([], |row| Ok((TagId(row.get(0)?), row.get::<_, i64>(1)?)))?;
+        Ok(rows.collect::<Result<HashMap<_, _>, _>>()?)
     }
 
     fn map_row(row: &Row) -> rusqlite::Result<Tag> {

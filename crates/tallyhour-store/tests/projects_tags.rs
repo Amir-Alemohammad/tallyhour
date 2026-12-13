@@ -1,6 +1,7 @@
 mod support;
 
 use support::{count, insert_finished_entry, migrated};
+use tallyhour_core::types::ids::ProjectId;
 use tallyhour_store::database::Database;
 use tallyhour_store::error::StoreError;
 use tallyhour_store::repos::projects::ProjectRepo;
@@ -77,4 +78,30 @@ fn deleting_a_missing_tag_is_not_found() {
         TagRepo::new(&db).delete(tallyhour_core::types::ids::TagId(999)),
         Err(StoreError::NotFound)
     ));
+}
+
+#[test]
+fn get_returns_the_project_or_not_found() {
+    let db = migrated();
+    let repo = ProjectRepo::new(&db);
+    let created = repo.create("Research", "#2BB3A3", false, Some(60)).unwrap();
+    assert_eq!(repo.get(created.id).unwrap(), created);
+    assert!(matches!(repo.get(ProjectId(99)), Err(StoreError::NotFound)));
+}
+
+#[test]
+fn entry_counts_counts_tagged_entries() {
+    let db = migrated();
+    let tags = TagRepo::new(&db);
+    let (a, b, c) = (
+        tags.create("a").unwrap(),
+        tags.create("b").unwrap(),
+        tags.create("c").unwrap(),
+    );
+    insert_finished_entry(&db, None, &[a.id, b.id]);
+    insert_finished_entry(&db, None, &[a.id]);
+    let counts = tags.entry_counts().unwrap();
+    assert_eq!(counts.get(&a.id), Some(&2));
+    assert_eq!(counts.get(&b.id), Some(&1));
+    assert_eq!(counts.get(&c.id), None);
 }
