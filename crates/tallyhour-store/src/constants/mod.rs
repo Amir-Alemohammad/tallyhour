@@ -21,11 +21,17 @@ pub const IMPORT_COLOR_MISSING: &str = "a color is needed for each new project";
 /// Projects an import creates are billable by default.
 pub const IMPORT_DEFAULT_BILLABLE: bool = true;
 
+/// `app` field of every backup; any other value is not a Tallyhour backup.
 pub const BACKUP_APP: &str = "tallyhour";
+/// `kind` field of every backup, telling it apart from other Tallyhour files.
 pub const BACKUP_KIND: &str = "backup";
+/// Version of the backup document's shape; a higher one comes from a newer app.
 pub const BACKUP_SCHEMA: u32 = 1;
 
+/// Refusal for a file whose header is missing, unreadable or not ours.
 pub const BACKUP_NOT_A_BACKUP: &str = "This file is not a Tallyhour backup";
+/// Refusal for a backup with a newer `schema` or `db_version` than this build knows.
 pub const BACKUP_NEWER: &str =
     "This backup was made by a newer Tallyhour. Update the app to restore it.";
+/// Refusal for a backup whose header is ours but whose rows cannot be restored.
 pub const BACKUP_DAMAGED: &str = "This backup is damaged, so nothing was restored";

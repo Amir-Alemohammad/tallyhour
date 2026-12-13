@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use rusqlite::Row;
 
 use crate::constants::{BACKUP_APP, BACKUP_KIND, BACKUP_SCHEMA};
@@ -7,7 +9,8 @@ use crate::types::backup::{
     BackupDocument, BackupEntry, BackupMonthOverride, BackupProject, BackupSetting, BackupTag,
 };
 
-/// Reads a snapshot of every table, rows ordered by their key.
+/// Reads a snapshot of every table, rows ordered by their key, inside one
+/// read transaction so the tables agree with each other.
 pub struct BackupReader<'a> {
     db: &'a Database,
 }
@@ -18,6 +21,13 @@ impl<'a> BackupReader<'a> {
     }
 
     pub fn snapshot(&self, now_ms: i64) -> Result<BackupDocument, StoreError> {
+        let tx = self.db.conn().unchecked_transaction()?;
+        let doc = self.document(now_ms)?;
+        tx.commit()?;
+        Ok(doc)
+    }
+
+    fn document(&self, now_ms: i64) -> Result<BackupDocument, StoreError> {
         Ok(BackupDocument {
             app: BACKUP_APP.to_string(),
             kind: BACKUP_KIND.to_string(),
@@ -77,21 +87,24 @@ impl<'a> BackupReader<'a> {
                 })
             },
         )?;
+        let mut tag_ids = self.tag_ids_by_entry()?;
         for entry in &mut entries {
-            entry.tag_ids = self.tag_ids(entry.id)?;
+            entry.tag_ids = tag_ids.remove(&entry.id).unwrap_or_default();
         }
         Ok(entries)
     }
 
-    fn tag_ids(&self, entry_id: i64) -> Result<Vec<i64>, StoreError> {
-        let mut stmt = self
-            .db
-            .conn()
-            .prepare("SELECT tag_id FROM entry_tags WHERE entry_id = ?1 ORDER BY tag_id")?;
-        let ids = stmt
-            .query_map([entry_id], |row| row.get(0))?
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(ids)
+    /// Every entry's tag ids in one query, each list ordered by tag id.
+    fn tag_ids_by_entry(&self) -> Result<HashMap<i64, Vec<i64>>, StoreError> {
+        let pairs: Vec<(i64, i64)> = self.rows(
+            "SELECT entry_id, tag_id FROM entry_tags ORDER BY entry_id, tag_id",
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        let mut by_entry: HashMap<i64, Vec<i64>> = HashMap::new();
+        for (entry_id, tag_id) in pairs {
+            by_entry.entry(entry_id).or_default().push(tag_id);
+        }
+        Ok(by_entry)
     }
 
     fn settings(&self) -> Result<Vec<BackupSetting>, StoreError> {
