@@ -7,6 +7,7 @@ import { FakeReportsApi } from "../stores/__tests__/support/FakeReportsApi";
 import { FakeSettingsApi } from "../stores/__tests__/support/FakeSettingsApi";
 import { FakeTagsApi } from "../stores/__tests__/support/FakeTagsApi";
 import { FakeTrackerApi } from "../stores/__tests__/support/FakeTrackerApi";
+import { CalendarFixture } from "../test/CalendarFixture";
 import { ExportFixture } from "../test/ExportFixture";
 import { ReportFixture } from "../test/ReportFixture";
 import { user } from "../test/user";
@@ -33,6 +34,8 @@ function reply(command: string): unknown {
     set_month_override: [{ year_month: "2026-11", hours: 150 }],
     get_settings: FakeSettingsApi.form(),
     salary_preview: FakeSettingsApi.preview(),
+    calendar_week: CalendarFixture.week(),
+    create_entry: FakeTrackerApi.view(),
     get_database_path: "/data/tallyhour.db",
   };
   return replies[command] ?? null;
@@ -129,5 +132,23 @@ describe("App", () => {
     expect(lastPayload("salary_preview")).toEqual({
       period: { start: "2026-11-01", end: "2026-11-30" },
     });
+  });
+
+  it("opens Calendar, adds time from an empty hour and reloads the week", async () => {
+    const view = render(App);
+    await user.click(view.getByRole("button", { name: "Calendar" }));
+    await user.click(await view.findByRole("button", { name: "Add time on Tue, Dec 8 at 09:00" }));
+    await user.click(view.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(countOf("calendar_week")).toBe(2));
+    expect(payloads[commands.lastIndexOf("create_entry")]).toMatchObject({
+      span: { date: "2026-12-08", from: "09:00", to: "10:00" },
+    });
+  });
+
+  it("the running block takes you to the tracker", async () => {
+    const view = render(App);
+    await user.click(view.getByRole("button", { name: "Calendar" }));
+    await user.click(await view.findByRole("button", { name: /running/ }));
+    expect(await view.findByRole("heading", { name: "Time tracker" })).toBeInTheDocument();
   });
 });

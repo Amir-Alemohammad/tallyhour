@@ -9,19 +9,17 @@ describe("AppShell", () => {
     expect(getByText("Tracker body")).toBeInTheDocument();
   });
 
-  it("shows the placeholder for screens not built yet", async () => {
+  it("renders the calendar snippet on Calendar", async () => {
     const { getByRole, getByText, queryByText } = render(AppShellHarness);
     await user.click(getByRole("button", { name: "Calendar" }));
-    expect(getByRole("heading", { name: "Calendar" })).toBeInTheDocument();
-    expect(getByText("Coming in a later version.")).toBeInTheDocument();
+    expect(getByText("Calendar body")).toBeInTheDocument();
     expect(queryByText("Tracker body")).toBeNull();
   });
 
   it("renders the reports snippet on Reports", async () => {
-    const { getByRole, getByText, queryByText } = render(AppShellHarness);
+    const { getByRole, getByText } = render(AppShellHarness);
     await user.click(getByRole("button", { name: "Reports" }));
     expect(getByText("Reports body")).toBeInTheDocument();
-    expect(queryByText("Coming in a later version.")).toBeNull();
   });
 
   it("routes Projects and Settings to their snippets", async () => {
@@ -31,6 +29,6 @@ describe("AppShell", () => {
     await user.click(getByRole("button", { name: "Settings" }));
     expect(getByText("Settings body")).toBeInTheDocument();
     await user.click(getByRole("button", { name: "Calendar" }));
-    expect(getByText("Coming in a later version.")).toBeInTheDocument();
+    expect(getByText("Calendar body")).toBeInTheDocument();
   });
 });

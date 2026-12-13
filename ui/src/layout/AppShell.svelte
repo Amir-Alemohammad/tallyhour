@@ -1,8 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { Readable } from "svelte/store";
-  import { NAV_ITEMS } from "../constants/nav";
-  import PlaceholderScreen from "../screens/PlaceholderScreen.svelte";
   import type { NavStore } from "../stores/NavStore";
   import type { ThemeStore } from "../stores/ThemeStore";
   import type { Ticker } from "../stores/Ticker";
@@ -14,6 +12,7 @@
     ticker,
     runningStartMs,
     tracker,
+    calendar,
     reports,
     projects,
     settings,
@@ -23,6 +22,7 @@
     ticker: Ticker;
     runningStartMs: Readable<number | null>;
     tracker: Snippet;
+    calendar: Snippet;
     reports: Snippet;
     projects: Snippet;
     settings: Snippet;
@@ -31,7 +31,6 @@
   const screen = $derived(nav.screen);
   const now = $derived(ticker.now);
   const toggleLabel = $derived(theme.toggleLabel);
-  const label = $derived(NAV_ITEMS.find((item) => item.screen === $screen)?.label ?? "");
 </script>
 
 <div class="app">
@@ -46,14 +45,14 @@
   <main>
     {#if $screen === "tracker"}
       {@render tracker()}
+    {:else if $screen === "calendar"}
+      {@render calendar()}
     {:else if $screen === "reports"}
       {@render reports()}
     {:else if $screen === "projects"}
       {@render projects()}
-    {:else if $screen === "settings"}
-      {@render settings()}
     {:else}
-      <PlaceholderScreen title={label} />
+      {@render settings()}
     {/if}
   </main>
 </div>

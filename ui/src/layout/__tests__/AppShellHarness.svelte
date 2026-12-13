@@ -16,6 +16,7 @@
   const theme = new ThemeStore(api, new FakeMedia(true), document.createElement("html"));
   const ticker = new Ticker();
   const tracker = text("Tracker body");
+  const calendar = text("Calendar body");
   const reports = text("Reports body");
   const projects = text("Projects body");
   const settings = text("Settings body");
@@ -27,6 +28,7 @@
   {ticker}
   runningStartMs={readable(null)}
   {tracker}
+  {calendar}
   {reports}
   {projects}
   {settings}

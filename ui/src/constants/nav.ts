@@ -7,5 +7,3 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { screen: "projects", label: "Projects", icon: "projects" },
   { screen: "settings", label: "Settings", icon: "settings" },
 ];
-
-export const PLACEHOLDER_TEXT = "Coming in a later version.";
