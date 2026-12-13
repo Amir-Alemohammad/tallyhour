@@ -251,3 +251,34 @@ input.sw:checked::before {
   font-size: 14px;
   cursor: pointer;
 }
+
+.t {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: clip;
+  font-size: 13px;
+}
+.t th,
+.t td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.t thead th {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+.t tbody tr:last-child td,
+.t tbody tr:last-child th {
+  border-bottom: 0;
+}
+.t tfoot td,
+.t tfoot th {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  font-weight: 700;
+}

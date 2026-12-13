@@ -99,3 +99,11 @@ export const REPORTS_COPY = {
   editRequired: (monthLabel: string) => `Edit required hours for ${monthLabel}`,
   requiredField: (monthLabel: string) => `Required hours for ${monthLabel}`,
 } as const;
+
+export const GROUP_TABLE_COLUMNS = [
+  { label: "Entries", width: "20%", align: "left" },
+  { label: "Hours", width: "13%", align: "right" },
+  { label: "Share", width: "11%", align: "right" },
+  { label: "Value", width: "16%", align: "right" },
+] as const;
+export const GROUP_COLUMN_WIDTH = "40%";

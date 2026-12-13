@@ -21,7 +21,7 @@
 
 <div class="scroll">
   <Card>
-    <table>
+    <table class="t">
       <thead>
         <tr>
           {#each PROJECT_COLUMNS as column (column.label)}
@@ -77,28 +77,7 @@
     overflow-x: auto;
   }
   table {
-    width: 100%;
     min-width: 760px;
-    border-collapse: separate;
-    border-spacing: 0;
-    font-size: 13px;
-  }
-  th,
-  td {
-    padding: 10px 12px;
-    border-bottom: 1px solid var(--line);
-    text-align: left;
-  }
-  thead th {
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-    font-weight: 600;
-  }
-  tbody tr:last-child th,
-  tbody tr:last-child td {
-    border-bottom: 0;
   }
   .right {
     text-align: right;
