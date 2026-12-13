@@ -1,9 +1,8 @@
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use tallyhour_store::database::Database;
 
-use crate::constants::POISONED_DB_LOCK;
 use crate::errors::AppError;
 use crate::paths::AppPaths;
 
@@ -30,15 +29,14 @@ impl AppState {
         &self.db_path
     }
 
-    /// Runs `f` with the database locked. A poisoned lock is an `Internal` error.
+    /// Runs `f` with the database locked. A lock poisoned by a panic in another call is
+    /// taken over: SQLite rolled back that call's unfinished transaction when its guard
+    /// dropped, so the connection is still valid.
     pub fn with_db<T>(
         &self,
         f: impl FnOnce(&Database) -> Result<T, AppError>,
     ) -> Result<T, AppError> {
-        let db = self
-            .db
-            .lock()
-            .map_err(|_| AppError::Internal(POISONED_DB_LOCK.to_string()))?;
+        let db = self.db.lock().unwrap_or_else(PoisonError::into_inner);
         f(&db)
     }
 }
