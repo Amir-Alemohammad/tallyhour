@@ -56,6 +56,10 @@ fn refuses_files_that_are_not_clockify_reports() {
         Err(ClockifyError::NoRows)
     );
     assert_eq!(
+        ClockifyTable::read(ClockifyFixture::EMPTY),
+        Err(ClockifyError::NoRows)
+    );
+    assert_eq!(
         ClockifyTable::read(ClockifyFixture::NOT_UTF8),
         Err(ClockifyError::NotUtf8)
     );
@@ -71,4 +75,12 @@ fn reads_the_other_fixture_files() {
     ] {
         assert_eq!(ClockifyTable::read(bytes).unwrap().records.len(), rows);
     }
+}
+
+#[test]
+fn counts_lines_in_an_lf_file_with_a_quoted_break_and_a_blank_line() {
+    let table = ClockifyTable::read(ClockifyFixture::LF_QUOTED_BLANK).unwrap();
+    let lines: Vec<u64> = table.records.iter().map(|record| record.line).collect();
+    assert_eq!(lines, vec![2, 3, 6]);
+    assert_eq!(table.records[1].description, "Line one\nline two");
 }

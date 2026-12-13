@@ -197,6 +197,9 @@ impl ClockifyFixture {
     pub const MISSING_COLUMN: &'static [u8] =
         include_bytes!("../fixtures/clockify/missing_column.csv");
     pub const HEADER_ONLY: &'static [u8] = include_bytes!("../fixtures/clockify/header_only.csv");
+    pub const LF_QUOTED_BLANK: &'static [u8] =
+        include_bytes!("../fixtures/clockify/lf_quoted_blank.csv");
+    pub const EMPTY: &'static [u8] = b"";
     pub const LOOSE_HEADERS: &'static [u8] =
         b" start date ,START TIME,End Date,end time\n11/03/2026,09:00,11/03/2026,10:00\n";
     pub const NOT_UTF8: &'static [u8] =

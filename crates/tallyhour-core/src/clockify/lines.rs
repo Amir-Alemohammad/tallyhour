@@ -20,6 +20,7 @@ impl<'a> LineCounter<'a> {
     /// Offsets must not go backwards between calls.
     pub fn line_at(&mut self, byte: u64) -> u64 {
         let target = self.record_start(byte);
+        debug_assert!(target >= self.offset, "record offsets went backwards");
         if target > self.offset {
             let breaks = self.bytes[self.offset..target]
                 .iter()
@@ -31,14 +32,14 @@ impl<'a> LineCounter<'a> {
         self.line
     }
 
-    /// The offset of the record's first byte, past the `\n` of a CRLF the reader reports early.
+    /// The offset of the record's first byte. The reader reports a record where its
+    /// preceding line break or blank lines begin, so those breaks are skipped.
     fn record_start(&self, byte: u64) -> usize {
         let at = usize::try_from(byte).map_or(self.bytes.len(), |b| b.min(self.bytes.len()));
-        let after_cr = at > 0 && self.bytes.get(at - 1) == Some(&b'\r');
-        if after_cr && self.bytes.get(at) == Some(&b'\n') {
-            at + 1
-        } else {
-            at
-        }
+        let skipped = self.bytes[at..]
+            .iter()
+            .take_while(|b| matches!(b, b'\r' | b'\n'))
+            .count();
+        at + skipped
     }
 }

@@ -57,6 +57,9 @@ impl ColumnIndex {
 impl ClockifyTable {
     pub fn read(bytes: &[u8]) -> Result<ClockifyTable, ClockifyError> {
         let bytes = bytes.strip_prefix(&UTF8_BOM).unwrap_or(bytes);
+        if bytes.iter().all(u8::is_ascii_whitespace) {
+            return Err(ClockifyError::NoRows);
+        }
         let mut reader = ReaderBuilder::new()
             .flexible(true)
             .has_headers(true)
