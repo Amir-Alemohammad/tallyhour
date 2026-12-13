@@ -46,6 +46,10 @@
   table {
     min-width: 720px;
   }
+  th,
+  td {
+    white-space: nowrap;
+  }
   .dot {
     margin-right: 8px;
   }

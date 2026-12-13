@@ -119,6 +119,7 @@
               <div class="month">
                 <div class="title">{CalendarMonth.title(year, month0)}</div>
                 <MonthGrid
+                  range
                   {year}
                   {month0}
                   mark={(iso) => current.mark(iso)}
@@ -144,12 +145,13 @@
   .btn.open {
     border-color: var(--accent);
   }
+  .pk > .btn {
+    padding: 0 14px;
+  }
   .cal {
-    color: var(--muted);
     display: inline-flex;
   }
   .text {
-    font-weight: 600;
     white-space: nowrap;
   }
   .layout {

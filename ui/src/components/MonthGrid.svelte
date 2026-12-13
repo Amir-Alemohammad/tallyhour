@@ -9,11 +9,14 @@
     month0,
     mark,
     onpick,
+    range = false,
   }: {
     year: number;
     month0: number;
     mark: (iso: string) => CellMark;
     onpick: (date: Date) => void;
+    /** The range picker's lighter cells: no weekend tint, today in accent without a ring. */
+    range?: boolean;
   } = $props();
 
   const cells = $derived(CalendarMonth.cells(year, month0));
@@ -21,7 +24,7 @@
   const todayIso = $derived(DateText.iso(now));
 </script>
 
-<div class="grid">
+<div class="grid" class:range>
   {#each WEEKDAY_HEADERS as header (header)}
     <span class="lbl hdr">{header}</span>
   {/each}
@@ -78,6 +81,23 @@
     color: var(--accent);
     font-weight: 700;
     box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .range .dcell {
+    height: 32px;
+    border-radius: 6px;
+    font-weight: 400;
+  }
+  .range .dcell.weekend {
+    color: var(--text);
+  }
+  .range .dcell.today {
+    color: var(--accent);
+    font-weight: 700;
+    box-shadow: none;
+  }
+  .range .dcell.sel {
+    color: var(--accentInk);
+    font-weight: 700;
   }
   .dcell.inside {
     background: var(--soft);
