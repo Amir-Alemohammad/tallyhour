@@ -2,6 +2,7 @@ mod support;
 
 use support::{d, entry, projects, tags, utc};
 use tallyhour_core::zone::FixedOffsetZone;
+use tallyhour_lib::types::EntryFields;
 use tallyhour_lib::views::{CatalogLookup, EntryViewMapper, RecentEntriesBuilder};
 
 #[test]
@@ -62,14 +63,8 @@ fn groups_by_local_start_date_newest_first() {
     let zone = FixedOffsetZone::new(210);
     let lookup = CatalogLookup::new(projects(), tags());
     let mapper = EntryViewMapper::new(&lookup, &zone);
+    // Supplied oldest-first so the within-day sort is what puts entry 1 first.
     let entries = vec![
-        entry(
-            1,
-            utc(2026, 12, 11, 6, 0),
-            Some(utc(2026, 12, 11, 7, 0)),
-            None,
-            &[],
-        ),
         entry(
             2,
             utc(2026, 12, 10, 21, 0),
@@ -77,6 +72,13 @@ fn groups_by_local_start_date_newest_first() {
             None,
             &[],
         ), // 00:30 local on Dec 11
+        entry(
+            1,
+            utc(2026, 12, 11, 6, 0),
+            Some(utc(2026, 12, 11, 7, 0)),
+            None,
+            &[],
+        ),
         entry(
             3,
             utc(2026, 12, 9, 20, 0),
@@ -129,4 +131,33 @@ fn window_keeps_exactly_day_count_days() {
     );
     assert_eq!(r.days.len(), 1);
     assert_eq!((r.day_count, r.has_more), (14, true));
+}
+
+#[test]
+fn entry_dated_after_today_is_excluded() {
+    let zone = FixedOffsetZone::new(0);
+    let lookup = CatalogLookup::new(projects(), tags());
+    let mapper = EntryViewMapper::new(&lookup, &zone);
+    let future = entry(
+        1,
+        utc(2026, 12, 12, 9, 0),
+        Some(utc(2026, 12, 12, 10, 0)),
+        None,
+        &[],
+    );
+    let r = RecentEntriesBuilder::build(&[future], &mapper, &zone, d(2026, 12, 11), 14, false);
+    assert!(r.days.is_empty());
+}
+
+#[test]
+fn draft_trims_the_description() {
+    let fields = EntryFields {
+        description: "  Spec review \n".to_string(),
+        project_id: Some(1),
+        tag_ids: vec![2],
+        billable: true,
+    };
+    let draft = fields.draft(1000, Some(2000));
+    assert_eq!(draft.description, "Spec review");
+    assert_eq!((draft.start_utc_ms, draft.end_utc_ms), (1000, Some(2000)));
 }
