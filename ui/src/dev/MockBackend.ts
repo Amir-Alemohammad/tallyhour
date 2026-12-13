@@ -1,4 +1,5 @@
 import { COMMANDS } from "../constants/commands";
+import type { ExportRequest } from "../types/generated/ExportRequest";
 import type { EntryFields } from "../types/generated/EntryFields";
 import type { PeriodInput } from "../types/generated/PeriodInput";
 import type { ProjectInput } from "../types/generated/ProjectInput";
@@ -10,6 +11,7 @@ import type { MockBackendOptions } from "../types/mock";
 import { MockCatalog } from "./MockCatalog";
 import { MockDb } from "./MockDb";
 import { MockEntries } from "./MockEntries";
+import { MockExport } from "./MockExport";
 import { MockMoney } from "./MockMoney";
 import { MockOverrides } from "./MockOverrides";
 import { MockPay } from "./MockPay";
@@ -56,6 +58,7 @@ export class MockBackend {
     const pay = new MockPay(db, periods, rows, required, money);
     const sections = new MockReportSections(money);
     const report = new MockReport(db, views, pay, required, rows, sections, money);
+    const exports = new MockExport(db, report);
     this.handlers = {
       [COMMANDS.getRunning]: () => timer.running(),
       [COMMANDS.startTimer]: (a) => timer.start(a.fields as EntryFields),
@@ -98,6 +101,8 @@ export class MockBackend {
       [COMMANDS.salaryPreview]: (a) => pay.preview((a.period ?? null) as PeriodInput | null),
       [COMMANDS.getReport]: (a) => report.view(a.query as ReportQuery),
       [COMMANDS.reportPresets]: () => periods.presets(),
+      [COMMANDS.exportPreview]: (a) => exports.preview(a.request as ExportRequest),
+      [COMMANDS.exportFile]: (a) => exports.save(a.request as ExportRequest),
       [COMMANDS.shiftPeriod]: (a) => periods.shift(a.period as PeriodInput, a.direction as number),
     };
   }

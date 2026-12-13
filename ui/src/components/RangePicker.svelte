@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { RANGE_TEXT, REPORTS_TEXT } from "../constants/reports";
   import { CalendarMonth } from "../services/CalendarMonth";
   import { DateText } from "../services/DateText";
@@ -18,25 +19,32 @@
     preset,
     presets,
     onapply,
+    open = $bindable(false),
   }: {
     label: string;
     period: PeriodInput | null;
     preset: PresetChoice;
     presets: PresetView[];
     onapply: (period: PeriodInput, preset: PresetChoice) => void;
+    open?: boolean;
   } = $props();
 
-  let open = $state(false);
   let draft = $state<RangeDraft | null>(null);
 
-  function toggle() {
-    if (open) {
-      open = false;
+  /** A fresh draft starts whenever the picker opens, from the button or from outside. */
+  $effect(() => {
+    if (!open) {
+      draft = null;
       return;
     }
-    const today = DateText.iso(new Date());
-    draft = RangeDraft.open(period ?? { start: today, end: today }, preset);
-    open = true;
+    untrack(() => {
+      const today = DateText.iso(new Date());
+      draft = RangeDraft.open(period ?? { start: today, end: today }, preset);
+    });
+  });
+
+  function toggle() {
+    open = !open;
   }
 
   function apply() {

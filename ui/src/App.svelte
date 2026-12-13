@@ -2,9 +2,9 @@
   import { onMount } from "svelte";
   import { derived } from "svelte/store";
   import Toast from "./components/Toast.svelte";
-  import { MESSAGES } from "./constants/messages";
   import { DARK_QUERY } from "./constants/theme";
   import AppShell from "./layout/AppShell.svelte";
+  import { ExportService } from "./services/ExportService";
   import { CatalogService } from "./services/CatalogService";
   import { MonthOverrideService } from "./services/MonthOverrideService";
   import { ProjectsService } from "./services/ProjectsService";
@@ -18,6 +18,7 @@
   import SettingsScreen from "./screens/settings/SettingsScreen.svelte";
   import TrackerScreen from "./screens/tracker/TrackerScreen.svelte";
   import { CatalogStore } from "./stores/CatalogStore";
+  import { ExportStore } from "./stores/ExportStore";
   import { CatalogSync } from "./stores/CatalogSync";
   import { MonthOverrideStore } from "./stores/MonthOverrideStore";
   import { NavStore } from "./stores/NavStore";
@@ -42,6 +43,7 @@
   const reportsService = new ReportsService();
   const reportPeriod = new ReportPeriodStore(reportsService, toasts);
   const reportsStore = new ReportsStore(reportsService, reportPeriod, toasts);
+  const exporter = new ExportStore(new ExportService(), () => reportsStore.scope(), toasts);
   const trackerStore = new TrackerStore(
     new TrackerService(),
     toasts,
@@ -76,7 +78,7 @@
       overrides={overridesStore}
       tracker={trackerStore}
       {catalog}
-      onexport={() => toasts.show(MESSAGES.exportSoon)}
+      {exporter}
     />
   {/snippet}
   {#snippet projects()}

@@ -18,6 +18,7 @@
     onshift,
     onapply,
     onexport,
+    rangeOpen = $bindable(false),
   }: {
     tab: ReportTab;
     ontab: (tab: ReportTab) => void;
@@ -28,6 +29,7 @@
     onshift: (direction: ShiftDirection) => void;
     onapply: (period: PeriodInput, preset: PresetChoice) => void;
     onexport: () => void;
+    rangeOpen?: boolean;
   } = $props();
 </script>
 
@@ -50,7 +52,7 @@
     >
       <Icon name="prev" size={16} />
     </Button>
-    <RangePicker {label} {period} {preset} {presets} {onapply} />
+    <RangePicker {label} {period} {preset} {presets} {onapply} bind:open={rangeOpen} />
     <Button
       class="step"
       ariaLabel={REPORTS_TEXT.nextPeriod}

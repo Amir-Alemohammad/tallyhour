@@ -4,11 +4,13 @@
   import { ReportsCopy } from "../../services/ReportsCopy";
   import type { CatalogStore } from "../../stores/CatalogStore";
   import type { MonthOverrideStore } from "../../stores/MonthOverrideStore";
+  import type { ExportStore } from "../../stores/ExportStore";
   import type { ReportPeriodStore } from "../../stores/ReportPeriodStore";
   import type { ReportsStore } from "../../stores/ReportsStore";
   import type { TrackerStore } from "../../stores/TrackerStore";
   import EntryEditor from "../tracker/EntryEditor.svelte";
   import DetailTab from "./DetailTab.svelte";
+  import ExportDialog from "./ExportDialog.svelte";
   import KpiTiles from "./KpiTiles.svelte";
   import ReportFilters from "./ReportFilters.svelte";
   import ReportsHeader from "./ReportsHeader.svelte";
@@ -21,14 +23,14 @@
     overrides,
     tracker,
     catalog,
-    onexport,
+    exporter,
   }: {
     reports: ReportsStore;
     period: ReportPeriodStore;
     overrides: MonthOverrideStore;
     tracker: TrackerStore;
     catalog: CatalogStore;
-    onexport: () => void;
+    exporter: ExportStore;
   } = $props();
 
   const view = $derived(reports.view);
@@ -39,6 +41,22 @@
   const current = $derived(period.period);
   const preset = $derived(period.preset);
   const presets = $derived(period.presets);
+
+  let rangeOpen = $state(false);
+  let resumeExport = $state(false);
+
+  /** The period picker is closed, by Apply or Cancel: back to the export dialog. */
+  $effect(() => {
+    if (rangeOpen || !resumeExport) return;
+    resumeExport = false;
+    void exporter.show();
+  });
+
+  function changeExportPeriod() {
+    exporter.hide();
+    resumeExport = true;
+    rangeOpen = true;
+  }
 
   onMount(() => {
     void reports.load();
@@ -54,7 +72,14 @@
   presets={$presets}
   onshift={(direction) => void reports.shift(direction)}
   onapply={(next, choice) => void reports.applyPeriod(next, choice)}
-  {onexport}
+  onexport={() => void exporter.show()}
+  bind:rangeOpen
+/>
+<ExportDialog
+  store={exporter}
+  periodLabel={$view?.period.label ?? ""}
+  groupBy={$groupBy}
+  onchangeperiod={changeExportPeriod}
 />
 {#if $view}
   <ReportFilters

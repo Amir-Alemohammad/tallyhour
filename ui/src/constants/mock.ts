@@ -247,3 +247,36 @@ export const MOCK_REPORT_TEXT = {
   requiredDiffer: "Months differ; spread over working days",
   rangeSeparator: "–",
 } as const;
+
+export const MOCK_EXPORT = {
+  downloads: "~/Downloads/",
+  detailLimit: 10000,
+  previewEntries: 14,
+  previewLines: 60,
+  truncated: "…",
+  csvColumns: ["Entries", "Hours", "Decimal hours", "Share"],
+  entryColumns: ["Date", "Description", "Project", "Duration"],
+  statementColumns: ["Item", "Value"],
+  signature: ["Employee signature", "Manager approval"],
+  schema: 1,
+  jsonIndent: 2,
+  salaryReport: "salary-statement",
+  titles: {
+    salary: "Salary statement",
+    summary: "Summary report",
+    detailed: "Detailed report",
+    weekly: "Weekly report",
+  },
+  locked: { salary: "salary", summary: "groups", detailed: "entries", weekly: null },
+  statementLabels: {
+    required: "Required hours",
+    worked: "Worked hours",
+    rate: "Effective hourly rate",
+    due: "Salary due",
+  },
+  groupsTitle: (noun: string) => `Hours by ${noun}`,
+  more: (count: number) => `… and ${count} more entries`,
+  managerLine: (name: string) => `To: ${name}`,
+  footer: (rate: string) => `Made with Tallyhour · rate ${rate}/h · exact times`,
+  sheetOutline: (name: string, columns: string[]) => `Sheet ${name}: ${columns.join(" | ")}`,
+} as const;

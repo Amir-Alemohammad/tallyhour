@@ -7,6 +7,7 @@ import { FakeReportsApi } from "../stores/__tests__/support/FakeReportsApi";
 import { FakeSettingsApi } from "../stores/__tests__/support/FakeSettingsApi";
 import { FakeTagsApi } from "../stores/__tests__/support/FakeTagsApi";
 import { FakeTrackerApi } from "../stores/__tests__/support/FakeTrackerApi";
+import { ExportFixture } from "../test/ExportFixture";
 import { ReportFixture } from "../test/ReportFixture";
 import { user } from "../test/user";
 import App from "../App.svelte";
@@ -26,6 +27,7 @@ function reply(command: string): unknown {
     list_tag_rows: [FakeTagsApi.row({ id: 1, name: "backend" })],
     report_presets: FakeReportsApi.presetViews(),
     get_report: ReportFixture.view(),
+    export_preview: ExportFixture.preview(),
     delete_entry: FakeTrackerApi.view({ id: 2 }),
     list_month_overrides: [],
     set_month_override: [{ year_month: "2026-11", hours: 150 }],
@@ -94,10 +96,11 @@ describe("App", () => {
     expect(countOf("list_recent")).toBe(before.tracker + 1);
   });
 
-  it("Export on Reports says it comes later", async () => {
-    const { getByRole, findByText } = await openReports();
+  it("Export on Reports opens the export dialog and asks for a preview", async () => {
+    const { getByRole, findByRole } = await openReports();
     await user.click(getByRole("button", { name: "Export" }));
-    expect(await findByText("Export comes in the next version.")).toBeInTheDocument();
+    expect(await findByRole("dialog", { name: "Export report" })).toBeInTheDocument();
+    await vi.waitFor(() => expect(countOf("export_preview")).toBe(1));
   });
 
   it("an entry deleted on Reports reloads the report", async () => {

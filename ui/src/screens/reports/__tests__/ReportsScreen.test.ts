@@ -1,12 +1,14 @@
-import { render } from "@testing-library/svelte";
+import { render, within } from "@testing-library/svelte";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CatalogStore } from "../../../stores/CatalogStore";
 import { MonthOverrideStore } from "../../../stores/MonthOverrideStore";
+import { ExportStore } from "../../../stores/ExportStore";
 import { ReportPeriodStore } from "../../../stores/ReportPeriodStore";
 import { ReportsStore } from "../../../stores/ReportsStore";
 import { ToastStore } from "../../../stores/ToastStore";
 import { TrackerStore } from "../../../stores/TrackerStore";
 import { FakeCatalogApi } from "../../../stores/__tests__/support/FakeCatalogApi";
+import { FakeExportApi } from "../../../stores/__tests__/support/FakeExportApi";
 import { FakeMonthOverrideApi } from "../../../stores/__tests__/support/FakeMonthOverrideApi";
 import { FakeReportsApi } from "../../../stores/__tests__/support/FakeReportsApi";
 import { FakeTrackerApi } from "../../../stores/__tests__/support/FakeTrackerApi";
@@ -17,20 +19,21 @@ import ReportsScreen from "../ReportsScreen.svelte";
 describe("ReportsScreen", () => {
   let reportsApi: FakeReportsApi;
   let trackerApi: FakeTrackerApi;
-  let onexport: ReturnType<typeof vi.fn>;
+  let exportApi: FakeExportApi;
   let props: () => Record<string, unknown>;
 
   beforeEach(() => {
     reportsApi = new FakeReportsApi();
     trackerApi = new FakeTrackerApi();
-    onexport = vi.fn();
+    exportApi = new FakeExportApi();
     const toasts = new ToastStore();
     const period = new ReportPeriodStore(reportsApi, toasts);
     const reports = new ReportsStore(reportsApi, period, toasts);
     const overrides = new MonthOverrideStore(new FakeMonthOverrideApi(), toasts, () => undefined);
     const tracker = new TrackerStore(trackerApi, toasts, () => void reports.reload());
     const catalog = new CatalogStore(new FakeCatalogApi(), toasts);
-    props = () => ({ reports, period, overrides, tracker, catalog, onexport });
+    const exporter = new ExportStore(exportApi, () => reports.scope(), toasts);
+    props = () => ({ reports, period, overrides, tracker, catalog, exporter });
   });
 
   it("loads the default period and switches tabs without refetching", async () => {
@@ -98,10 +101,61 @@ describe("ReportsScreen", () => {
     await vi.waitFor(() => expect(reportsApi.getReport).toHaveBeenCalledTimes(2));
   });
 
-  it("Export calls onexport", async () => {
-    const { findByText, getByRole } = render(ReportsScreen, props());
-    await findByText("Hours per day");
-    await user.click(getByRole("button", { name: "Export" }));
-    expect(onexport).toHaveBeenCalledTimes(1);
+  describe("export", () => {
+    const nov = { start: "2026-11-01", end: "2026-11-30" };
+    const lastWeek = FakeReportsApi.presetViews().find((item) => item.kind === "lastWeek")!;
+
+    async function openChange() {
+      const screen = render(ReportsScreen, props());
+      await screen.findByText("Hours per day");
+      await user.click(screen.getByRole("button", { name: "Export" }));
+      await screen.findByRole("dialog", { name: "Export report" });
+      await user.click(screen.getByRole("button", { name: /Change/ }));
+      return screen;
+    }
+
+    it("Export opens the dialog for the current scope", async () => {
+      const { findByText, getByRole, findByRole } = render(ReportsScreen, props());
+      await findByText("Nov 1 – Nov 30, 2026");
+      await user.click(getByRole("button", { name: "Export" }));
+      expect(await findByRole("dialog", { name: "Export report" })).toBeInTheDocument();
+      expect(exportApi.preview).toHaveBeenLastCalledWith(
+        expect.objectContaining({ period: nov, group_by: "project" }),
+      );
+    });
+
+    it("Change opens the range picker and returns to the dialog with the new period", async () => {
+      reportsApi.getReport.mockImplementation(async (query) =>
+        ReportFixture.view({
+          period:
+            query.period.start === lastWeek.period.start
+              ? lastWeek.period
+              : ReportFixture.view().period,
+        }),
+      );
+      const { getByRole, queryByRole, findByRole } = await openChange();
+      expect(queryByRole("dialog", { name: "Export report" })).toBeNull();
+      expect(getByRole("dialog", { name: "Pick a period" })).toBeInTheDocument();
+      await user.click(getByRole("button", { name: lastWeek.label }));
+      await user.click(getByRole("button", { name: "Apply" }));
+      const dialog = await findByRole("dialog", { name: "Export report" });
+      expect(
+        await within(dialog).findByText(new RegExp(lastWeek.period.label)),
+      ).toBeInTheDocument();
+      expect(exportApi.preview).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          period: { start: lastWeek.period.start, end: lastWeek.period.end },
+        }),
+      );
+    });
+
+    it("cancelling the range picker also returns to the dialog", async () => {
+      const { getByRole, queryByRole, findByRole } = await openChange();
+      expect(getByRole("dialog", { name: "Pick a period" })).toBeInTheDocument();
+      await user.click(getByRole("button", { name: "Cancel" }));
+      expect(await findByRole("dialog", { name: "Export report" })).toBeInTheDocument();
+      expect(queryByRole("dialog", { name: "Pick a period" })).toBeNull();
+      expect(exportApi.preview).toHaveBeenLastCalledWith(expect.objectContaining({ period: nov }));
+    });
   });
 });
