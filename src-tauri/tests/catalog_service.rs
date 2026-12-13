@@ -1,0 +1,57 @@
+mod support;
+
+use support::migrated;
+use tallyhour_core::types::ThemeChoice;
+use tallyhour_lib::errors::AppError;
+use tallyhour_lib::services::{CatalogService, ThemeService};
+
+#[test]
+fn quick_create_trims_and_cycles_palette() {
+    let db = migrated();
+    let svc = CatalogService::new(&db);
+    assert_eq!(
+        svc.create_project("  Research ").unwrap().name.as_str(),
+        "Research"
+    );
+    assert_eq!(svc.projects(true).unwrap()[0].color, "#4C8DFF");
+    assert_eq!(svc.create_project("Ops").unwrap().color, "#F28C38");
+    assert!(svc.create_project("Ops2").unwrap().billable_default);
+}
+
+#[test]
+fn empty_and_duplicate_project_names_are_refused() {
+    let db = migrated();
+    let svc = CatalogService::new(&db);
+    assert!(
+        matches!(svc.create_project("   "), Err(AppError::InvalidInput(m)) if m == "Give the project a name")
+    );
+    svc.create_project("Research").unwrap();
+    assert!(matches!(
+        svc.create_project("research"),
+        Err(AppError::DuplicateName(_))
+    ));
+}
+
+#[test]
+fn create_tag_returns_existing_case_insensitively() {
+    let db = migrated();
+    let svc = CatalogService::new(&db);
+    let a = svc.create_tag("backend").unwrap();
+    assert_eq!(svc.create_tag(" Backend ").unwrap().id, a.id);
+    assert_eq!(svc.tags().unwrap().len(), 1);
+    assert!(
+        matches!(svc.create_tag("  "), Err(AppError::InvalidInput(m)) if m == "Give the tag a name")
+    );
+}
+
+#[test]
+fn theme_defaults_to_system_and_persists() {
+    let db = migrated();
+    let svc = ThemeService::new(&db);
+    assert_eq!(svc.theme().unwrap(), ThemeChoice::System);
+    assert_eq!(
+        svc.set_theme(ThemeChoice::Light).unwrap(),
+        ThemeChoice::Light
+    );
+    assert_eq!(ThemeService::new(&db).theme().unwrap(), ThemeChoice::Light);
+}

@@ -21,3 +21,10 @@ pub const TODAY_PREFIX: &str = "Today · ";
 pub const TIME_RANGE_SEPARATOR: &str = " – ";
 pub const MAX_RECENT_DAYS: u32 = 3660;
 pub const RUNNING_ENTRY_SPAN: &str = "Stop the timer before changing its times";
+
+/// Colors given to quick-created projects, in turn.
+pub const PROJECT_PALETTE: [&str; 8] = [
+    "#4C8DFF", "#F28C38", "#A77BF3", "#2BB3A3", "#E5484D", "#E6B422", "#3DD68C", "#8A949B",
+];
+pub const EMPTY_PROJECT_NAME: &str = "Give the project a name";
+pub const EMPTY_TAG_NAME: &str = "Give the tag a name";

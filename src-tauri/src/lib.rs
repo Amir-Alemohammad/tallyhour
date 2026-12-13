@@ -1,4 +1,5 @@
 pub mod app;
+pub mod commands;
 pub mod constants;
 pub mod errors;
 pub mod paths;

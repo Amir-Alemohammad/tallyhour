@@ -2,17 +2,17 @@ use std::path::PathBuf;
 
 use tauri::{App, AppHandle, Builder, Manager, Wry};
 
-use super::AppState;
+use super::{AppState, CommandRegistry};
 use crate::constants::{DATA_DIR_ENV, MAIN_WINDOW_LABEL};
 use crate::errors::AppError;
 use crate::paths::AppPaths;
 
-/// Assembles the Tauri builder: plugins and the start-up hook that opens the database.
+/// Assembles the Tauri builder: plugins, commands and the start-up hook that opens the database.
 pub struct AppBuilder;
 
 impl AppBuilder {
     pub fn build(builder: Builder<Wry>) -> Builder<Wry> {
-        builder
+        CommandRegistry::attach(builder)
             // First among the plugins, as the plugin requires: a second launch brings this
             // instance's window forward instead of starting another app.
             .plugin(tauri_plugin_single_instance::init(|handle, _args, _cwd| {

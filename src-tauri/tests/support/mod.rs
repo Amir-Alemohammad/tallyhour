@@ -112,3 +112,40 @@ pub fn span(date: &str, from: &str, to: &str) -> tallyhour_lib::types::SpanInput
         to: to.to_string(),
     }
 }
+
+/// The app's real command layer on Tauri's mock runtime, with one webview to call from.
+pub struct Ipc {
+    webview: tauri::WebviewWindow<tauri::test::MockRuntime>,
+    _app: tauri::App<tauri::test::MockRuntime>,
+}
+
+impl Ipc {
+    /// Registers every command and manages the state opened on `paths`' database file.
+    pub fn open(paths: &tallyhour_lib::paths::AppPaths) -> Ipc {
+        let app = tallyhour_lib::app::CommandRegistry::attach(tauri::test::mock_builder())
+            .manage(tallyhour_lib::app::AppState::open(paths).unwrap())
+            .build(tauri::test::mock_context(tauri::test::noop_assets()))
+            .unwrap();
+        let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .unwrap();
+        Ipc { webview, _app: app }
+    }
+
+    /// Invokes `cmd` with `body` as its arguments; panics on an error response.
+    pub fn call<T: serde::de::DeserializeOwned>(&self, cmd: &str, body: serde_json::Value) -> T {
+        let request = tauri::webview::InvokeRequest {
+            cmd: cmd.to_string(),
+            callback: tauri::ipc::CallbackFn(0),
+            error: tauri::ipc::CallbackFn(1),
+            url: "tauri://localhost".parse().unwrap(),
+            body: tauri::ipc::InvokeBody::Json(body),
+            headers: Default::default(),
+            invoke_key: tauri::test::INVOKE_KEY.to_string(),
+        };
+        match tauri::test::get_ipc_response(&self.webview, request) {
+            Ok(response) => response.deserialize().unwrap(),
+            Err(error) => panic!("{cmd} failed: {error}"),
+        }
+    }
+}
