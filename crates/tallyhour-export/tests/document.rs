@@ -2,7 +2,7 @@ mod support;
 
 use rust_decimal_macros::dec;
 use support::{d, utc, Fixture, TableText};
-use tallyhour_core::types::report::BillableFilter;
+use tallyhour_core::types::report::{BillableFilter, GroupBy};
 use tallyhour_core::types::{Currency, PayMode, Rounding, Settings};
 use tallyhour_export::cell_text::CellText;
 use tallyhour_export::document::{DocumentBuilder, SummaryTable};
@@ -251,7 +251,7 @@ fn entries_are_oldest_first_with_every_column() {
         [
             "2026-11-02",
             "08:00",
-            "04:35",
+            "04:35 (+3d)",
             "68:35",
             "68.58",
             "Platform API",
@@ -260,7 +260,7 @@ fn entries_are_oldest_first_with_every_column() {
             "Yes"
         ]
     );
-    assert_eq!(rows[1][..3], ["2026-11-09", "08:00", "18:10"]);
+    assert_eq!(rows[1][..3], ["2026-11-09", "08:00", "18:10 (+3d)"]);
     assert_eq!(
         TableText::headers(&entries.printed()),
         ["Date", "Description", "Project", "Duration"]
@@ -317,4 +317,42 @@ fn sections_follow_the_plan_and_spec_order() {
         TableText::plain(&empty.section(SectionKind::Entries).unwrap().table),
         [["Total", "", "", "0:00", "0.00", "", "", "", ""]]
     );
+}
+
+#[test]
+fn end_cell_is_marked_only_when_the_entry_ends_on_a_later_day() {
+    let f = Fixture::with(
+        Fixture::spec_settings(),
+        vec![
+            Fixture::entry(1, None, &[], "overnight", utc(2026, 11, 2, 22, 0), 240),
+            Fixture::entry(2, None, &[], "same day", utc(2026, 11, 3, 8, 0), 60),
+            Fixture::entry(3, None, &[], "to midnight", utc(2026, 11, 4, 22, 0), 120),
+        ],
+    );
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Detailed, Fixture::defaults()));
+    let rows = TableText::plain(&doc.section(SectionKind::Entries).unwrap().table);
+    assert_eq!(rows[0][2], "02:00 (+1d)");
+    assert_eq!(rows[1][2], "09:00");
+    assert_eq!(rows[2][2], "00:00 (+1d)");
+}
+
+#[test]
+fn tag_group_rows_may_over_count_but_the_total_is_the_report() {
+    let f = Fixture::grouped(
+        Fixture::spec_settings(),
+        vec![
+            Fixture::entry(1, None, &[1, 2], "both", utc(2026, 11, 2, 8, 0), 60),
+            Fixture::entry(2, None, &[1], "one", utc(2026, 11, 3, 8, 0), 60),
+        ],
+        GroupBy::Tag,
+    );
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Summary, Fixture::defaults()));
+    let table = TableText::plain(&doc.section(SectionKind::Groups).unwrap().table);
+    let (total, groups) = table.split_last().unwrap();
+    assert_eq!(total[..4], ["Total", "2", "2:00", "2.00"]);
+    let counted: u32 = groups
+        .iter()
+        .map(|row| row[1].parse::<u32>().unwrap())
+        .sum();
+    assert_eq!(counted, 3);
 }

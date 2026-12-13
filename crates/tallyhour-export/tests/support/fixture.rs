@@ -53,6 +53,10 @@ impl Fixture {
 
     /// The same projects and tags as `spec`, over other settings and entries.
     pub fn with(settings: Settings, entries: Vec<TimeEntry>) -> Fixture {
+        Self::grouped(settings, entries, GroupBy::Project)
+    }
+
+    pub fn grouped(settings: Settings, entries: Vec<TimeEntry>, group_by: GroupBy) -> Fixture {
         let projects = vec![Project {
             id: ProjectId(1),
             name: "Platform API".to_string(),
@@ -61,10 +65,16 @@ impl Fixture {
             estimate_minutes: None,
             archived: false,
         }];
-        let tags = vec![Tag {
-            id: TagId(1),
-            name: "backend".to_string(),
-        }];
+        let tags = vec![
+            Tag {
+                id: TagId(1),
+                name: "backend".to_string(),
+            },
+            Tag {
+                id: TagId(2),
+                name: "ops".to_string(),
+            },
+        ];
         let report = ReportBuilder::build(&ReportInput {
             entries: &entries,
             projects: &projects,
@@ -73,7 +83,7 @@ impl Fixture {
             required: &RequiredHours::new(145, Default::default()),
             period: Period::new(d(2026, 11, 1), d(2026, 11, 30)).unwrap(),
             filter: ReportFilter::default(),
-            group_by: GroupBy::Project,
+            group_by,
             zone: &FixedOffsetZone::new(0),
         });
         Fixture { report, settings }

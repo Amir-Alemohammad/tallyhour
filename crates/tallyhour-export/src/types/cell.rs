@@ -14,5 +14,7 @@ pub enum Cell {
     Count(u32),
     Date(NaiveDate),
     Time(NaiveTime),
+    /// An end time with the number of days after the start date it falls on.
+    EndTime(NaiveTime, u32),
     Bool(bool),
 }

@@ -5,7 +5,10 @@ use tallyhour_core::money::MoneyFormat;
 use tallyhour_core::number_text::NumberText;
 use tallyhour_core::types::pay::PayDifference;
 
-use crate::constants::{DATE_ISO_FORMAT, EMPTY_TEXT, NO, PERCENT_SIGN, TIME_HM_FORMAT, YES};
+use crate::constants::{
+    DATE_ISO_FORMAT, EMPTY_TEXT, END_DAY_MARKER_PREFIX, END_DAY_MARKER_SUFFIX, NO, PERCENT_SIGN,
+    TIME_HM_FORMAT, YES,
+};
 use crate::types::Cell;
 
 /// The one place cells become text.
@@ -46,6 +49,10 @@ impl CellText {
             }
             Cell::Count(count) => count.to_string(),
             Cell::Time(time) => time.format(TIME_HM_FORMAT).to_string(),
+            Cell::EndTime(time, days) => format!(
+                "{}{END_DAY_MARKER_PREFIX}{days}{END_DAY_MARKER_SUFFIX}",
+                time.format(TIME_HM_FORMAT)
+            ),
             Cell::Bool(value) => (if *value { YES } else { NO }).to_string(),
             Cell::Money(..) | Cell::Date(..) => return None,
         };
