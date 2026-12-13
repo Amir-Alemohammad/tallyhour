@@ -27,9 +27,9 @@ describe("TagsStore", () => {
   });
 
   it("add creates through the catalog and reports an existing tag", async () => {
-    catalogApi.createTag.mockResolvedValueOnce({ id: 7, name: "team" });
+    catalogApi.createTag.mockResolvedValueOnce({ id: 7, name: "Team" });
     expect(await store.add("team")).toBe(true);
-    expect(get(toasts.current)?.text).toBe("Tag “team” already exists");
+    expect(get(toasts.current)?.text).toBe("Tag “Team” already exists");
     catalogApi.createTag.mockResolvedValueOnce({ id: 8, name: "ops" });
     expect(await store.add("ops")).toBe(true);
     expect(get(toasts.current)?.text).toBe("Tag added");

@@ -33,7 +33,7 @@ export class TagsStore {
     const tag = await this.catalog.createTag(name);
     if (tag === null) return false;
     const existed = this.current.some((row) => row.id === tag.id);
-    this.toasts.show(existed ? MESSAGES.tagExists(name) : MESSAGES.tagAdded);
+    this.toasts.show(existed ? MESSAGES.tagExists(tag.name) : MESSAGES.tagAdded);
     await this.load();
     return true;
   }

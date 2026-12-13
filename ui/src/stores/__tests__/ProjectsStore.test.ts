@@ -83,6 +83,7 @@ describe("ProjectsStore", () => {
     });
     await store.remove(row);
     expect(get(toasts.current)?.text).toBe("It has time entries. Archive it instead.");
+    expect(api.getPage).not.toHaveBeenCalled();
     expect(onchange).not.toHaveBeenCalled();
   });
 

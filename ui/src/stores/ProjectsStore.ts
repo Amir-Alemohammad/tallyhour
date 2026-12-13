@@ -39,14 +39,17 @@ export class ProjectsStore {
   }
 
   async save(id: number | null, input: ProjectInput): Promise<ProjectSaveOutcome> {
-    let inline: string | null = null;
+    const inline: { message: string | null } = { message: null };
     const saved = await this.errors.attempt(
       () => (id === null ? this.api.add(input) : this.api.edit(id, input)),
       PROJECT_INLINE_ERROR_CODES,
-      (message) => (inline = message),
+      (message) => (inline.message = message),
     );
-    if (saved === null)
-      return inline === null ? { kind: "failed" } : { kind: "inline", message: inline };
+    if (saved === null) {
+      return inline.message === null
+        ? { kind: "failed" }
+        : { kind: "inline", message: inline.message };
+    }
     await this.finish(id === null ? MESSAGES.projectAdded : MESSAGES.projectSaved);
     return { kind: "saved" };
   }
