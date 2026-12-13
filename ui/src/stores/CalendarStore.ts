@@ -33,11 +33,13 @@ export class CalendarStore {
   }
 
   shift(direction: ShiftDirection): Promise<void> {
+    this.loaded = true;
     this.offsetState.update((offset) => offset + direction);
     return this.fetch();
   }
 
   thisWeek(): Promise<void> {
+    this.loaded = true;
     this.offsetState.set(0);
     return this.fetch();
   }
@@ -58,9 +60,9 @@ export class CalendarStore {
     });
   }
 
-  /** After a failed fetch the offset goes back to the week still on screen. */
+  /** After a failed fetch the offset goes back to the week still on screen, or this week. */
   private keepShownWeek(): void {
     const shown = get(this.viewState);
-    if (shown !== null) this.offsetState.set(shown.offset);
+    this.offsetState.set(shown?.offset ?? 0);
   }
 }
