@@ -5,17 +5,21 @@
   import { DARK_QUERY } from "./constants/theme";
   import AppShell from "./layout/AppShell.svelte";
   import { CatalogService } from "./services/CatalogService";
+  import { MonthOverrideService } from "./services/MonthOverrideService";
   import { ProjectsService } from "./services/ProjectsService";
+  import { SettingsService } from "./services/SettingsService";
   import { TagsService } from "./services/TagsService";
   import { ThemeService } from "./services/ThemeService";
   import { TrackerService } from "./services/TrackerService";
-  import PlaceholderScreen from "./screens/PlaceholderScreen.svelte";
   import ProjectsScreen from "./screens/projects/ProjectsScreen.svelte";
+  import SettingsScreen from "./screens/settings/SettingsScreen.svelte";
   import TrackerScreen from "./screens/tracker/TrackerScreen.svelte";
   import { CatalogStore } from "./stores/CatalogStore";
   import { CatalogSync } from "./stores/CatalogSync";
+  import { MonthOverrideStore } from "./stores/MonthOverrideStore";
   import { NavStore } from "./stores/NavStore";
   import { ProjectsStore } from "./stores/ProjectsStore";
+  import { SettingsStore } from "./stores/SettingsStore";
   import { TagsStore } from "./stores/TagsStore";
   import { ThemeStore } from "./stores/ThemeStore";
   import { Ticker } from "./stores/Ticker";
@@ -35,6 +39,12 @@
   const sync = new CatalogSync(catalog, trackerStore);
   const projectsStore = new ProjectsStore(new ProjectsService(), toasts, () => void sync.refresh());
   const tagsStore = new TagsStore(new TagsService(), catalog, toasts, () => void sync.refresh());
+  const settingsStore = new SettingsStore(new SettingsService(), toasts);
+  const overridesStore = new MonthOverrideStore(
+    new MonthOverrideService(),
+    toasts,
+    () => void settingsStore.refreshPreview(),
+  );
   const runningStartMs = derived(trackerStore.running, (entry) => entry?.start_utc_ms ?? null);
 
   onMount(() => {
@@ -52,7 +62,7 @@
     <ProjectsScreen projects={projectsStore} tags={tagsStore} />
   {/snippet}
   {#snippet settings()}
-    <PlaceholderScreen title="Settings" />
+    <SettingsScreen settings={settingsStore} overrides={overridesStore} {theme} />
   {/snippet}
 </AppShell>
 <Toast store={toasts} />

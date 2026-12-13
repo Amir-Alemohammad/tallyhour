@@ -1,0 +1,110 @@
+import { render } from "@testing-library/svelte";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import { MonthOverrideStore } from "../../../stores/MonthOverrideStore";
+import { SettingsStore } from "../../../stores/SettingsStore";
+import { ThemeStore } from "../../../stores/ThemeStore";
+import { ToastStore } from "../../../stores/ToastStore";
+import { FakeMedia } from "../../../stores/__tests__/support/FakeMedia";
+import { FakeMonthOverrideApi } from "../../../stores/__tests__/support/FakeMonthOverrideApi";
+import { FakeSettingsApi } from "../../../stores/__tests__/support/FakeSettingsApi";
+import type { ThemeApi } from "../../../types/api";
+import { user } from "../../../test/user";
+import SettingsScreen from "../SettingsScreen.svelte";
+
+describe("SettingsScreen", () => {
+  let api: FakeSettingsApi;
+  let themeApi: { [K in keyof ThemeApi]: Mock<ThemeApi[K]> };
+
+  function mount() {
+    const toasts = new ToastStore();
+    const settings = new SettingsStore(api, toasts);
+    const overrides = new MonthOverrideStore(new FakeMonthOverrideApi(), toasts, () => undefined);
+    const theme = new ThemeStore(themeApi, new FakeMedia(true), document.createElement("html"));
+    return render(SettingsScreen, { settings, overrides, theme });
+  }
+
+  beforeEach(() => {
+    api = new FakeSettingsApi();
+    api.getSettings.mockResolvedValue(
+      FakeSettingsApi.form({ required_hours: "145", reminder_time: "09:30" }),
+    );
+    api.salaryPreview.mockResolvedValue({
+      ...FakeSettingsApi.preview(),
+      period_label: "Nov 1 – Nov 30, 2026",
+      overtime_hours: "5:45",
+      overtime_factor: "1×",
+      total: "$2,703.10",
+    });
+    themeApi = {
+      getTheme: vi.fn<ThemeApi["getTheme"]>().mockResolvedValue("system"),
+      setTheme: vi.fn<ThemeApi["setTheme"]>().mockImplementation(async (choice) => choice),
+    };
+  });
+
+  it("renders pay, preview and data", async () => {
+    const { findByLabelText, getByText, getByRole } = mount();
+    expect(await findByLabelText("Monthly salary (USD)")).toHaveValue("2600");
+    expect(getByText("Preview · Nov 1 – Nov 30, 2026")).toBeInTheDocument();
+    expect(getByText("$2,703.10")).toBeInTheDocument();
+    expect(getByText("Overtime 5:45 × 1×")).toBeInTheDocument();
+    expect(getByText("/data/tallyhour.db")).toBeInTheDocument();
+    expect(getByRole("button", { name: "Back up (JSON)" })).toBeDisabled();
+    expect(getByRole("button", { name: "Restore from backup (JSON)…" })).toBeDisabled();
+  });
+
+  it("segmented and switch changes save the one field", async () => {
+    const { findByLabelText, getByRole, getByLabelText, queryByRole } = mount();
+    await findByLabelText("Monthly salary (USD)");
+    await user.click(getByRole("button", { name: "Hourly rate" }));
+    expect(api.saveSettings).toHaveBeenLastCalledWith(
+      expect.objectContaining({ pay_mode: "hourly" }),
+    );
+    expect(getByLabelText("Hourly rate (USD)")).toBeInTheDocument();
+    expect(queryByRole("switch", { name: /Deduct missing hours/ })).toBeNull();
+    await user.click(getByRole("button", { name: "IRT (Toman)" }));
+    expect(api.saveSettings).toHaveBeenLastCalledWith(
+      expect.objectContaining({ currency: "IRT", amount: "2600" }),
+    );
+  });
+
+  it("a refused value shows its message under the field", async () => {
+    api.saveSettings.mockResolvedValueOnce({
+      form: FakeSettingsApi.form(),
+      error: { field: "required_hours", message: "Enter whole hours from 1 to 744" },
+    });
+    const { findByLabelText, findByText, getByLabelText } = mount();
+    const field = await findByLabelText("Required hours per month");
+    await user.clear(field);
+    await user.type(field, "0");
+    await user.tab();
+    expect(await findByText("Enter whole hours from 1 to 744")).toBeInTheDocument();
+    expect(getByLabelText("Required hours per month")).toHaveValue("0");
+  });
+
+  it("keeps a refused amount as typed with its message after tabbing away", async () => {
+    const { findByLabelText, findByText, getByLabelText } = mount();
+    const field = await findByLabelText("Monthly salary (USD)");
+    await user.clear(field);
+    await user.type(field, "2,600");
+    await user.tab();
+    expect(await findByText("Enter a number like 2600 or 18.50")).toBeInTheDocument();
+    expect(getByLabelText("Monthly salary (USD)")).toHaveValue("2,600");
+  });
+
+  it("tracking labels carry the stored values", async () => {
+    const { findByRole, getByRole } = mount();
+    expect(
+      await findByRole("switch", { name: "Ask about idle time after 10 min away" }),
+    ).toBeChecked();
+    expect(
+      getByRole("switch", { name: "Remind me to start at 09:30 on workdays" }),
+    ).toBeInTheDocument();
+  });
+
+  it("theme choice uses the theme store", async () => {
+    const { findByLabelText, getByRole } = mount();
+    await findByLabelText("Monthly salary (USD)");
+    await user.click(getByRole("button", { name: "Light" }));
+    expect(themeApi.setTheme).toHaveBeenCalledWith("light");
+  });
+});

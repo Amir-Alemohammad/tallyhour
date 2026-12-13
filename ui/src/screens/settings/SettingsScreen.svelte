@@ -1,0 +1,72 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { SETTINGS_TEXT } from "../../constants/settings";
+  import type { MonthOverrideStore } from "../../stores/MonthOverrideStore";
+  import type { SettingsStore } from "../../stores/SettingsStore";
+  import type { ThemeStore } from "../../stores/ThemeStore";
+  import type { SettingsForm } from "../../types/generated/SettingsForm";
+  import DataCard from "./DataCard.svelte";
+  import PayCard from "./PayCard.svelte";
+  import PreviewCard from "./PreviewCard.svelte";
+  import ReportHeaderCard from "./ReportHeaderCard.svelte";
+  import ThemeCard from "./ThemeCard.svelte";
+  import TrackingCard from "./TrackingCard.svelte";
+
+  let {
+    settings,
+    overrides,
+    theme,
+  }: { settings: SettingsStore; overrides: MonthOverrideStore; theme: ThemeStore } = $props();
+
+  const form = $derived(settings.form);
+  const errors = $derived(settings.errors);
+  const preview = $derived(settings.preview);
+  const databasePath = $derived(settings.databasePath);
+
+  const change = (patch: Partial<SettingsForm>) => void settings.change(patch);
+
+  onMount(() => {
+    void settings.load();
+    void overrides.load();
+  });
+</script>
+
+<h1 class="h title">{SETTINGS_TEXT.title}</h1>
+{#if $form}
+  <div class="cols">
+    <div class="left">
+      <PayCard form={$form} errors={$errors} {overrides} onchange={change} />
+      <ReportHeaderCard form={$form} onchange={change} />
+    </div>
+    <div class="right">
+      <PreviewCard preview={$preview} />
+      <TrackingCard form={$form} errors={$errors} onchange={change} />
+      <ThemeCard {theme} />
+      <DataCard path={$databasePath} />
+    </div>
+  </div>
+{/if}
+
+<style>
+  .title {
+    font-size: 24px;
+  }
+  .cols {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .left {
+    flex: 3 1 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .right {
+    flex: 2 1 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+</style>
