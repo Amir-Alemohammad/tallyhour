@@ -30,18 +30,19 @@ export class MonthOverrideStore {
     if (rows !== null) this.rowList.set(rows);
   }
 
-  clearError(): void {
-    this.errorState.set(null);
+  /** Clears the error only when it belongs to `yearMonth` (null is the add row). */
+  clearError(yearMonth: string | null): void {
+    this.errorState.update((error) => (error?.yearMonth === yearMonth ? null : error));
   }
 
   async add(yearMonth: string, hours: string): Promise<boolean> {
     return this.mutate(null, hours, () => this.api.set(yearMonth, hours));
   }
 
-  async setHours(yearMonth: string, hours: string): Promise<void> {
+  async setHours(yearMonth: string, hours: string): Promise<boolean> {
     this.pendingState.update((pending) => ({ ...pending, [yearMonth]: hours }));
     try {
-      await this.mutate(yearMonth, hours, () => this.api.set(yearMonth, hours));
+      return await this.mutate(yearMonth, hours, () => this.api.set(yearMonth, hours));
     } finally {
       this.pendingState.update((pending) =>
         Object.fromEntries(Object.entries(pending).filter(([month]) => month !== yearMonth)),
@@ -49,8 +50,8 @@ export class MonthOverrideStore {
     }
   }
 
-  async remove(yearMonth: string): Promise<void> {
-    await this.mutate(yearMonth, "", () => this.api.remove(yearMonth));
+  async remove(yearMonth: string): Promise<boolean> {
+    return this.mutate(yearMonth, "", () => this.api.remove(yearMonth));
   }
 
   /** Replaces the rows with the answer; a refused value is shown on `yearMonth`'s row. */

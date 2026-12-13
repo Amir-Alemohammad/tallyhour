@@ -27,12 +27,12 @@
   function openAdd() {
     month = MonthText.of(new Date());
     hours = defaultHours;
-    store.clearError();
+    store.clearError(null);
     adding = true;
   }
 
   function cancel() {
-    store.clearError();
+    store.clearError(null);
     adding = false;
   }
 

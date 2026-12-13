@@ -53,6 +53,24 @@ describe("MonthOverrideStore", () => {
     expect(get(store.rows)).toEqual([{ year_month: "2026-11", hours: 100 }]);
   });
 
+  it("setHours and remove report success; clearError leaves other rows' errors", async () => {
+    expect(await store.setHours("2026-11", "120")).toBe(true);
+    api.set.mockRejectedValueOnce({
+      code: "invalid_input",
+      message: "Enter whole hours from 0 to 744",
+    });
+    expect(await store.setHours("2026-11", "999")).toBe(false);
+    store.clearError(null);
+    expect(get(store.error)).toEqual({
+      yearMonth: "2026-11",
+      message: "Enter whole hours from 0 to 744",
+      text: "999",
+    });
+    store.clearError("2026-11");
+    expect(get(store.error)).toBeNull();
+    expect(await store.remove("2026-11")).toBe(true);
+  });
+
   it("remove replaces the rows and notifies", async () => {
     await store.add("2026-11", "120");
     await store.remove("2026-11");

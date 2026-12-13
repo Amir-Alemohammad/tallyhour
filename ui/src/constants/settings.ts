@@ -62,7 +62,7 @@ export const SETTINGS_TEXT = {
   previewWorked: "Worked / required",
   previewRate: "Effective hourly rate",
   previewTotal: "Salary",
-  previewFootnote: "Uses last month.",
+  previewFootnote: "Uses the period picked in Reports.",
   trackingTitle: "Tracking",
   showInTopBar: "Show the running timer in the top bar",
   idleField: "Idle minutes",

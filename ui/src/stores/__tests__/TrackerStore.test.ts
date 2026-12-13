@@ -20,7 +20,12 @@ describe("TrackerStore", () => {
   beforeEach(() => {
     api = new FakeTrackerApi();
     toasts = new ToastStore();
-    store = new TrackerStore(api, toasts, () => new Date(2026, 11, 13, 12, 0));
+    store = new TrackerStore(
+      api,
+      toasts,
+      () => {},
+      () => new Date(2026, 11, 13, 12, 0),
+    );
   });
 
   it("starts with today and the default times in manual mode", () => {
@@ -137,6 +142,18 @@ describe("TrackerStore", () => {
     expect(get(store.running)).not.toBeNull();
     expect(get(store.draft).description).toBe("Spec");
     expect(get(toasts.current)?.text).toBe("Timer started");
+  });
+
+  it("tells its owner after an edit, a delete and an undo", async () => {
+    const onchange = vi.fn();
+    const owned = new TrackerStore(api, toasts, onchange);
+    const gone = view({ id: 9, start_utc_ms: 1000, end_utc_ms: 61000 });
+    api.deleteEntry.mockResolvedValue(gone);
+    await owned.saveEdit(1, FIELDS, SPAN, false);
+    await owned.deleteEntry(gone);
+    expect(onchange).toHaveBeenCalledTimes(2);
+    get(toasts.current)!.action!.run();
+    await vi.waitFor(() => expect(onchange).toHaveBeenCalledTimes(3));
   });
 
   it("delete offers Undo that restores the same times", async () => {

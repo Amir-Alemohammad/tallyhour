@@ -37,6 +37,7 @@ export class TrackerStore {
   constructor(
     private readonly api: TrackerApi,
     private readonly toasts: ToastStore,
+    private readonly onchange: () => void = () => {},
     clock: () => Date = () => new Date(),
   ) {
     this.errors = new ErrorReporter(toasts);
@@ -185,6 +186,7 @@ export class TrackerStore {
       }
       this.closeEdit();
       await this.refresh();
+      this.onchange();
     });
   }
 
@@ -197,6 +199,7 @@ export class TrackerStore {
         run: () => void this.restore(deleted),
       });
       await this.refresh();
+      this.onchange();
     });
   }
 
@@ -205,6 +208,7 @@ export class TrackerStore {
       const end = deleted.end_utc_ms ?? deleted.start_utc_ms;
       await this.api.restoreEntry(EntryForm.fieldsOf(deleted), deleted.start_utc_ms, end);
       await this.refresh();
+      this.onchange();
     });
   }
 

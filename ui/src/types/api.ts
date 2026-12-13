@@ -2,10 +2,15 @@ import type { COMMANDS } from "../constants/commands";
 import type { EntryFields } from "./generated/EntryFields";
 import type { EntryView } from "./generated/EntryView";
 import type { MonthOverrideView } from "./generated/MonthOverrideView";
+import type { PeriodInput } from "./generated/PeriodInput";
+import type { PeriodView } from "./generated/PeriodView";
+import type { PresetView } from "./generated/PresetView";
 import type { ProjectInput } from "./generated/ProjectInput";
 import type { ProjectsPage } from "./generated/ProjectsPage";
 import type { ProjectView } from "./generated/ProjectView";
 import type { RecentEntries } from "./generated/RecentEntries";
+import type { ReportQuery } from "./generated/ReportQuery";
+import type { ReportView } from "./generated/ReportView";
 import type { SalaryPreview } from "./generated/SalaryPreview";
 import type { SettingsForm } from "./generated/SettingsForm";
 import type { SettingsSaveResult } from "./generated/SettingsSaveResult";
@@ -60,7 +65,7 @@ export interface TagsApi {
 export interface SettingsApi {
   getSettings(): Promise<SettingsForm>;
   saveSettings(form: SettingsForm): Promise<SettingsSaveResult>;
-  salaryPreview(): Promise<SalaryPreview>;
+  salaryPreview(period: PeriodInput | null): Promise<SalaryPreview>;
   databasePath(): Promise<string>;
 }
 
@@ -68,4 +73,10 @@ export interface MonthOverrideApi {
   list(): Promise<MonthOverrideView[]>;
   set(yearMonth: string, hours: string): Promise<MonthOverrideView[]>;
   remove(yearMonth: string): Promise<MonthOverrideView[]>;
+}
+
+export interface ReportsApi {
+  getReport(query: ReportQuery): Promise<ReportView>;
+  presets(): Promise<PresetView[]>;
+  shiftPeriod(period: PeriodInput, direction: number): Promise<PeriodView>;
 }

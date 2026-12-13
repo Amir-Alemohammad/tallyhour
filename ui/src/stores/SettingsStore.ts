@@ -1,6 +1,7 @@
-import { writable, type Readable } from "svelte/store";
+import { get, readable, writable, type Readable } from "svelte/store";
 import { SettingsDraft } from "../services/SettingsDraft";
 import type { SettingsApi } from "../types/api";
+import type { PeriodInput } from "../types/generated/PeriodInput";
 import type { SalaryPreview } from "../types/generated/SalaryPreview";
 import type { SettingsForm } from "../types/generated/SettingsForm";
 import type { FieldErrors, PendingChange } from "../types/settings";
@@ -32,6 +33,7 @@ export class SettingsStore {
   constructor(
     private readonly api: SettingsApi,
     toasts: ToastStore,
+    private readonly period: Readable<PeriodInput | null> = readable(null),
   ) {
     this.reporter = new ErrorReporter(toasts);
   }
@@ -54,7 +56,7 @@ export class SettingsStore {
 
   /** Bound, so it can be handed over as a callback. */
   readonly refreshPreview = async (): Promise<void> => {
-    const preview = await this.reporter.run(() => this.api.salaryPreview());
+    const preview = await this.reporter.run(() => this.api.salaryPreview(get(this.period)));
     if (preview !== null) this.previewState.set(preview);
   };
 

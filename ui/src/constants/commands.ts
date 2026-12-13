@@ -31,4 +31,7 @@ export const COMMANDS = {
   setMonthOverride: "set_month_override",
   removeMonthOverride: "remove_month_override",
   salaryPreview: "salary_preview",
+  getReport: "get_report",
+  reportPresets: "report_presets",
+  shiftPeriod: "shift_period",
 } as const;

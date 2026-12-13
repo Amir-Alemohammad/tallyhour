@@ -1,5 +1,6 @@
-import { get } from "svelte/store";
+import { get, writable } from "svelte/store";
 import { beforeEach, describe, expect, it } from "vitest";
+import type { PeriodInput } from "../../types/generated/PeriodInput";
 import { SettingsStore } from "../SettingsStore";
 import { ToastStore } from "../ToastStore";
 import { FakeSettingsApi } from "./support/FakeSettingsApi";
@@ -20,6 +21,17 @@ describe("SettingsStore", () => {
     expect(get(store.form)).toEqual(FakeSettingsApi.form());
     expect(get(store.preview)).toEqual(FakeSettingsApi.preview());
     expect(get(store.databasePath)).toBe("/data/tallyhour.db");
+  });
+
+  it("asks for the preview of the Reports period", async () => {
+    const nov = { start: "2026-11-01", end: "2026-11-30" };
+    const period = writable<PeriodInput | null>(null);
+    const followed = new SettingsStore(api, toasts, period);
+    await followed.load();
+    expect(api.salaryPreview).toHaveBeenLastCalledWith(null);
+    period.set(nov);
+    await followed.refreshPreview();
+    expect(api.salaryPreview).toHaveBeenLastCalledWith(nov);
   });
 
   it("a failed preview does not block the form", async () => {
