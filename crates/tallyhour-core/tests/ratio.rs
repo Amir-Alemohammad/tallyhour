@@ -62,3 +62,22 @@ fn zero_division_and_overflow_are_errors() {
         Err(CoreError::ArithmeticOverflow)
     );
 }
+
+#[test]
+fn add_and_sub_reduce_by_denominator_gcd_before_multiplying() {
+    let big = Ratio::from_int(i64::MAX);
+    let huge = big.checked_mul(big).unwrap();
+    let tiny = Ratio::from_int(1).checked_div(huge).unwrap();
+    let two_tiny = Ratio::from_int(2).checked_div(huge).unwrap();
+    assert_eq!(tiny.checked_add(tiny).unwrap(), two_tiny);
+    assert_eq!(two_tiny.checked_sub(tiny).unwrap(), tiny);
+}
+
+#[test]
+fn rounding_beyond_28_decimals_is_an_error_not_a_panic() {
+    assert_eq!(
+        r(1, 3).round_to_decimal(40),
+        Err(CoreError::ArithmeticOverflow)
+    );
+    assert!(r(1, 3).round_to_decimal(28).is_ok());
+}

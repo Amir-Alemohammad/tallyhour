@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::constants::{
     DEFAULT_IDLE_MINUTES, DEFAULT_LONG_TIMER_HOURS, DEFAULT_REMINDER_HOUR, DEFAULT_REMINDER_MINUTE,
-    DEFAULT_REQUIRED_HOURS, MAX_REQUIRED_HOURS,
+    DEFAULT_REQUIRED_HOURS, MAX_AMOUNT_DECIMAL_PLACES, MAX_REQUIRED_HOURS,
 };
 use crate::types::{CoreError, Currency};
 
@@ -130,6 +130,8 @@ impl Settings {
     pub fn validate(&self) -> Result<(), CoreError> {
         let problem = if self.amount < Decimal::ZERO {
             Some("amount must not be negative")
+        } else if self.amount.normalize().scale() > MAX_AMOUNT_DECIMAL_PLACES {
+            Some("amount must have at most 4 decimal places")
         } else if self.required_hours_default == 0
             || self.required_hours_default > MAX_REQUIRED_HOURS
         {

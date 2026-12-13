@@ -16,3 +16,5 @@ pub const MONTH_ABBREVIATIONS: [&str; 12] = [
 ];
 pub const LAST_DAYS_PRESET_LENGTH: i64 = 30;
 pub const PERIOD_LABEL_SEPARATOR: &str = " – ";
+pub const MAX_AMOUNT_DECIMAL_PLACES: u32 = 4;
+pub const MAX_DECIMAL_PLACES: u32 = 28;

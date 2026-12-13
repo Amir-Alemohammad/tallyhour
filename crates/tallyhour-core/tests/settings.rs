@@ -79,3 +79,14 @@ fn overtime_factors_and_serde_names() {
         assert_eq!(serde_json::from_str::<Overtime>(json).unwrap(), ot);
     }
 }
+
+#[test]
+fn rejects_amount_with_more_than_four_decimal_places() {
+    let with_amount = |amount| Settings {
+        amount,
+        ..Settings::default()
+    };
+    assert!(with_amount(dec!(10.1234)).validate().is_ok());
+    assert!(with_amount(dec!(10.12345)).validate().is_err());
+    assert!(with_amount(dec!(10.123400)).validate().is_ok());
+}

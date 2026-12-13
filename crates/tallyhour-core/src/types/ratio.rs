@@ -1,5 +1,6 @@
 use rust_decimal::Decimal;
 
+use crate::constants::MAX_DECIMAL_PLACES;
 use crate::types::CoreError;
 
 const DECIMAL_BASE: i128 = 10;
@@ -31,11 +32,19 @@ impl Ratio {
     }
 
     pub fn checked_add(self, other: Ratio) -> Result<Ratio, CoreError> {
+        // Work over the lcm of the denominators rather than their product.
+        let divisor = Self::gcd(self.denominator as u128, other.denominator as u128) as i128;
+        let other_scale = other.denominator / divisor;
+        let self_scale = self.denominator / divisor;
         let numerator = self
-            .cross(other.denominator)?
-            .checked_add(other.cross(self.denominator)?)
+            .cross(other_scale)?
+            .checked_add(other.cross(self_scale)?)
             .ok_or(CoreError::ArithmeticOverflow)?;
-        Self::normalized(numerator, self.checked_denominator_product(other)?)
+        let denominator = self
+            .denominator
+            .checked_mul(other_scale)
+            .ok_or(CoreError::ArithmeticOverflow)?;
+        Self::normalized(numerator, denominator)
     }
 
     pub fn checked_sub(self, other: Ratio) -> Result<Ratio, CoreError> {
@@ -81,6 +90,9 @@ impl Ratio {
 
     /// Rounds half away from zero to `dp` decimals using integer arithmetic only.
     pub fn round_to_decimal(&self, dp: u32) -> Result<Decimal, CoreError> {
+        if dp > MAX_DECIMAL_PLACES {
+            return Err(CoreError::ArithmeticOverflow);
+        }
         let scaled = self
             .numerator
             .unsigned_abs()
@@ -133,12 +145,6 @@ impl Ratio {
     fn cross(self, other_denominator: i128) -> Result<i128, CoreError> {
         self.numerator
             .checked_mul(other_denominator)
-            .ok_or(CoreError::ArithmeticOverflow)
-    }
-
-    fn checked_denominator_product(self, other: Ratio) -> Result<i128, CoreError> {
-        self.denominator
-            .checked_mul(other.denominator)
             .ok_or(CoreError::ArithmeticOverflow)
     }
 
