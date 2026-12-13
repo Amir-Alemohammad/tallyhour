@@ -1,10 +1,10 @@
 use chrono::{Datelike, Duration, NaiveDate};
 
 use crate::calendar::WorkCalendar;
-use crate::constants::{LAST_DAYS_PRESET_LENGTH, MONTH_ABBREVIATIONS, PERIOD_LABEL_SEPARATOR};
+use crate::constants::{
+    DAYS_PER_WEEK, LAST_DAYS_PRESET_LENGTH, MONTH_ABBREVIATIONS, PERIOD_LABEL_SEPARATOR,
+};
 use crate::types::{Period, PresetKind, YearMonth};
-
-const DAYS_PER_WEEK: i64 = 7;
 
 pub struct PeriodPresets;
 

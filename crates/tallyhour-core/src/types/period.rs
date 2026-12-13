@@ -44,9 +44,7 @@ impl YearMonth {
             }
         }
     }
-}
 
-impl YearMonth {
     /// The month `months` away (negative goes back).
     pub fn plus_months(&self, months: i32) -> YearMonth {
         let index = self.year * 12 + self.month as i32 - 1 + months;
