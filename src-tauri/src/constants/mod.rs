@@ -162,7 +162,7 @@ pub const TRACKING_THREAD_FAILED: &str = "could not start the tracking thread";
 /// Logged before the error when a tick cannot read the snapshot.
 pub const TRACKING_SNAPSHOT_FAILED: &str = "tracking: snapshot failed: ";
 /// Consecutive unanswered idle reads (failed or no source) that reuse the last good reading; after that, no source.
-pub const IDLE_FAILED_READS_REUSED: u32 = 5;
+pub const IDLE_UNANSWERED_READS_REUSED: u32 = 5;
 
 // Platform adapters
 pub const MUTTER_IDLE_BUS: &str = "org.gnome.Mutter.IdleMonitor";

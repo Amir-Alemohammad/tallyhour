@@ -1,4 +1,4 @@
-use crate::constants::IDLE_FAILED_READS_REUSED;
+use crate::constants::IDLE_UNANSWERED_READS_REUSED;
 use crate::types::IdleReading;
 
 /// Turns idle readings into the idle time a tick uses. A read with no answer (failed, or no
@@ -22,12 +22,12 @@ impl IdleFallback {
     fn answered(&mut self, idle_ms: u64) -> Option<u64> {
         self.unanswered = 0;
         self.last_good = Some(idle_ms);
-        self.last_good
+        Some(idle_ms)
     }
 
     fn unanswered(&mut self) -> Option<u64> {
         self.unanswered = self.unanswered.saturating_add(1);
-        if self.unanswered > IDLE_FAILED_READS_REUSED {
+        if self.unanswered > IDLE_UNANSWERED_READS_REUSED {
             self.last_good = None;
         }
         self.last_good
