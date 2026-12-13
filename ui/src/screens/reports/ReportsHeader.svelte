@@ -84,11 +84,6 @@
   .h {
     font-size: 24px;
   }
-  .right :global(.step) {
-    width: 40px;
-    padding: 0;
-    justify-content: center;
-  }
   .right {
     display: flex;
     align-items: center;

@@ -16,6 +16,11 @@
   font-weight: 500;
   box-sizing: border-box;
 }
+.btn.step {
+  width: 40px;
+  padding: 0;
+  justify-content: center;
+}
 .btnp {
   display: inline-flex;
   align-items: center;
