@@ -1,12 +1,16 @@
 mod support;
 
 use support::{finished, migrated, seeded, tempdir, BackupFixture, DamagedBackup};
+use tallyhour_core::types::{Settings, YearMonth};
 use tallyhour_store::backup::reader::BackupReader;
 use tallyhour_store::backup::restorer::Restorer;
 use tallyhour_store::backup::safety_copy::SafetyCopy;
 use tallyhour_store::database::Database;
 use tallyhour_store::error::StoreError;
 use tallyhour_store::repos::entries::EntryRepo;
+use tallyhour_store::repos::month_overrides::MonthOverrideRepo;
+use tallyhour_store::repos::projects::ProjectRepo;
+use tallyhour_store::repos::settings::SettingsRepo;
 use tallyhour_store::types::backup::BackupSetting;
 
 #[test]
@@ -19,6 +23,14 @@ fn restoring_replaces_everything_with_the_backup() {
     EntryRepo::new(&target)
         .create(&finished("gone", 5, 6))
         .unwrap();
+    SettingsRepo::new(&target)
+        .save(&Settings {
+            your_name: "Seeded".into(),
+            ..Settings::default()
+        })
+        .unwrap();
+    let january: YearMonth = "2026-01".parse().unwrap();
+    MonthOverrideRepo::new(&target).set(january, 80).unwrap();
     Restorer::new(&target).replace_all(&doc).unwrap();
     assert_eq!(
         BackupFixture::without_time(BackupReader::new(&target).snapshot(2).unwrap()),
@@ -29,6 +41,19 @@ fn restoring_replaces_everything_with_the_backup() {
         BackupFixture::without_time(BackupFixture::document())
     );
     assert!(EntryRepo::new(&target).running().unwrap().is_some());
+    assert_eq!(
+        SettingsRepo::new(&target).load().unwrap(),
+        Settings::default()
+    );
+    let overrides = MonthOverrideRepo::new(&target).list().unwrap();
+    assert_eq!(overrides.len(), 1);
+    assert_eq!(overrides.get(&january), None);
+    let projects = ProjectRepo::new(&target).list(true).unwrap();
+    let archived: Vec<(&str, bool)> = projects
+        .iter()
+        .map(|p| (p.name.as_str(), p.archived))
+        .collect();
+    assert_eq!(archived, [("Old", true), ("Platform API", false)]);
 }
 
 #[test]
@@ -112,5 +137,17 @@ fn a_failed_safety_copy_leaves_no_file_behind() {
     let db = migrated();
     let copy = dir.join("missing-folder").join("copy.db");
     assert!(SafetyCopy::write(&db, &copy).is_err());
+    assert!(!copy.exists());
+}
+
+#[test]
+fn a_safety_copy_that_cannot_be_filled_removes_the_file_it_claimed() {
+    let dir = tempdir();
+    let db = migrated();
+    let copy = dir.join("copy.db");
+    let open_transaction = db.conn().unchecked_transaction().unwrap();
+    let result = SafetyCopy::write(&db, &copy);
+    drop(open_transaction);
+    assert!(matches!(result, Err(StoreError::Sqlite(_))), "{result:?}");
     assert!(!copy.exists());
 }

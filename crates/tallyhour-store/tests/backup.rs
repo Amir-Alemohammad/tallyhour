@@ -4,6 +4,7 @@ use support::{migrated, BackupFixture};
 use tallyhour_core::types::Settings;
 use tallyhour_store::backup::json::BackupJson;
 use tallyhour_store::backup::reader::BackupReader;
+use tallyhour_store::backup::restorer::Restorer;
 use tallyhour_store::error::StoreError;
 use tallyhour_store::types::backup::{
     BackupEntry, BackupMonthOverride, BackupProject, BackupSetting, BackupTag,
@@ -143,11 +144,24 @@ fn refuses_other_files_newer_backups_and_damaged_ones() {
         newer
     );
     assert_eq!(
-        refused(br#"{"app":"tallyhour","kind":"backup","schema":1,"db_version":-1}"#),
+        refused(br#"{"app":"tallyhour","kind":"backup","schema":1,"db_version":1}"#),
         damaged
     );
     assert_eq!(
         refused(br#"{"app":"tallyhour","kind":"backup","schema":1,"db_version":1,"entries":"x"}"#),
         damaged
+    );
+}
+
+#[test]
+fn a_full_backup_with_a_negative_db_version_parses_and_is_refused_by_the_restore() {
+    let mut doc = BackupFixture::document();
+    doc.db_version = -1;
+    let parsed = BackupJson::parse(&BackupJson::to_bytes(&doc).unwrap()).unwrap();
+    assert_eq!(parsed.db_version, -1);
+    let result = Restorer::new(&migrated()).replace_all(&parsed);
+    assert!(
+        matches!(&result, Err(StoreError::InvalidBackup(m)) if m == "This backup is damaged, so nothing was restored"),
+        "{result:?}"
     );
 }

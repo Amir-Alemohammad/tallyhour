@@ -20,6 +20,8 @@ impl<'a> BackupReader<'a> {
         BackupReader { db }
     }
 
+    /// Do not call this inside a transaction: it opens its own, and SQLite
+    /// refuses to nest them.
     pub fn snapshot(&self, now_ms: i64) -> Result<BackupDocument, StoreError> {
         let tx = self.db.conn().unchecked_transaction()?;
         let doc = self.document(now_ms)?;
