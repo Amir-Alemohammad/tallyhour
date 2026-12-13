@@ -13,6 +13,12 @@ import { ReportFixture } from "../test/ReportFixture";
 import { user } from "../test/user";
 import App from "../App.svelte";
 
+/** The previous week answers with its own label; other offsets keep the fixture's. */
+function weekPatch(payload: unknown): { offset: number; label?: string } {
+  const offset = (payload as { offset: number }).offset;
+  return offset === -1 ? { offset, label: "Nov 30 – Dec 6, 2026" } : { offset };
+}
+
 /** Replies to every command App sends at start-up and on the Projects, Reports and Settings screens. */
 function reply(command: string): unknown {
   const replies: Record<string, unknown> = {
@@ -52,6 +58,7 @@ describe("App", () => {
     mockIPC((command, payload) => {
       commands.push(command);
       payloads.push((payload ?? {}) as Record<string, unknown>);
+      if (command === "calendar_week") return CalendarFixture.week(weekPatch(payload));
       return reply(command);
     });
   });
@@ -139,10 +146,24 @@ describe("App", () => {
     await user.click(view.getByRole("button", { name: "Calendar" }));
     await user.click(await view.findByRole("button", { name: "Add time on Tue, Dec 8 at 09:00" }));
     await user.click(view.getByRole("button", { name: "Save" }));
-    await vi.waitFor(() => expect(countOf("calendar_week")).toBe(2));
+    await vi.waitFor(() => expect(view.queryByRole("dialog")).toBeNull());
+    expect(countOf("calendar_week")).toBe(2);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(countOf("calendar_week")).toBe(2);
     expect(payloads[commands.lastIndexOf("create_entry")]).toMatchObject({
       span: { date: "2026-12-08", from: "09:00", to: "10:00" },
     });
+  });
+
+  it("keeps the previous week after a trip to the tracker", async () => {
+    const view = render(App);
+    await user.click(view.getByRole("button", { name: "Calendar" }));
+    await user.click(await view.findByRole("button", { name: "Previous week" }));
+    await view.findByRole("button", { name: "Nov 30 – Dec 6, 2026" });
+    await user.click(view.getByRole("button", { name: "Time tracker" }));
+    await user.click(view.getByRole("button", { name: "Calendar" }));
+    expect(await view.findByRole("button", { name: "Nov 30 – Dec 6, 2026" })).toBeInTheDocument();
+    expect(lastPayload("calendar_week")).toEqual({ offset: -1 });
   });
 
   it("the running block takes you to the tracker", async () => {
