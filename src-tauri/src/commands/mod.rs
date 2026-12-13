@@ -4,6 +4,7 @@ pub mod calendar;
 pub mod catalog;
 pub mod entries;
 pub mod exports;
+pub mod idle;
 pub mod month_overrides;
 pub mod projects;
 pub mod reports;

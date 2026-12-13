@@ -7,8 +7,8 @@ use tallyhour_core::types::{PresetKind, SettingsField};
 use tallyhour_export::types::ExportOptionKey;
 use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::types::{
-    CalendarWeekView, EntryView, ExportPreview, MonthOverrideView, Now, PeriodView, PresetView,
-    ProjectView, ProjectsPage, RecentEntries, ReportView, SalaryPreview, SettingsForm,
+    CalendarWeekView, EntryView, ExportPreview, IdlePromptView, MonthOverrideView, Now, PeriodView,
+    PresetView, ProjectView, ProjectsPage, RecentEntries, ReportView, SalaryPreview, SettingsForm,
     SettingsSaveResult, TagRowView, TagView,
 };
 
@@ -174,4 +174,21 @@ fn calendar_week_command_round_trip() {
         (-1, 7, 13, 780)
     );
     assert!(w.days[0].label.starts_with("Mon "));
+}
+
+#[test]
+fn idle_commands_without_a_prompt() {
+    let dir = tempdir();
+    let paths = AppPaths::resolve(dir.path(), None);
+    let ipc = Ipc::open(&paths);
+    let pending: Option<IdlePromptView> = ipc.call("pending_idle", json!({}));
+    assert!(pending.is_none());
+    let refused = ipc.call_error("resolve_idle", json!({ "choice": "keep" }));
+    assert_eq!(
+        (refused.code.as_str(), refused.message.as_str()),
+        (
+            "invalid_input",
+            "The timer changed since you were away, so nothing was removed"
+        )
+    );
 }

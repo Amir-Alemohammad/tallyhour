@@ -106,3 +106,11 @@ pub const TRAY_TEXT_OPEN: &str = "Open Tallyhour";
 pub const TRAY_TEXT_QUIT: &str = "Quit";
 pub const TRAY_DOT: &str = "● ";
 pub const TRAY_TOOLTIP: &str = "Tallyhour";
+
+// Idle
+/// The refusal of an idle answer that no longer matches the running timer.
+pub const IDLE_PROMPT_STALE: &str = "The timer changed since you were away, so nothing was removed";
+/// After the minutes of an away label: `12 min`.
+pub const AWAY_MINUTES_UNIT: &str = " min";
+/// After the hours of an away label: `2 h`.
+pub const AWAY_HOURS_UNIT: &str = " h";

@@ -24,6 +24,7 @@ use tallyhour_store::repos::projects::ProjectRepo;
 use tallyhour_store::repos::settings::SettingsRepo;
 use tallyhour_store::repos::tags::TagRepo;
 
+pub mod idle_desk;
 pub mod idle_fixture;
 pub mod tray_fixture;
 
@@ -142,6 +143,9 @@ impl Ipc {
     pub fn open(paths: &tallyhour_lib::paths::AppPaths) -> Ipc {
         let app = tallyhour_lib::app::CommandRegistry::attach(tauri::test::mock_builder())
             .manage(tallyhour_lib::app::AppState::open(paths).unwrap())
+            .manage(std::sync::Arc::new(
+                tallyhour_lib::services::IdleInbox::default(),
+            ))
             .build(tauri::test::mock_context(tauri::test::noop_assets()))
             .unwrap();
         let webview = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())

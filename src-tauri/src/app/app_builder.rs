@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use tauri::{App, AppHandle, Builder, Manager, Wry};
 
@@ -6,6 +7,7 @@ use super::{AppState, CommandRegistry};
 use crate::constants::{DATA_DIR_ENV, MAIN_WINDOW_LABEL};
 use crate::errors::AppError;
 use crate::paths::AppPaths;
+use crate::services::IdleInbox;
 
 /// Assembles the Tauri builder: plugins, commands and the start-up hook that opens the database.
 pub struct AppBuilder;
@@ -20,6 +22,7 @@ impl AppBuilder {
             }))
             .plugin(tauri_plugin_window_state::Builder::default().build())
             .plugin(tauri_plugin_dialog::init())
+            .manage(Arc::new(IdleInbox::default()))
             .setup(|app| {
                 let state = Self::open_state(app).inspect_err(|error| {
                     eprintln!("Tallyhour could not open its data: {error}");
