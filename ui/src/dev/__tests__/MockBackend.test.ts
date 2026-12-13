@@ -410,4 +410,59 @@ describe("MockBackend", () => {
       `~/Downloads/${csv.file_name}`,
     );
   });
+
+  describe("idle", () => {
+    it("resolves a sampled idle period like the Rust service", () => {
+      let now = NOW;
+      const backend = new MockBackend(() => now);
+      const running = backend.handle("get_running", {}) as EntryView;
+      expect(backend.idleSample()?.away_label).toBe("12 min");
+      const kept = backend.handle("resolve_idle", { choice: "trim" }) as EntryView;
+      expect(kept.start_utc_ms).toBe(running.start_utc_ms + 12 * 60_000);
+      expect(() => backend.handle("resolve_idle", { choice: "keep" })).toThrow();
+      backend.idleSample();
+      now += 1_000;
+      const stopped = backend.handle("resolve_idle", { choice: "stop" }) as EntryView;
+      expect(stopped.end_utc_ms).toBe(NOW - 12 * 60_000);
+      expect(backend.handle("get_running", {})).toBeNull();
+    });
+
+    it("refuses a stale answer when another entry runs (R9) and clears the sample", () => {
+      const b = backend();
+      b.idleSample();
+      b.handle("start_timer", { fields });
+      expect(() => b.handle("resolve_idle", { choice: "trim" })).toThrow(
+        expect.objectContaining({ code: "invalid_input" }),
+      );
+      expect(() => b.handle("resolve_idle", { choice: "keep" })).toThrow();
+      expect((b.handle("get_running", {}) as EntryView).start_utc_ms).toBe(NOW);
+    });
+
+    it("discards the entry when less than 30 s of work precede the away period (row 8)", () => {
+      let now = NOW;
+      const b = new MockBackend(() => now);
+      b.handle("start_timer", { fields });
+      now = NOW + 12 * 60_000 + 10_000;
+      expect(b.idleSample()).not.toBeNull();
+      expect(b.handle("resolve_idle", { choice: "stop" })).toBeNull();
+      expect(b.handle("get_running", {})).toBeNull();
+    });
+
+    it("never moves the start past now when trimming", () => {
+      let now = NOW;
+      const b = new MockBackend(() => now);
+      b.handle("start_timer", { fields });
+      now = NOW + 60_000;
+      b.idleSample();
+      const trimmed = b.handle("resolve_idle", { choice: "trim" }) as EntryView;
+      expect(trimmed.start_utc_ms).toBe(now);
+    });
+
+    it("samples nothing without a running timer", () => {
+      const b = backend();
+      b.handle("stop_timer", {});
+      expect(b.idleSample()).toBeNull();
+      expect(b.handle("pending_idle", {})).toBeNull();
+    });
+  });
 });

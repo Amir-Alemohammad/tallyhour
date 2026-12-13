@@ -90,3 +90,20 @@ export type MockBlockSpan = {
 
 /** The side-by-side slot of one calendar block. */
 export type MockColumnSlot = { column: number; columns: number };
+
+/** The away period `MockIdle` remembers between the prompt and the answer. */
+export type MockIdlePeriod = {
+  entryId: number;
+  entryStartMs: number;
+  sinceMs: number;
+  backMs: number;
+};
+
+/** Handles the browser visual check calls from the console or a script (dev mode `mock`). */
+export type MockHooks = { idle: () => void; tray: () => void };
+
+declare global {
+  interface Window {
+    tallyhourMock?: MockHooks;
+  }
+}

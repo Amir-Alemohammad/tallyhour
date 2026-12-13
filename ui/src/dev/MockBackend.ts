@@ -1,5 +1,7 @@
 import { COMMANDS } from "../constants/commands";
 import type { ExportRequest } from "../types/generated/ExportRequest";
+import type { IdleChoice } from "../types/generated/IdleChoice";
+import type { IdlePromptView } from "../types/generated/IdlePromptView";
 import type { EntryFields } from "../types/generated/EntryFields";
 import type { PeriodInput } from "../types/generated/PeriodInput";
 import type { ProjectInput } from "../types/generated/ProjectInput";
@@ -13,6 +15,7 @@ import { MockCatalog } from "./MockCatalog";
 import { MockDb } from "./MockDb";
 import { MockEntries } from "./MockEntries";
 import { MockExport } from "./MockExport";
+import { MockIdle } from "./MockIdle";
 import { MockMoney } from "./MockMoney";
 import { MockOverrides } from "./MockOverrides";
 import { MockPay } from "./MockPay";
@@ -37,6 +40,7 @@ type Handler = (args: Args) => unknown;
  */
 export class MockBackend {
   private readonly handlers: Record<string, Handler>;
+  private readonly idle: MockIdle;
 
   constructor(now: () => number, options: MockBackendOptions = {}) {
     const db = new MockDb(now());
@@ -46,6 +50,7 @@ export class MockBackend {
       () => db.tags,
     );
     const timer = new MockTimer(db, views, now);
+    this.idle = new MockIdle(db, views, timer, now);
     const entries = new MockEntries(db, views, now);
     const catalog = new MockCatalog(db);
     const projects = new MockProjects(db, now);
@@ -107,7 +112,15 @@ export class MockBackend {
       [COMMANDS.exportFile]: (a) => exports.save(a.request as ExportRequest),
       [COMMANDS.calendarWeek]: (a) => calendar.week(a.offset as number),
       [COMMANDS.shiftPeriod]: (a) => periods.shift(a.period as PeriodInput, a.direction as number),
+      [COMMANDS.pendingIdle]: () => null,
+      [COMMANDS.resolveIdle]: (a) => this.idle.resolve(a.choice as IdleChoice),
+      [COMMANDS.quitApp]: () => null,
     };
+  }
+
+  /** A sampled idle prompt for the running entry, for the dev hook. */
+  idleSample(): IdlePromptView | null {
+    return this.idle.sample();
   }
 
   handle(cmd: string, args: Args): unknown {

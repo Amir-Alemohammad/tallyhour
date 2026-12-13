@@ -302,3 +302,6 @@ export const MOCK_CALENDAR = {
   runningEnd: "now",
   timeSeparator: "–",
 } as const;
+
+/** Mirrors the Rust `IDLE_PROMPT_STALE` message. */
+export const MOCK_IDLE_STALE = "The timer changed since you were away, so nothing was removed";

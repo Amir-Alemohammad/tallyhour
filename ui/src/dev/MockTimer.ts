@@ -43,9 +43,17 @@ export class MockTimer {
     return this.start(MockDb.fieldsOf(this.db.get(id)));
   }
 
-  private stopAt(now: number): MockEntry | null {
+  /** Ends the running entry at `endMs`, never before its start. */
+  stopAt(endMs: number): MockEntry | null {
     const running = this.db.running();
-    if (running) running.end_utc_ms = Math.max(now, running.start_utc_ms);
+    if (running) running.end_utc_ms = Math.max(endMs, running.start_utc_ms);
+    return running;
+  }
+
+  /** Moves the running entry's start to `startMs`; it stays open. */
+  moveStart(startMs: number): MockEntry | null {
+    const running = this.db.running();
+    if (running) running.start_utc_ms = startMs;
     return running;
   }
 }
