@@ -175,7 +175,7 @@ fn the_check_passes_the_valid_fixture() {
 }
 
 #[test]
-fn the_check_refuses_outer_blanks_name_twins_and_negative_estimates() {
+fn the_check_refuses_outer_blanks_and_negative_estimates() {
     for (case, doc) in DamagedBackup::check_cases(&BackupFixture::document()) {
         let result = BackupCheck::new(&doc).run();
         assert!(
@@ -183,4 +183,18 @@ fn the_check_refuses_outer_blanks_name_twins_and_negative_estimates() {
             "{case}: {result:?}"
         );
     }
+}
+
+#[test]
+fn unicode_case_twins_pass_the_check_and_restore() {
+    let mut doc = BackupFixture::document();
+    doc.projects[0].name = "Ärger".into();
+    doc.projects[1].name = "ärger".into();
+    assert!(BackupCheck::new(&doc).run().is_ok());
+    let db = migrated();
+    Restorer::new(&db).replace_all(&doc).unwrap();
+    let restored = BackupReader::new(&db).snapshot(0).unwrap();
+    let mut names: Vec<String> = restored.projects.into_iter().map(|p| p.name).collect();
+    names.sort();
+    assert_eq!(names, ["Ärger", "ärger"]);
 }
