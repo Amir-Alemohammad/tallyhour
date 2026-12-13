@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use tallyhour_lib::errors::AppError;
 use tallyhour_lib::ports::{IdleSource, Notifier, SnapshotSource, TrayView, UiSignal};
+use tallyhour_lib::services::DataEpoch;
 use tallyhour_lib::types::{IdlePromptView, IdleReading, Notice, TrackingSnapshot, TrayChange};
 
 /// Serves a snapshot the test sets, or panics after `explode`; a clone shares it.
@@ -10,6 +11,7 @@ use tallyhour_lib::types::{IdlePromptView, IdleReading, Notice, TrackingSnapshot
 pub struct FakeSnapshots {
     served: Arc<Mutex<Result<TrackingSnapshot, AppError>>>,
     exploding: Arc<AtomicBool>,
+    restore_on_read: Arc<Mutex<Option<Arc<DataEpoch>>>>,
 }
 
 impl FakeSnapshots {
@@ -17,7 +19,14 @@ impl FakeSnapshots {
         FakeSnapshots {
             served: Arc::new(Mutex::new(served)),
             exploding: Arc::new(AtomicBool::new(false)),
+            restore_on_read: Arc::new(Mutex::new(None)),
         }
+    }
+
+    /// Bumps `epoch` during the next read only, as a restore that held the database lock while
+    /// the tick waited for it: the snapshot served is already the restored data.
+    pub fn restore_during_next_read(&self, epoch: &Arc<DataEpoch>) {
+        *self.restore_on_read.lock().unwrap() = Some(Arc::clone(epoch));
     }
 
     /// Serves `served` from now on, and stops panicking.
@@ -38,6 +47,9 @@ impl SnapshotSource for FakeSnapshots {
             !self.exploding.load(Ordering::SeqCst),
             "a bug in one tick (test)"
         );
+        if let Some(epoch) = self.restore_on_read.lock().unwrap().take() {
+            epoch.bump();
+        }
         self.served.lock().unwrap().clone()
     }
 }

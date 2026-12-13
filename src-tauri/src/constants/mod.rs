@@ -149,8 +149,15 @@ pub const IMPORT_NEW_TAGS: &str = "new tags";
 /// Backup file names: `tallyhour-backup-2026-12-13.json`.
 pub const BACKUP_FILE_PREFIX: &str = "tallyhour-backup-";
 pub const BACKUP_FILE_DATE: &str = "%Y-%m-%d";
-/// The copy of the old data a restore writes beside the database file first.
-pub const SAFETY_COPY_FORMAT: &str = "tallyhour-before-restore-%Y-%m-%d_%H%M%S.db";
+/// The copy of the old data a restore writes beside the database file first:
+/// `tallyhour-before-restore-2026-12-13_101500.db`, then `…-2.db` when that name is taken.
+pub const SAFETY_COPY_STEM: &str = "tallyhour-before-restore-%Y-%m-%d_%H%M%S";
+pub const SAFETY_COPY_EXTENSION: &str = ".db";
+/// Names a restore tries for its safety copy before refusing.
+pub const SAFETY_COPY_ATTEMPTS: u32 = 9;
+/// Refusal when every safety copy name is taken; nothing is replaced.
+pub const RESTORE_COPY_TAKEN: &str =
+    "The current data could not be copied first, so nothing was restored";
 pub const RESTORE_FIGURE_MADE: &str = "Backup made";
 pub const RESTORE_FIGURE_ENTRIES: &str = "Entries";
 pub const RESTORE_FIGURE_PROJECTS: &str = "Projects";

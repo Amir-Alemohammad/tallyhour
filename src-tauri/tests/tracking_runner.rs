@@ -260,7 +260,8 @@ fn a_restore_forgets_the_long_timer_warning_and_redraws_the_tray() {
     let drawn = rig.tray.changes().len();
     rig.runner.step(t + 1_000);
     assert_eq!(rig.notifier.sent().len(), 1);
-    DataReset::new(&rig.inbox, &rig.epoch).after_restore(&rig.ui);
+    DataReset::new(&rig.inbox).after_restore(&rig.ui);
+    rig.epoch.bump();
     assert_eq!(rig.ui.timer_changes(), 1);
     rig.runner.step(t + 2_000);
     assert_eq!(rig.notifier.sent().len(), 2); // the restored entry warns again
@@ -282,7 +283,8 @@ fn a_restore_forgets_the_away_stretch_and_the_waiting_prompt() {
     rig.idle.set(Some(2_000));
     rig.runner.step(t + 120_000);
     assert!(rig.inbox.pending().is_some());
-    DataReset::new(&rig.inbox, &rig.epoch).after_restore(&rig.ui);
+    DataReset::new(&rig.inbox).after_restore(&rig.ui);
+    rig.epoch.bump();
     assert!(rig.inbox.pending().is_none());
     rig.idle.set(Some(600_000));
     rig.runner.step(t + 720_000);
@@ -291,4 +293,44 @@ fn a_restore_forgets_the_away_stretch_and_the_waiting_prompt() {
     rig.runner.step(t + 840_000);
     assert_eq!(rig.ui.prompts().len(), 1); // nothing asked about the stretch before the restore
     assert!(rig.inbox.pending().is_none());
+}
+
+#[test]
+fn a_restore_landing_while_the_tick_reads_the_snapshot_warns_once() {
+    let t = RunnerRig::mon_0930();
+    let mut rig = RunnerRig::new(Some(RunnerRig::spec_hours_old(12)));
+    rig.snapshots.restore_during_next_read(&rig.epoch);
+    rig.runner.step(t);
+    rig.runner.step(t + 1_000);
+    rig.runner.step(t + 2_000);
+    assert_eq!(rig.notifier.sent().len(), 1);
+}
+
+#[test]
+fn a_restore_landing_while_the_tick_reads_the_snapshot_asks_nothing_stale() {
+    let t = RunnerRig::mon_0930();
+    let mut rig = RunnerRig::new(Some(RunnerRig::spec()));
+    rig.idle.set(Some(600_000));
+    rig.runner.step(t);
+    rig.snapshots.restore_during_next_read(&rig.epoch);
+    rig.idle.set(Some(2_000));
+    rig.runner.step(t + 120_000);
+    rig.runner.step(t + 121_000);
+    assert!(rig.ui.prompts().is_empty());
+    assert!(rig.inbox.pending().is_none());
+}
+
+#[test]
+fn the_runner_drops_a_waiting_prompt_when_the_data_is_replaced() {
+    let t = RunnerRig::mon_0930();
+    let mut rig = RunnerRig::new(Some(RunnerRig::spec()));
+    rig.idle.set(Some(600_000));
+    rig.runner.step(t);
+    rig.idle.set(Some(2_000));
+    rig.runner.step(t + 120_000);
+    assert!(rig.inbox.pending().is_some());
+    rig.epoch.bump();
+    rig.runner.step(t + 121_000);
+    assert!(rig.inbox.pending().is_none());
+    assert_eq!(rig.ui.timer_changes(), 1);
 }

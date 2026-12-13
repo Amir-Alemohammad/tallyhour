@@ -6,12 +6,15 @@ use support::import_fixture::ImportFixture;
 use support::{d, migrated, tempdir};
 use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_lib::app::PendingFiles;
-use tallyhour_lib::constants::RESTORE_MAX_BYTES;
+use tallyhour_lib::constants::{RESTORE_MAX_BYTES, SAFETY_COPY_ATTEMPTS};
 use tallyhour_lib::errors::AppError;
-use tallyhour_lib::services::{BackupService, RestoreService, RestoreStaging, SafetyCopyName};
+use tallyhour_lib::services::{
+    BackupService, DataEpoch, RestoreService, RestoreStaging, SafetyCopyName,
+};
 use tallyhour_lib::types::RestoreDone;
 use tallyhour_lib::views::RestoreMapper;
 use tallyhour_store::backup::json::BackupJson;
+use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
 
 // BackupService: the JSON backup written where the save dialog pointed.
@@ -110,13 +113,38 @@ fn confirm_writes_the_safety_copy_then_replaces() {
             message: "Backup restored. The old data was saved as tallyhour-before-restore-2026-12-13_101500.db".into(),
         }
     );
-    assert!(dir.path().join(&done.safety_copy).exists());
+    let copy = Database::open(&dir.path().join(&done.safety_copy)).unwrap();
+    assert_eq!(EntryRepo::new(&copy).count().unwrap(), 2);
     assert_eq!(EntryRepo::new(&db).count().unwrap(), 0);
+}
+
+#[test]
+fn a_taken_safety_copy_name_gets_a_number() {
+    let dir = tempdir();
+    let (db, db_path) = BackupFixture::rich_store(&dir);
+    let now = d(2026, 12, 13).and_hms_opt(10, 15, 0).unwrap();
     assert_eq!(
-        SafetyCopyName::beside(&db_path, now),
-        dir.path()
-            .join("tallyhour-before-restore-2026-12-13_101500.db")
+        (
+            SafetyCopyName::beside(&db_path, now, 1),
+            SafetyCopyName::beside(&db_path, now, 2)
+        ),
+        (
+            dir.path()
+                .join("tallyhour-before-restore-2026-12-13_101500.db"),
+            dir.path()
+                .join("tallyhour-before-restore-2026-12-13_101500-2.db")
+        )
     );
+    std::fs::write(SafetyCopyName::beside(&db_path, now, 1), b"taken").unwrap();
+    let zone = FixedOffsetZone::utc();
+    let done = RestoreService::new(&db, &zone)
+        .confirm(&BackupFixture::staged_empty(), &db_path, now)
+        .unwrap();
+    assert_eq!(
+        done.safety_copy,
+        "tallyhour-before-restore-2026-12-13_101500-2.db"
+    );
+    assert_eq!(EntryRepo::new(&db).count().unwrap(), 0);
 }
 
 #[test]
@@ -124,16 +152,19 @@ fn no_safety_copy_means_no_restore() {
     let dir = tempdir();
     let (db, db_path) = BackupFixture::rich_store(&dir);
     let now = d(2026, 12, 13).and_hms_opt(10, 15, 0).unwrap();
-    let taken = dir
-        .path()
-        .join("tallyhour-before-restore-2026-12-13_101500.db");
-    std::fs::write(&taken, b"taken").unwrap();
+    for attempt in 1..=SAFETY_COPY_ATTEMPTS {
+        std::fs::write(SafetyCopyName::beside(&db_path, now, attempt), b"taken").unwrap();
+    }
     let zone = FixedOffsetZone::utc();
-    assert!(RestoreService::new(&db, &zone)
-        .confirm(&BackupFixture::staged_empty(), &db_path, now)
-        .is_err());
+    assert_eq!(
+        RestoreService::new(&db, &zone).confirm(&BackupFixture::staged_empty(), &db_path, now),
+        Err(AppError::InvalidInput(
+            "The current data could not be copied first, so nothing was restored".into()
+        ))
+    );
     assert_eq!(EntryRepo::new(&db).count().unwrap(), 2);
-    assert_eq!(std::fs::read(&taken).unwrap(), b"taken");
+    let first = SafetyCopyName::beside(&db_path, now, 1);
+    assert_eq!(std::fs::read(first).unwrap(), b"taken");
 }
 
 #[test]
@@ -149,7 +180,7 @@ fn a_damaged_backup_replaces_nothing_and_the_safety_copy_stays() {
         ))
     );
     assert_eq!(EntryRepo::new(&db).count().unwrap(), 2);
-    assert!(SafetyCopyName::beside(&db_path, now).exists());
+    assert!(SafetyCopyName::beside(&db_path, now, 1).exists());
 }
 
 // RestoreStaging: what the restore commands run once the dialog has given a path.
@@ -159,7 +190,8 @@ fn stages_a_picked_backup_and_previews_it() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
     let zone = FixedOffsetZone::utc();
-    let staging = RestoreStaging::new(&pending, &state, &zone);
+    let epoch = DataEpoch::default();
+    let staging = RestoreStaging::new(&pending, &state, &epoch, &zone);
     let preview = staging
         .stage(&BackupFixture::on_disk(&dir, BackupFixture::RICH))
         .unwrap();
@@ -181,7 +213,8 @@ fn a_refused_backup_clears_the_earlier_pick() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
     let zone = FixedOffsetZone::utc();
-    let staging = RestoreStaging::new(&pending, &state, &zone);
+    let epoch = DataEpoch::default();
+    let staging = RestoreStaging::new(&pending, &state, &epoch, &zone);
     let again = Err(AppError::InvalidInput("Pick the file again".into()));
     staging
         .stage(&BackupFixture::on_disk(&dir, BackupFixture::RICH))
@@ -216,17 +249,20 @@ fn confirm_uses_the_staged_backup_up_even_when_it_fails() {
     let (_dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
     let zone = FixedOffsetZone::utc();
-    let staging = RestoreStaging::new(&pending, &state, &zone);
+    let epoch = DataEpoch::default();
+    let staging = RestoreStaging::new(&pending, &state, &epoch, &zone);
     let now = d(2026, 12, 13).and_hms_opt(10, 15, 0).unwrap();
     let again = Err(AppError::InvalidInput("Pick the file again".into()));
     pending.restore.put(BackupFixture::staged_damaged());
     assert!(staging.confirm(now).is_err());
     assert_eq!(staging.confirm(now), again);
+    assert_eq!(epoch.current(), 0);
     pending.restore.put(BackupFixture::staged_empty());
     let later = now + chrono::Duration::seconds(1);
     assert_eq!(
         staging.confirm(later).unwrap().safety_copy,
         "tallyhour-before-restore-2026-12-13_101501.db"
     );
+    assert_eq!(epoch.current(), 1);
     assert_eq!(staging.confirm(later), again);
 }

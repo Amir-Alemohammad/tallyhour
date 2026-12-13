@@ -37,7 +37,8 @@ pub async fn restore_pick<R: Runtime>(
     tauri::async_runtime::spawn_blocking(move || {
         let pending = app.state::<PendingFiles>();
         let state = app.state::<AppState>();
-        RestoreStaging::new(&pending, &state, &SystemZone).stage(&path)
+        let epoch = app.state::<Arc<DataEpoch>>();
+        RestoreStaging::new(&pending, &state, &epoch, &SystemZone).stage(&path)
     })
     .await
     .map_err(|error| AppError::Internal(error.to_string()))?
@@ -45,8 +46,9 @@ pub async fn restore_pick<R: Runtime>(
 }
 
 /// Replaces all data with the staged backup, after copying the database beside itself; the
-/// staged backup is used up either way. On success, drops every in-memory state about the old
-/// data. Runs off the main thread.
+/// staged backup is used up either way. On success the data epoch was bumped under the database
+/// lock (the tracking runner forgets its memory on its next tick); then the waiting idle prompt
+/// is dropped and the window told to reload. Runs off the main thread.
 #[tauri::command(rename_all = "snake_case", async)]
 pub fn restore_confirm<R: Runtime>(
     app: AppHandle<R>,
@@ -56,12 +58,12 @@ pub fn restore_confirm<R: Runtime>(
     epoch: State<'_, Arc<DataEpoch>>,
 ) -> Result<RestoreDone, AppError> {
     let local_now = SystemZone.local(Clock::now_ms());
-    let done = RestoreStaging::new(&pending, &state, &SystemZone).confirm(local_now)?;
-    DataReset::new(&inbox, &epoch).after_restore(&TauriUiSignal::new(app));
+    let done = RestoreStaging::new(&pending, &state, &epoch, &SystemZone).confirm(local_now)?;
+    DataReset::new(&inbox).after_restore(&TauriUiSignal::new(app));
     Ok(done)
 }
 
-/// Drops the staged backup. Runs off the main thread, as it may wait for a running preview.
+/// Drops the staged backup, so a later confirm finds nothing. Runs off the main thread.
 #[tauri::command(rename_all = "snake_case", async)]
 pub fn restore_cancel(pending: State<'_, PendingFiles>) {
     pending.restore.clear();

@@ -1,4 +1,5 @@
-use std::path::Path;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 
 use chrono::NaiveDateTime;
 use tallyhour_core::zone::LocalZone;
@@ -6,9 +7,11 @@ use tallyhour_store::backup::json::BackupJson;
 use tallyhour_store::backup::restorer::Restorer;
 use tallyhour_store::backup::safety_copy::SafetyCopy;
 use tallyhour_store::database::Database;
+use tallyhour_store::error::StoreError;
 use tallyhour_store::repos::entries::EntryRepo;
 
 use super::{PathName, SafetyCopyName};
+use crate::constants::RESTORE_COPY_TAKEN;
 use crate::errors::AppError;
 use crate::types::{PickedFile, RestoreDone, RestorePreview, StagedBackup};
 use crate::views::RestoreMapper;
@@ -46,9 +49,20 @@ impl<'a> RestoreService<'a> {
         db_path: &Path,
         local_now: NaiveDateTime,
     ) -> Result<RestoreDone, AppError> {
-        let copy = SafetyCopyName::beside(db_path, local_now);
-        SafetyCopy::write(self.db, &copy)?;
+        let copy = self.safety_copy(db_path, local_now)?;
         Restorer::new(self.db).replace_all(&staged.doc)?;
         Ok(RestoreMapper::done(&PathName::of(&copy)))
+    }
+
+    /// Writes the copy under the first name not taken yet; an existing file is never touched.
+    fn safety_copy(&self, db_path: &Path, local_now: NaiveDateTime) -> Result<PathBuf, AppError> {
+        for copy in SafetyCopyName::candidates(db_path, local_now) {
+            match SafetyCopy::write(self.db, &copy) {
+                Ok(()) => return Ok(copy),
+                Err(StoreError::Io(error)) if error.kind() == ErrorKind::AlreadyExists => {}
+                Err(error) => return Err(error.into()),
+            }
+        }
+        Err(AppError::InvalidInput(RESTORE_COPY_TAKEN.into()))
     }
 }
