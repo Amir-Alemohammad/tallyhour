@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use tallyhour_core::types::entry::TimeEntry;
 use tallyhour_core::types::ids::{EntryId, ProjectId, TagId};
@@ -185,4 +185,63 @@ pub fn period_input(start: &str, end: &str) -> tallyhour_lib::types::PeriodInput
         start: start.to_string(),
         end: end.to_string(),
     }
+}
+
+pub fn ym(year: i32, month: u32) -> tallyhour_core::types::YearMonth {
+    tallyhour_core::types::YearMonth { year, month }
+}
+
+pub fn november() -> tallyhour_core::types::Period {
+    tallyhour_core::types::Period::new(d(2026, 11, 1), d(2026, 11, 30)).unwrap()
+}
+
+/// Monthly 2600, overtime at 1x, deduction on.
+pub fn monthly() -> tallyhour_core::types::Settings {
+    tallyhour_core::types::Settings {
+        amount: rust_decimal_macros::dec!(2600),
+        ..Default::default()
+    }
+}
+
+/// A report over `period` holding one unassigned entry of `minutes`: on Nov 2 at 08:00 UTC when
+/// the period contains it, else on the period's first day.
+pub fn november_report(
+    settings: &tallyhour_core::types::Settings,
+    required: &tallyhour_core::required::RequiredHours,
+    period: tallyhour_core::types::Period,
+    minutes: i64,
+) -> tallyhour_core::types::report::Report {
+    use tallyhour_core::types::report::{GroupBy, ReportFilter, ReportInput};
+    let day = if period.contains(d(2026, 11, 2)) {
+        d(2026, 11, 2)
+    } else {
+        period.start
+    };
+    let start = utc(day.year(), day.month(), day.day(), 8, 0);
+    let entries = [entry(1, start, Some(start + minutes * 60_000), None, &[])];
+    let zone = tallyhour_core::zone::FixedOffsetZone::new(0);
+    tallyhour_core::report::builder::ReportBuilder::try_build(&ReportInput {
+        entries: &entries,
+        projects: &[],
+        tags: &[],
+        settings,
+        required,
+        period,
+        filter: ReportFilter::default(),
+        group_by: GroupBy::Project,
+        zone: &zone,
+    })
+    .unwrap()
+}
+
+/// The KPI tiles of one entry of `minutes` in `period`, with 145 default required hours.
+pub fn kpis(
+    settings: &tallyhour_core::types::Settings,
+    period: tallyhour_core::types::Period,
+    minutes: i64,
+) -> tallyhour_lib::types::ReportKpis {
+    let required = tallyhour_core::required::RequiredHours::new(145, Default::default());
+    let report = november_report(settings, &required, period, minutes);
+    let note = tallyhour_lib::views::RequiredNoteMapper::note(&period, &required);
+    tallyhour_lib::views::KpiMapper::kpis(&report, settings, note)
 }

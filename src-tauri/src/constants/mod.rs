@@ -49,3 +49,21 @@ pub const PRESET_LABELS: [&str; 9] = [
     "This year",
     "Last year",
 ];
+
+// Reports
+pub const WHOLE_PERCENT: u32 = 100;
+pub const ENTRY_SINGULAR: &str = "entry";
+pub const ENTRY_PLURAL: &str = "entries";
+pub const SIGN_EXTRA: &str = "+";
+pub const SIGN_MISSING: &str = "−";
+pub const LABEL_EXTRA_HOURS: &str = "Extra hours";
+pub const LABEL_MISSING_HOURS: &str = "Missing hours";
+pub const NOTE_NOT_PAID: &str = "Not paid";
+pub const NOTE_DEDUCTED: &str = "Deducted from salary";
+pub const NOTE_NOT_DEDUCTED: &str = "Not deducted";
+pub const NOTE_SALARY_HOURLY: &str = "Hourly rate × hours";
+pub const NOTE_SALARY_OVERTIME_UNPAID: &str = "Monthly salary, overtime not paid";
+pub const REQUIRED_NOTE_DEFAULT: &str = "default";
+pub const REQUIRED_NOTE_OVERRIDDEN: &str = "set for this month";
+pub const REQUIRED_NOTE_SPREAD: &str = "a month, spread over working days";
+pub const REQUIRED_NOTE_MONTHS_DIFFER: &str = "Months differ; spread over working days";
