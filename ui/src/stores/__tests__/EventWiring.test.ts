@@ -11,14 +11,16 @@ describe("EventWiring", () => {
   let events: FakeEventsApi;
   let timer: TimerSync;
   let idle: IdleStore;
+  let toasts: ToastStore;
   let wiring: EventWiring;
 
   beforeEach(() => {
     events = new FakeEventsApi();
     timer = new TimerSync({ load: async () => {} }, { reload: () => {} });
     vi.spyOn(timer, "refresh").mockResolvedValue(undefined);
-    idle = new IdleStore(new FakeIdleApi(), new ToastStore(), () => {});
-    wiring = new EventWiring(events, timer, idle);
+    toasts = new ToastStore();
+    idle = new IdleStore(new FakeIdleApi(), toasts, () => {});
+    wiring = new EventWiring(events, timer, idle, toasts);
   });
 
   it("routes backend events and stops listening", async () => {
@@ -42,5 +44,30 @@ describe("EventWiring", () => {
     await expect(wiring.start()).rejects.toThrow("listen failed");
     expect(events.unlisteners).toHaveLength(1);
     expect(events.unlisteners[0]).toHaveBeenCalledTimes(1);
+  });
+
+  it("watch reports a start failure and its stop is a safe no-op", async () => {
+    events.listen.mockRejectedValueOnce({ code: "invalid_input", message: "listen failed" });
+    const stop = wiring.watch();
+    await vi.waitFor(() => expect(get(toasts.current)?.text).toBe("listen failed"));
+    expect(() => stop()).not.toThrow();
+  });
+
+  it("watch stopped before start resolves unlistens both once it does", async () => {
+    const stop = wiring.watch();
+    stop();
+    await vi.waitFor(() => expect(events.unlisteners).toHaveLength(2));
+    await vi.waitFor(() =>
+      expect(events.unlisteners.every((unlisten) => unlisten.mock.calls.length === 1)).toBe(true),
+    );
+  });
+
+  it("watch stopped after start resolves unlistens both", async () => {
+    const stop = wiring.watch();
+    await vi.waitFor(() => expect(events.unlisteners).toHaveLength(2));
+    stop();
+    await vi.waitFor(() =>
+      expect(events.unlisteners.every((unlisten) => unlisten.mock.calls.length === 1)).toBe(true),
+    );
   });
 });

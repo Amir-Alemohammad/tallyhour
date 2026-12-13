@@ -63,7 +63,7 @@
   const trackerStore = new TrackerStore(new TrackerService(), toasts, () => views.reload());
   const timerSync = new TimerSync(trackerStore, views);
   const idle = new IdleStore(new IdleService(), toasts, () => void timerSync.refresh());
-  const wiring = new EventWiring(new BackendEvents(), timerSync, idle);
+  const wiring = new EventWiring(new BackendEvents(), timerSync, idle, toasts);
   const dayWatch = new DayWatch(ticker, timerSync);
   const appControl = new AppControlService();
   const catalog = new CatalogStore(new CatalogService(), toasts);
@@ -83,10 +83,10 @@
     void trackerStore.load();
     void idle.load();
     const stopDayWatch = dayWatch.start();
-    const stopWiring = wiring.start();
+    const stopWiring = wiring.watch();
     return () => {
       stopDayWatch();
-      void stopWiring.then((stop) => stop());
+      stopWiring();
     };
   });
 

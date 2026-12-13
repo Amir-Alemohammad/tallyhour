@@ -196,6 +196,44 @@ describe("App", () => {
     });
   });
 
+  it("Cmd+Q quits", async () => {
+    render(App);
+    await user.keyboard("{Meta>}q{/Meta}");
+    await vi.waitFor(() => expect(commands).toContain("quit_app"));
+  });
+
+  it("quits from a non-Latin layout, where the key is not q", async () => {
+    render(App);
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ض", code: "KeyQ", ctrlKey: true, cancelable: true }),
+    );
+    await vi.waitFor(() => expect(commands).toContain("quit_app"));
+  });
+
+  it("Ctrl+Shift+Q does not quit and is not prevented", async () => {
+    render(App);
+    const event = new KeyboardEvent("keydown", {
+      key: "Q",
+      code: "KeyQ",
+      ctrlKey: true,
+      shiftKey: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(event);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(event.defaultPrevented).toBe(false);
+    expect(commands).not.toContain("quit_app");
+  });
+
+  it("Enter in the description sends the typed text", async () => {
+    const view = render(App);
+    await user.type(view.getByLabelText("What are you working on?"), "Write tests{Enter}");
+    await vi.waitFor(() => expect(commands).toContain("start_timer"));
+    expect(lastPayload("start_timer")).toMatchObject({
+      fields: { description: "Write tests" },
+    });
+  });
+
   it("Ctrl+Q quits", async () => {
     render(App);
     await user.keyboard("{Control>}q{/Control}");
