@@ -14,7 +14,6 @@
   import type { ProjectView } from "../../types/generated/ProjectView";
   import type { SpanInput } from "../../types/generated/SpanInput";
   import type { TagView } from "../../types/generated/TagView";
-  import type { PickerItem } from "../../types/picker";
   import type { EntryFormState } from "../../types/tracker";
 
   let {
@@ -39,28 +38,7 @@
   let form = $state<EntryFormState>(untrack(() => ({ ...initial, tagIds: [...initial.tagIds] })));
 
   const minutes = $derived(TimeText.spanMinutes(form.from, form.to));
-  const choices = $derived(projects.filter((p) => !p.archived || p.id === entry?.project_id));
-  const items = $derived<PickerItem<number | null>[]>([
-    { value: null, label: "No project", muted: true },
-    ...choices.map((p, index) => ({
-      value: p.id,
-      label: p.name,
-      color: p.color,
-      separator: index === 0,
-    })),
-  ]);
-
-  function pickProject(id: number | null) {
-    form.projectId = id;
-    const project = projects.find((p) => p.id === id);
-    if (project) form.billable = project.billable_default;
-  }
-
-  function toggleTag(id: number) {
-    form.tagIds = form.tagIds.includes(id)
-      ? form.tagIds.filter((tagId) => tagId !== id)
-      : [...form.tagIds, id];
-  }
+  const items = $derived(EntryForm.projectItems(projects, entry?.project_id ?? null));
 
   function save() {
     onsave(EntryForm.fields(form), EntryForm.span(form), EntryForm.spanChanged(form, entry));
@@ -78,7 +56,13 @@
   </div>
   <div class="field">
     <span class="lbl">Project</span>
-    <Picker {items} value={form.projectId} onpick={pickProject} ariaLabel="Project" fullWidth />
+    <Picker
+      {items}
+      value={form.projectId}
+      onpick={(id) => (form = EntryForm.withProject(form, id, projects))}
+      ariaLabel="Project"
+      fullWidth
+    />
   </div>
   <div class="field">
     <span class="lbl">Tags</span>
@@ -91,7 +75,7 @@
           aria-pressed={on}
           style:background={on ? "var(--accent)" : "var(--panel)"}
           style:color={on ? "var(--accentInk)" : "var(--text)"}
-          onclick={() => toggleTag(tag.id)}
+          onclick={() => (form.tagIds = EntryForm.toggleTag(form.tagIds, tag.id))}
         >
           {tag.name}
         </button>

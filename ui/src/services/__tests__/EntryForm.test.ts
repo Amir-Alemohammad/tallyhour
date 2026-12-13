@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FakeTrackerApi } from "../../stores/__tests__/support/FakeTrackerApi";
+import type { ProjectView } from "../../types/generated/ProjectView";
 import { EntryForm } from "../EntryForm";
 
 const view = FakeTrackerApi.view;
@@ -48,4 +49,42 @@ describe("EntryForm", () => {
       to: "10:00",
     });
   });
+
+  it("toggleTag adds a missing tag and removes a present one", () => {
+    const tags = [1, 2];
+    expect(EntryForm.toggleTag(tags, 3)).toEqual([1, 2, 3]);
+    expect(EntryForm.toggleTag(tags, 1)).toEqual([2]);
+    expect(tags).toEqual([1, 2]);
+  });
+
+  it("withProject applies the picked project's billable default", () => {
+    const state = EntryForm.blank("2026-12-11", "09:00", "10:00", null, true);
+    expect(EntryForm.withProject(state, 5, projects)).toMatchObject({
+      projectId: 5,
+      billable: false,
+    });
+    expect(EntryForm.withProject(state, 1, projects)).toMatchObject({
+      projectId: 1,
+      billable: true,
+    });
+    const none = EntryForm.withProject({ ...state, billable: false }, null, projects);
+    expect(none).toMatchObject({ projectId: null, billable: false });
+    expect(state.projectId).toBeNull();
+  });
+
+  it("projectItems leads with No project, hides archived unless current, separates projects", () => {
+    const items = EntryForm.projectItems(projects, null);
+    expect(items.map((i) => i.label)).toEqual(["No project", "Platform API", "Research"]);
+    expect(items[0]).toMatchObject({ value: null, muted: true });
+    expect(items[1]).toMatchObject({ value: 1, color: "#4C8DFF", separator: true });
+    expect(items[2].separator).toBe(false);
+    const withArchived = EntryForm.projectItems(projects, 9);
+    expect(withArchived.map((i) => i.label)).toContain("Old client");
+  });
 });
+
+const projects: ProjectView[] = [
+  { id: 1, name: "Platform API", color: "#4C8DFF", billable_default: true, archived: false },
+  { id: 9, name: "Old client", color: "#E5484D", billable_default: true, archived: true },
+  { id: 5, name: "Research", color: "#2BB3A3", billable_default: false, archived: false },
+];

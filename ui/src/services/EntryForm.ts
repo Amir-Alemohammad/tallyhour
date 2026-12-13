@@ -1,6 +1,9 @@
+import { NO_PROJECT_LABEL } from "../constants/tracker";
 import type { EntryFields } from "../types/generated/EntryFields";
 import type { EntryView } from "../types/generated/EntryView";
+import type { ProjectView } from "../types/generated/ProjectView";
 import type { SpanInput } from "../types/generated/SpanInput";
+import type { PickerItem } from "../types/picker";
 import type { EntryFormState } from "../types/tracker";
 
 /** Maps between entry views, the dialog's form state and the IPC payloads. */
@@ -53,5 +56,41 @@ export class EntryForm {
   static spanChanged(state: EntryFormState, original: EntryView | null): boolean {
     if (original === null) return true;
     return state.date !== original.date || state.from !== original.from || state.to !== original.to;
+  }
+
+  /** A new tag list with `id` added, or removed when it was already there. */
+  static toggleTag(tagIds: number[], id: number): number[] {
+    return tagIds.includes(id) ? tagIds.filter((tagId) => tagId !== id) : [...tagIds, id];
+  }
+
+  /** Picks a project; a real project also sets billable to its default. */
+  static withProject(
+    state: EntryFormState,
+    id: number | null,
+    projects: ProjectView[],
+  ): EntryFormState {
+    const project = projects.find((p) => p.id === id);
+    return {
+      ...state,
+      projectId: id,
+      billable: project ? project.billable_default : state.billable,
+    };
+  }
+
+  /** `No project`, then active projects plus the entry's own project even when archived. */
+  static projectItems(
+    projects: ProjectView[],
+    currentId: number | null,
+  ): PickerItem<number | null>[] {
+    const choices = projects.filter((p) => !p.archived || p.id === currentId);
+    return [
+      { value: null, label: NO_PROJECT_LABEL, muted: true },
+      ...choices.map((p, index) => ({
+        value: p.id,
+        label: p.name,
+        color: p.color,
+        separator: index === 0,
+      })),
+    ];
   }
 }
