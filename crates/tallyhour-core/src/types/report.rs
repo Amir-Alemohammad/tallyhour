@@ -1,0 +1,85 @@
+use chrono::{NaiveDate, NaiveTime};
+use serde::{Deserialize, Serialize};
+
+use super::entry::TimeEntry;
+use super::ids::{EntryId, ProjectId, TagId};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ProjectFilter {
+    Any,
+    Only(ProjectId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TagFilter {
+    Any,
+    Only(TagId),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BillableFilter {
+    Any,
+    Yes,
+    No,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReportFilter {
+    pub project: ProjectFilter,
+    pub tag: TagFilter,
+    pub billable: BillableFilter,
+}
+
+impl Default for ReportFilter {
+    fn default() -> Self {
+        ReportFilter {
+            project: ProjectFilter::Any,
+            tag: TagFilter::Any,
+            billable: BillableFilter::Any,
+        }
+    }
+}
+
+impl ReportFilter {
+    pub fn matches(&self, entry: &TimeEntry) -> bool {
+        self.matches_project(entry) && self.matches_tag(entry) && self.matches_billable(entry)
+    }
+
+    fn matches_project(&self, entry: &TimeEntry) -> bool {
+        match self.project {
+            ProjectFilter::Any => true,
+            ProjectFilter::Only(id) => entry.project_id == Some(id),
+        }
+    }
+
+    fn matches_tag(&self, entry: &TimeEntry) -> bool {
+        match self.tag {
+            TagFilter::Any => true,
+            TagFilter::Only(id) => entry.tag_ids.contains(&id),
+        }
+    }
+
+    fn matches_billable(&self, entry: &TimeEntry) -> bool {
+        match self.billable {
+            BillableFilter::Any => true,
+            BillableFilter::Yes => entry.billable,
+            BillableFilter::No => !entry.billable,
+        }
+    }
+}
+
+/// One finished entry, resolved for reports, salary and exports.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReportRow {
+    pub entry_id: EntryId,
+    pub description: String,
+    pub project_id: Option<ProjectId>,
+    pub project_name: String,
+    pub project_color: String,
+    pub tag_names: Vec<String>,
+    pub billable: bool,
+    pub date: NaiveDate,
+    pub start: NaiveTime,
+    pub end: NaiveTime,
+    pub minutes: i64,
+}

@@ -19,3 +19,5 @@ pub const PERIOD_LABEL_SEPARATOR: &str = " – ";
 pub const MAX_AMOUNT_DECIMAL_PLACES: u32 = 4;
 pub const MAX_DECIMAL_PLACES: u32 = 28;
 pub const DAYS_PER_WEEK: i64 = 7;
+pub const MILLIS_PER_MINUTE: i64 = 60_000;
+pub const MILLIS_PER_MINUTE_HALF: i64 = MILLIS_PER_MINUTE / 2;

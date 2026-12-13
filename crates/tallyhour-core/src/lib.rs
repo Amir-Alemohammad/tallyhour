@@ -4,6 +4,7 @@ pub mod duration;
 pub mod money;
 pub mod pay;
 pub mod period;
+pub mod report;
 pub mod required;
 pub mod rounding;
 pub mod types;
