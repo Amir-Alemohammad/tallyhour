@@ -21,15 +21,14 @@ use tallyhour_store::repos::entries::EntryRepo;
 
 #[test]
 fn backs_up_to_the_picked_path_as_json() {
-    let dir = tempdir();
-    let db = migrated();
-    BackupFixture::rich(&db);
+    let (dir, state) = ImportFixture::state();
+    BackupFixture::rich_state(&state);
     assert_eq!(
         BackupService::file_name(d(2026, 12, 13)),
         "tallyhour-backup-2026-12-13.json"
     );
-    assert_eq!(BackupService::new(&db).save_if_picked(None, 0), Ok(None));
-    let saved = BackupService::new(&db)
+    assert_eq!(BackupService::new(&state).save_if_picked(None, 0), Ok(None));
+    let saved = BackupService::new(&state)
         .save_if_picked(Some(dir.path().join("mine")), 0)
         .unwrap()
         .unwrap();

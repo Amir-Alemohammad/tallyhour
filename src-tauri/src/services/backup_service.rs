@@ -3,21 +3,22 @@ use std::path::PathBuf;
 use chrono::NaiveDate;
 use tallyhour_store::backup::json::BackupJson;
 use tallyhour_store::backup::reader::BackupReader;
-use tallyhour_store::database::Database;
 
 use super::SaveTarget;
+use crate::app::AppState;
 use crate::constants::{BACKUP_FILE_DATE, BACKUP_FILE_PREFIX, BACKUP_FILTER};
 use crate::errors::AppError;
 use crate::types::ExportSaved;
 
-/// Writes the whole database as a JSON backup where the user chose.
+/// Writes the whole database as a JSON backup where the user chose. Only the snapshot runs
+/// under the database lock; serializing and writing the file come after it is released.
 pub struct BackupService<'a> {
-    db: &'a Database,
+    state: &'a AppState,
 }
 
 impl<'a> BackupService<'a> {
-    pub fn new(db: &'a Database) -> BackupService<'a> {
-        BackupService { db }
+    pub fn new(state: &'a AppState) -> BackupService<'a> {
+        BackupService { state }
     }
 
     /// The name the save dialog suggests: `tallyhour-backup-2026-12-13.json`.
@@ -40,7 +41,9 @@ impl<'a> BackupService<'a> {
             return Ok(None);
         };
         let target = SaveTarget::resolve(picked, BACKUP_FILTER.extension)?;
-        let doc = BackupReader::new(self.db).snapshot(now_ms)?;
+        let doc = self
+            .state
+            .with_db(|db| Ok(BackupReader::new(db).snapshot(now_ms)?))?;
         let bytes = BackupJson::to_bytes(&doc)?;
         SaveTarget::write(&target, &bytes).map(Some)
     }

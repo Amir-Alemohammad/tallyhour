@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use tallyhour_lib::app::AppState;
 use tallyhour_lib::types::{PickedFile, StagedBackup};
 use tallyhour_store::backup::json::BackupJson;
 use tallyhour_store::backup::restorer::Restorer;
@@ -24,6 +25,16 @@ impl BackupFixture {
     pub fn rich(db: &Database) {
         Restorer::new(db)
             .replace_all(&BackupJson::parse(Self::RICH).unwrap())
+            .unwrap();
+    }
+
+    /// Replaces everything behind the app's lock with the rich backup's rows.
+    pub fn rich_state(state: &AppState) {
+        state
+            .with_db(|db| {
+                Self::rich(db);
+                Ok(())
+            })
             .unwrap();
     }
 

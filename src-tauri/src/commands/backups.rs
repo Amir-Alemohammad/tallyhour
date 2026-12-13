@@ -22,7 +22,7 @@ pub async fn backup_save<R: Runtime>(
 ) -> Result<Option<ExportSaved>, AppError> {
     let file_name = BackupService::file_name(Now::system().today);
     let picked = SavePicker::new(app).pick(file_name, BACKUP_FILTER).await?;
-    state.with_db(|db| BackupService::new(db).save_if_picked(picked, Clock::now_ms()))
+    BackupService::new(&state).save_if_picked(picked, Clock::now_ms())
 }
 
 /// Asks for a backup, then reads, parses, stages and previews it off the main thread; `None`
