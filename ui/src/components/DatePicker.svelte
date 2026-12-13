@@ -1,9 +1,10 @@
 <script lang="ts">
   import { CalendarMonth } from "../services/CalendarMonth";
-  import { WEEKDAY_HEADERS } from "../constants/time";
+  import type { CellMark } from "../types/calendar";
   import { DateText } from "../services/DateText";
   import Icon from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
+  import MonthGrid from "./MonthGrid.svelte";
   import Popover from "./Popover.svelte";
 
   let {
@@ -23,7 +24,6 @@
   const selected = $derived(DateText.parse(value));
   const year = $derived(CalendarMonth.yearOf(view));
   const month0 = $derived(CalendarMonth.monthOf(view));
-  const cells = $derived(open ? CalendarMonth.cells(year, month0) : []);
   const label = $derived(selected ? DateText.dayLabel(selected, new Date()) : "Pick a date");
 
   function toggle() {
@@ -32,6 +32,10 @@
       view = CalendarMonth.monthIndex(anchor);
     }
     open = !open;
+  }
+
+  function mark(iso: string): CellMark {
+    return iso === value ? "selected" : "none";
   }
 
   function choose(date: Date) {
@@ -60,35 +64,7 @@
       <span class="title">{CalendarMonth.title(year, month0)}</span>
       <IconButton label="Next month" icon="next" size="sm" onclick={() => (view += 1)} />
     </div>
-    <div class="grid">
-      {#each WEEKDAY_HEADERS as header (header)}
-        <span class="lbl hdr">{header}</span>
-      {/each}
-      {#if open}
-        {@const now = new Date()}
-        {@const todayIso = DateText.iso(now)}
-        {#each cells as cell, index (index)}
-          {#if cell.date}
-            {@const date = cell.date}
-            {@const isSelected = cell.iso === value}
-            <button
-              type="button"
-              class="mono dcell"
-              class:sel={isSelected}
-              class:today={cell.iso === todayIso && !isSelected}
-              class:weekend={cell.weekend}
-              aria-label={DateText.dayLabel(date, now)}
-              aria-pressed={isSelected}
-              onclick={() => choose(date)}
-            >
-              {cell.day}
-            </button>
-          {:else}
-            <button type="button" class="mono dcell" disabled aria-hidden="true"></button>
-          {/if}
-        {/each}
-      {/if}
-    </div>
+    <MonthGrid {year} {month0} {mark} onpick={choose} />
     <div class="foot">
       <button type="button" class="btn small" onclick={() => choose(new Date())}>Today</button>
       <button
@@ -128,41 +104,6 @@
   .title {
     font-weight: 600;
     font-size: 14px;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 2px;
-  }
-  .hdr {
-    padding: 4px 0;
-    font-size: 11px;
-    text-align: center;
-  }
-  .dcell {
-    height: 34px;
-    text-align: center;
-    border-radius: 7px;
-    font-size: 12px;
-    font-weight: 500;
-    background: transparent;
-    color: var(--text);
-  }
-  .dcell:not(:disabled):hover {
-    outline: 1px solid var(--line);
-  }
-  .dcell.weekend {
-    color: var(--muted);
-  }
-  .dcell.today {
-    color: var(--accent);
-    font-weight: 700;
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
-  .dcell.sel {
-    background: var(--accent);
-    color: var(--accentInk);
-    font-weight: 700;
   }
   .foot {
     display: flex;

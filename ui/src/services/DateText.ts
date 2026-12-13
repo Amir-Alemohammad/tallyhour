@@ -28,4 +28,9 @@ export class DateText {
     const year = date.getFullYear() === today.getFullYear() ? "" : `, ${date.getFullYear()}`;
     return `${weekday}, ${MONTH_SHORT[date.getMonth()]} ${date.getDate()}${year}`;
   }
+
+  /** `Nov 1, 2026`. */
+  static full(date: Date): string {
+    return `${MONTH_SHORT[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  }
 }

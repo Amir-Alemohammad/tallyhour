@@ -21,4 +21,8 @@ describe("DateText", () => {
     expect(DateText.iso(DateText.addDays(new Date(2026, 11, 31), 1))).toBe("2027-01-01");
     expect(DateText.iso(DateText.addDays(new Date(2026, 11, 13), -1))).toBe("2026-12-12");
   });
+
+  it("writes a full date", () => {
+    expect(DateText.full(new Date(2026, 10, 1))).toBe("Nov 1, 2026");
+  });
 });

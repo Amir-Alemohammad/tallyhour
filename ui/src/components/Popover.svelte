@@ -7,6 +7,7 @@
     ariaLabel,
     role = "dialog",
     width,
+    align = "start",
     children,
   }: {
     open: boolean;
@@ -14,6 +15,7 @@
     ariaLabel: string;
     role?: "dialog" | "listbox";
     width?: string;
+    align?: "start" | "end";
     children: Snippet;
   } = $props();
 
@@ -47,6 +49,8 @@
     tabindex="-1"
     style:width
     style:max-width={width ? "none" : undefined}
+    style:right={align === "end" ? "0" : undefined}
+    style:left={align === "end" ? "auto" : undefined}
     {onkeydown}
   >
     {@render children()}

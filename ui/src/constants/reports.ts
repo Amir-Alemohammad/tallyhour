@@ -70,3 +70,16 @@ export const PRESET_LABELS: Record<PresetChoice, string> = {
   lastYear: "Last year",
   custom: "Custom range",
 };
+
+export const RANGE_TEXT = {
+  openEnd: "—",
+  pickEnd: "Now click the end date",
+  oneDay: "1 day selected",
+  days: (count: number) => `${count} days selected`,
+  from: "From",
+  to: "To",
+  previousMonth: "Previous month",
+  nextMonth: "Next month",
+  cancel: "Cancel",
+  apply: "Apply",
+} as const;

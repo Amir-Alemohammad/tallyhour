@@ -16,6 +16,11 @@ export const ICONS = {
   prev: '<path d="m15 6-6 6 6 6"></path>',
   next: '<path d="m9 6 6 6-6 6"></path>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>',
+  folder:
+    '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>',
+  layers: '<path d="m12 3 9 5-9 5-9-5z"></path><path d="m3 13 9 5 9-5"></path>',
+  dollar: '<path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>',
+  download: '<path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"></path>',
   close: '<path d="M6 6l12 12M18 6 6 18"></path>',
 } as const;
 

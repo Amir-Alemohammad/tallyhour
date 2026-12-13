@@ -13,9 +13,9 @@ export class ReportPeriodStore {
   private readonly presetState = writable<PresetChoice>(DEFAULT_PRESET);
   private readonly presetList = writable<PresetView[]>([]);
   private readonly errors: ErrorReporter;
-  /** Shifts run one after another, so each starts from the period the last one produced. */
   /** Bumped by every explicit choice, so a shift still in flight can tell it is stale. */
   private choiceCount = 0;
+  /** Shifts run one after another, so each starts from the period the last one produced. */
   private shiftQueue: Promise<unknown> = Promise.resolve();
 
   readonly period: Readable<PeriodInput | null> = { subscribe: this.periodState.subscribe };
