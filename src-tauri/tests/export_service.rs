@@ -139,16 +139,42 @@ fn write_to_saves_the_bytes_or_reports_io() {
         ExportFormat::Json,
         ReportKind::Salary,
     );
-    let saved = store.exports().write_to(&request, &path).unwrap();
+    let saved = store
+        .exports()
+        .load(&request)
+        .unwrap()
+        .write_to(&path)
+        .unwrap();
     assert_eq!(saved.file_name, "out.json");
     assert!(std::fs::read_to_string(&path)
         .unwrap()
         .starts_with("{\n  \"schema\": 1,"));
     let missing = dir.path().join("gone").join("out.json");
     assert!(matches!(
-        store.exports().write_to(&request, &missing),
+        store.exports().load(&request).unwrap().write_to(&missing),
         Err(AppError::Io(_))
     ));
+}
+
+#[test]
+fn a_loaded_job_writes_the_pdf_without_the_database() {
+    let store = ReportStore::new(&named(monthly()));
+    store.entry("work", None, &[], utc(2026, 11, 2, 8, 0), 120);
+    let job = store
+        .exports()
+        .load(&export_request(
+            "2026-11-01",
+            "2026-11-30",
+            ExportFormat::Pdf,
+            ReportKind::Salary,
+        ))
+        .unwrap();
+    drop(store);
+    let dir = tempdir();
+    let path = dir.path().join("statement.pdf");
+    let saved = job.write_to(&path).unwrap();
+    assert_eq!(saved.file_name, "statement.pdf");
+    assert!(std::fs::read(&path).unwrap().starts_with(b"%PDF"));
 }
 
 #[test]
@@ -242,7 +268,7 @@ fn a_cancelled_dialog_writes_nothing() {
         ExportFormat::Json,
         ReportKind::Salary,
     );
-    assert_eq!(store.exports().save_if_picked(&request, None), Ok(None));
+    assert_eq!(store.save_picked(&request, None), Ok(None));
 }
 
 #[test]
@@ -257,8 +283,7 @@ fn a_picked_path_is_written_and_reported() {
         ReportKind::Salary,
     );
     let saved = store
-        .exports()
-        .save_if_picked(&request, Some(path.clone()))
+        .save_picked(&request, Some(path.clone()))
         .unwrap()
         .unwrap();
     assert_eq!(saved.file_name, "picked.json");
@@ -279,8 +304,7 @@ fn a_picked_name_gets_the_formats_extension() {
         .iter()
         .map(|name| {
             let saved = store
-                .exports()
-                .save_if_picked(&request, Some(dir.path().join(name)))
+                .save_picked(&request, Some(dir.path().join(name)))
                 .unwrap()
                 .unwrap();
             assert!(std::path::Path::new(&saved.path).exists());
@@ -305,8 +329,7 @@ fn extension_edge_cases_are_handled() {
         .iter()
         .map(|name| {
             let saved = store
-                .exports()
-                .save_if_picked(&request, Some(dir.path().join(name)))
+                .save_picked(&request, Some(dir.path().join(name)))
                 .unwrap()
                 .unwrap();
             saved.file_name
@@ -327,9 +350,7 @@ fn an_extended_path_that_already_exists_is_not_overwritten() {
         ExportFormat::Pdf,
         ReportKind::Salary,
     );
-    let result = store
-        .exports()
-        .save_if_picked(&request, Some(dir.path().join("statement")));
+    let result = store.save_picked(&request, Some(dir.path().join("statement")));
     match result {
         Err(AppError::InvalidInput(message)) => {
             assert_eq!(message, "statement.pdf already exists")

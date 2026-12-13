@@ -12,10 +12,12 @@ use tallyhour_core::types::tag::Tag;
 use tallyhour_core::types::{Period, Settings};
 use tallyhour_core::zone::{FixedOffsetZone, LocalZone};
 use tallyhour_export::types::{ExportFormat, ExportOptions, ReportKind};
+use tallyhour_lib::errors::AppError;
 use tallyhour_lib::services::{EntryService, ExportService, ReportService, TimerService};
 use tallyhour_lib::types::CalendarWeekView;
 use tallyhour_lib::types::{
-    BillableChoice, BlockSpan, ColumnSlot, ExportRequest, Now, ReportFilterInput, ReportQuery,
+    BillableChoice, BlockSpan, ColumnSlot, ExportRequest, ExportSaved, Now, ReportFilterInput,
+    ReportQuery,
 };
 use tallyhour_lib::views::{CalendarWeekMapper, CalendarWindow, CatalogLookup, EntryViewMapper};
 use tallyhour_store::database::Database;
@@ -423,6 +425,15 @@ impl ReportStore {
 
     pub fn exports(&self) -> ExportService<'_> {
         ExportService::new(&self.db, &self.zone)
+    }
+
+    /// Saves the export to the picked path the way the command does, loading only when picked.
+    pub fn save_picked(
+        &self,
+        request: &ExportRequest,
+        picked: Option<PathBuf>,
+    ) -> Result<Option<ExportSaved>, AppError> {
+        ExportService::save_if_picked(request, picked, || self.exports().load(request))
     }
 
     pub fn project(&self, name: &str) -> i64 {

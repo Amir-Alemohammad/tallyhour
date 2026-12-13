@@ -15,7 +15,8 @@ pub fn export_preview(
 }
 
 /// Asks where to save, then writes the export there; `None` when the dialog is cancelled.
-/// No database lock is held while the dialog is open.
+/// The database lock is held only while the report loads, never during the dialog, the
+/// rendering or the file write.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn export_file<R: Runtime>(
     app: AppHandle<R>,
@@ -26,5 +27,7 @@ pub async fn export_file<R: Runtime>(
     let picked = SavePicker::new(app)
         .pick(file_name, request.format.into())
         .await?;
-    state.with_db(|db| ExportService::new(db, &SystemZone).save_if_picked(&request, picked))
+    ExportService::save_if_picked(&request, picked, || {
+        state.with_db(|db| ExportService::new(db, &SystemZone).load(&request))
+    })
 }
