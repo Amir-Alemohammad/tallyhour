@@ -19,6 +19,11 @@ tauri-build = "=2.8.1"
 tauri-plugin-single-instance = "=2.5.5"
 tauri-plugin-window-state = "=2.5.1"
 ts-rs = "=12.0.1"
+krilla = { version = "=0.8.2", default-features = false, features = ["simple-text"] }
+skrifa = "=0.42.1"
+rust_xlsxwriter = "=0.106.0"
+csv = "=1.4.0"
+zip = { version = "=9.9.0", default-features = false, features = ["deflate"] }
 
 # Keep the build cache small: line tables only for our crates (readable backtraces),
 # no debug info for dependencies.
