@@ -1,12 +1,10 @@
-use chrono::{DateTime, FixedOffset, Local, NaiveDateTime};
+use chrono::{FixedOffset, Local, NaiveDateTime};
+
+use crate::utc_instant::UtcInstant;
 
 /// Converts UTC epoch milliseconds into a local wall-clock time.
 pub trait LocalZone {
     fn local(&self, utc_ms: i64) -> NaiveDateTime;
-}
-
-fn utc_datetime(utc_ms: i64) -> DateTime<chrono::Utc> {
-    DateTime::from_timestamp_millis(utc_ms).unwrap_or(DateTime::UNIX_EPOCH)
 }
 
 /// The operating system's local time zone.
@@ -14,7 +12,9 @@ pub struct SystemZone;
 
 impl LocalZone for SystemZone {
     fn local(&self, utc_ms: i64) -> NaiveDateTime {
-        utc_datetime(utc_ms).with_timezone(&Local).naive_local()
+        UtcInstant::from_ms(utc_ms)
+            .with_timezone(&Local)
+            .naive_local()
     }
 }
 
@@ -24,16 +24,19 @@ pub struct FixedOffsetZone {
 }
 
 impl FixedOffsetZone {
+    const MAX_OFFSET_MINUTES: i32 = 24 * 60 - 1;
+
+    /// Offsets beyond +-24h are clamped to +-23:59 rather than rejected.
     pub fn new(offset_minutes: i32) -> FixedOffsetZone {
-        let offset = FixedOffset::east_opt(offset_minutes * 60)
-            .unwrap_or(FixedOffset::east_opt(0).expect("zero offset"));
+        let minutes = offset_minutes.clamp(-Self::MAX_OFFSET_MINUTES, Self::MAX_OFFSET_MINUTES);
+        let offset = FixedOffset::east_opt(minutes * 60).expect("clamped offset is in range");
         FixedOffsetZone { offset }
     }
 }
 
 impl LocalZone for FixedOffsetZone {
     fn local(&self, utc_ms: i64) -> NaiveDateTime {
-        utc_datetime(utc_ms)
+        UtcInstant::from_ms(utc_ms)
             .with_timezone(&self.offset)
             .naive_local()
     }
