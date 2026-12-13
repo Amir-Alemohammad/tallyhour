@@ -114,8 +114,8 @@ pub const TRAY_GLYPH_RGB_LINUX: [u8; 3] = [0xF2, 0xF4, 0xF5];
 pub const TRAY_GLYPH_RGB_MACOS: [u8; 3] = [0, 0, 0];
 /// The ring and the hand are `size / TRAY_GLYPH_STROKE_DIVISOR` wide (1.5 px at 16 px).
 pub const TRAY_GLYPH_STROKE_DIVISOR: f64 = 10.7;
-/// The hand is `size × TRAY_GLYPH_HAND_SIXTEENTHS / 16` long.
-pub const TRAY_GLYPH_HAND_SIXTEENTHS: f64 = 5.0;
+/// The hand is `size × TRAY_GLYPH_HAND_RATIO` long (5/16 of the glyph).
+pub const TRAY_GLYPH_HAND_RATIO: f64 = 5.0 / 16.0;
 pub const TRAY_GLYPH_OPAQUE: u8 = 255;
 pub const RGBA_BYTES: usize = 4;
 /// Starts a mnemonic in a menu label; doubled, it shows itself.

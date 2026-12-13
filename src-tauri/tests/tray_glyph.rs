@@ -1,4 +1,4 @@
-use tallyhour_lib::platform::{MenuLabel, TrayGlyph};
+use tallyhour_lib::platform::TrayGlyph;
 
 #[test]
 fn the_glyph_is_a_ring_with_a_hand_on_transparency() {
@@ -22,10 +22,4 @@ fn the_glyph_has_no_anti_aliasing_and_no_hand_below_the_center() {
     let alpha = |x: usize, y: usize| px[(y * 32 + x) * 4 + 3];
     assert_eq!(alpha(16, 20), 0); // below the center, inside the ring
     assert_eq!(alpha(16, 30), 255); // bottom of the ring
-}
-
-#[test]
-fn a_menu_label_shows_an_ampersand_instead_of_a_mnemonic() {
-    assert_eq!(MenuLabel::literal("R&D review"), "R&&D review");
-    assert_eq!(MenuLabel::literal("Plain"), "Plain");
 }

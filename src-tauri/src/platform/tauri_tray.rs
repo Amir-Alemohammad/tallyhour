@@ -10,7 +10,7 @@ use crate::constants::{
     TRAY_CREATE_FAILED, TRAY_GLYPH_SIZE, TRAY_ID, TRAY_TOOLTIP, TRAY_UPDATE_FAILED,
 };
 use crate::ports::TrayView;
-use crate::types::{TrayChange, TrayHeaderItems, TrayMenu};
+use crate::types::{TrayChange, TrayHeaderItems, TrayMenu, TrayPresence};
 
 /// The tray icon and its menu.
 ///
@@ -42,13 +42,13 @@ impl<R: Runtime> TauriTray<R> {
     }
 
     /// The tray for the tracking runner, or a tray that shows nothing when it cannot be
-    /// created: the app still runs, from its window.
-    pub fn view(app: &AppHandle<R>) -> Box<dyn TrayView + Send> {
+    /// created: the app still runs, from its window. The presence says which of the two it is.
+    pub fn view(app: &AppHandle<R>) -> (Box<dyn TrayView + Send>, TrayPresence) {
         match Self::create(app) {
-            Ok(tray) => Box::new(tray),
+            Ok(tray) => (Box::new(tray), TrayPresence(true)),
             Err(error) => {
                 eprintln!("{TRAY_CREATE_FAILED}{error}");
-                Box::new(NoTray)
+                (Box::new(NoTray), TrayPresence(false))
             }
         }
     }
@@ -67,11 +67,14 @@ impl<R: Runtime> TauriTray<R> {
     }
 
     fn set_header(&self, description: &str, detail: &str) -> tauri::Result<()> {
-        if let Some(header) = self.lock_header().as_ref() {
-            header
-                .description
-                .set_text(MenuLabel::literal(description))?;
-            header.detail.set_text(MenuLabel::literal(detail))?;
+        // Cloned out so the lock is not held across the set_text calls.
+        let items = self
+            .lock_header()
+            .as_ref()
+            .map(|header| (header.description.clone(), header.detail.clone()));
+        if let Some((line, detail_line)) = items {
+            line.set_text(MenuLabel::literal(description))?;
+            detail_line.set_text(MenuLabel::literal(detail))?;
         }
         Ok(())
     }

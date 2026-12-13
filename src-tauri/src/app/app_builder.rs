@@ -49,11 +49,13 @@ impl AppBuilder {
 
     /// Creates the tray and starts the tracking runner on its own thread.
     fn start_tracking(handle: &AppHandle<Wry>) {
+        let (tray, presence) = TauriTray::view(handle);
+        handle.manage(presence);
         let parts = RunnerParts {
             snapshots: Box::new(StateSnapshots::new(handle.clone())),
             idle: SystemIdle::source(),
             notifier: Box::new(TauriNotifier::new(handle.clone())),
-            tray: TauriTray::view(handle),
+            tray,
             ui: Box::new(TauriUiSignal::new(handle.clone())),
             inbox: handle.state::<Arc<IdleInbox>>().inner().clone(),
             zone: Box::new(SystemZone),

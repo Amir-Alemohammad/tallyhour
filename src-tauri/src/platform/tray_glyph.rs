@@ -1,5 +1,5 @@
 use crate::constants::{
-    RGBA_BYTES, TRAY_GLYPH_HAND_SIXTEENTHS, TRAY_GLYPH_OPAQUE, TRAY_GLYPH_RGB_LINUX,
+    RGBA_BYTES, TRAY_GLYPH_HAND_RATIO, TRAY_GLYPH_OPAQUE, TRAY_GLYPH_RGB_LINUX,
     TRAY_GLYPH_RGB_MACOS, TRAY_GLYPH_STROKE_DIVISOR,
 };
 
@@ -41,7 +41,7 @@ impl TrayGlyph {
             center: size / 2.0,
             outer: size / 2.0 - 1.0,
             stroke: size / TRAY_GLYPH_STROKE_DIVISOR,
-            hand: size * TRAY_GLYPH_HAND_SIXTEENTHS / 16.0,
+            hand: size * TRAY_GLYPH_HAND_RATIO,
         }
     }
 

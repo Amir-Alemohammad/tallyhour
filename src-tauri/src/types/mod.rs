@@ -46,6 +46,7 @@ mod tick;
 mod tracking_snapshot;
 mod tray_menu_parts;
 mod tray_model;
+mod tray_presence;
 mod week_total;
 mod weekly_view;
 
@@ -97,5 +98,6 @@ pub use tick::{TickInput, TickOutput};
 pub use tracking_snapshot::TrackingSnapshot;
 pub use tray_menu_parts::{TrayHeaderItems, TrayMenuParts};
 pub use tray_model::{TrayChange, TrayMenu, TrayModel};
+pub use tray_presence::TrayPresence;
 pub use week_total::WeekTotal;
 pub use weekly_view::{WeeklyCellView, WeeklyRowView, WeeklyView};

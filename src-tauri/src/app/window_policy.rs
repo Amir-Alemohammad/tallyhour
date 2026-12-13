@@ -1,6 +1,7 @@
 use tauri::{AppHandle, Manager, RunEvent, Runtime, Window, WindowEvent};
 
 use crate::constants::MAIN_WINDOW_LABEL;
+use crate::types::TrayPresence;
 
 /// How the main window comes and goes: closing hides it to the tray, and the tray, a second
 /// launch, an idle prompt or the macOS Dock bring it back.
@@ -16,10 +17,14 @@ impl WindowPolicy {
         }
     }
 
-    /// Closing the main window hides it, so the timer keeps running in the tray.
+    /// Closing the main window hides it, so the timer keeps running in the tray. Without a
+    /// tray, the close goes through and quits the app.
     pub fn on_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
         if let WindowEvent::CloseRequested { api, .. } = event {
-            if window.label() == MAIN_WINDOW_LABEL {
+            let has_tray = window
+                .try_state::<TrayPresence>()
+                .is_some_and(|presence| presence.hides_on_close());
+            if has_tray && window.label() == MAIN_WINDOW_LABEL {
                 api.prevent_close();
                 let _ = window.hide();
             }
