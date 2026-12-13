@@ -10,7 +10,9 @@ use tallyhour_core::types::report::{BillableFilter, GroupBy, Report, ReportFilte
 use tallyhour_core::types::tag::Tag;
 use tallyhour_core::types::{Currency, Overtime, PayMode, Period, Rounding, Settings};
 use tallyhour_core::zone::FixedOffsetZone;
+use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::types::{AppliedFilters, ExportOptions, ReportKind, StatementInput};
+use tallyhour_export::writers::CsvWriter;
 
 pub fn d(y: i32, m: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, day).unwrap()
@@ -137,6 +139,12 @@ impl Fixture {
             },
             required_note: "145h · default".to_string(),
         }
+    }
+
+    /// The CSV of a report kind with the UI default options, as text.
+    pub fn csv(fixture: &Fixture, kind: ReportKind) -> String {
+        let document = DocumentBuilder::build(&fixture.input(kind, Self::defaults()));
+        String::from_utf8(CsvWriter::write(&document).unwrap()).unwrap()
     }
 
     pub fn all_options() -> ExportOptions {
