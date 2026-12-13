@@ -6,8 +6,6 @@
   import IconButton from "./IconButton.svelte";
   import Popover from "./Popover.svelte";
 
-  const MONTHS_PER_YEAR = 12;
-
   let {
     value,
     onpick,
@@ -19,19 +17,19 @@
   } = $props();
 
   let open = $state(false);
-  /** Month in view as `year * 12 + month0`. */
+  /** Month in view, as a `CalendarMonth.monthIndex`. */
   let view = $state(0);
 
   const selected = $derived(DateText.parse(value));
-  const year = $derived(Math.floor(view / MONTHS_PER_YEAR));
-  const month0 = $derived(view % MONTHS_PER_YEAR);
+  const year = $derived(CalendarMonth.yearOf(view));
+  const month0 = $derived(CalendarMonth.monthOf(view));
   const cells = $derived(open ? CalendarMonth.cells(year, month0) : []);
   const label = $derived(selected ? DateText.dayLabel(selected, new Date()) : "Pick a date");
 
   function toggle() {
     if (!open) {
       const anchor = selected ?? new Date();
-      view = anchor.getFullYear() * MONTHS_PER_YEAR + anchor.getMonth();
+      view = CalendarMonth.monthIndex(anchor);
     }
     open = !open;
   }
@@ -39,11 +37,6 @@
   function choose(date: Date) {
     open = false;
     onpick(DateText.iso(date));
-  }
-
-  function chooseIso(iso: string) {
-    const date = DateText.parse(iso);
-    if (date) choose(date);
   }
 </script>
 
@@ -75,7 +68,8 @@
         {@const now = new Date()}
         {@const todayIso = DateText.iso(now)}
         {#each cells as cell, index (index)}
-          {#if cell.iso}
+          {#if cell.date}
+            {@const date = cell.date}
             {@const isSelected = cell.iso === value}
             <button
               type="button"
@@ -83,9 +77,9 @@
               class:sel={isSelected}
               class:today={cell.iso === todayIso && !isSelected}
               class:weekend={cell.weekend}
-              aria-label={DateText.dayLabel(DateText.parse(cell.iso) as Date, now)}
+              aria-label={DateText.dayLabel(date, now)}
               aria-pressed={isSelected}
-              onclick={() => chooseIso(cell.iso as string)}
+              onclick={() => choose(date)}
             >
               {cell.day}
             </button>

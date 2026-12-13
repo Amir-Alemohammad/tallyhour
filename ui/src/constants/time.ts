@@ -35,3 +35,7 @@ export const MONTH_LONG = [
   "November",
   "December",
 ] as const;
+export const MONTHS_PER_YEAR = 12;
+export const DAYS_PER_WEEK = 7;
+export const SUNDAY = 0;
+export const SATURDAY = 6;

@@ -30,7 +30,7 @@ describe("DatePicker", () => {
   it("marks the selected day and shows a fallback label for bad values", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(2026, 11, 13, 12));
-    const { getByRole, getByText, unmount } = render(DatePicker, {
+    const { getByRole, unmount } = render(DatePicker, {
       value: "2026-12-11",
       onpick: vi.fn(),
       ariaLabel: "Date",
@@ -40,7 +40,22 @@ describe("DatePicker", () => {
     unmount();
     const bad = render(DatePicker, { value: "", onpick: vi.fn(), ariaLabel: "Date" });
     expect(bad.getByText("Pick a date")).toBeInTheDocument();
-    expect(getByText).toBeDefined();
+  });
+
+  it("picks Today and pages back a month", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 13, 12));
+    const onpick = vi.fn();
+    const { getByRole, getByText } = render(DatePicker, {
+      value: "2026-12-11",
+      onpick,
+      ariaLabel: "Date",
+    });
+    await user.click(getByRole("button", { name: "Date" }));
+    await user.click(getByRole("button", { name: "Previous month" }));
+    expect(getByText("November 2026")).toBeInTheDocument();
+    await user.click(getByRole("button", { name: "Today" }));
+    expect(onpick).toHaveBeenLastCalledWith("2026-12-13");
   });
 
   it("closes on Escape", async () => {

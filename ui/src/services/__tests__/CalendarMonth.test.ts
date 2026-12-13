@@ -16,4 +16,11 @@ describe("CalendarMonth", () => {
     expect(dec.find((c) => c.iso === "2026-12-05")?.weekend).toBe(true);
     expect(dec.find((c) => c.iso === "2026-12-07")?.weekend).toBe(false);
   });
+
+  it("encodes months as a steppable index", () => {
+    const index = CalendarMonth.monthIndex(new Date(2026, 11, 13));
+    expect(CalendarMonth.yearOf(index + 1)).toBe(2027);
+    expect(CalendarMonth.monthOf(index + 1)).toBe(0);
+    expect(CalendarMonth.monthOf(index - 1)).toBe(10);
+  });
 });
