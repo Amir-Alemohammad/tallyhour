@@ -1,3 +1,4 @@
+use tallyhour_core::name_key::NameKey;
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::projects::ProjectRepo;
 use tallyhour_store::repos::tags::TagRepo;
@@ -37,16 +38,17 @@ impl<'a> CatalogService<'a> {
     }
 
     /// Returns the tag already named so (ignoring case), or creates it.
-    /// Rust's `to_lowercase` folds Unicode case while SQLite `NOCASE` folds only
-    /// ASCII, so this lookup is the stricter check and the UNIQUE index can never
-    /// fire first for an ASCII-case duplicate.
+    /// `NameKey` folds Unicode case while SQLite `NOCASE` folds only ASCII, so this
+    /// lookup is the stricter check and the UNIQUE index can never fire first for an
+    /// ASCII-case duplicate.
     pub fn create_tag(&self, name: &str) -> Result<TagView, AppError> {
         let name = InputRules::required(name, EMPTY_TAG_NAME)?;
         let repo = TagRepo::new(self.db);
+        let key = NameKey::of(name);
         let existing = repo
             .list()?
             .into_iter()
-            .find(|tag| tag.name.to_lowercase() == name.to_lowercase());
+            .find(|tag| NameKey::of(&tag.name) == key);
         let tag = match existing {
             Some(tag) => tag,
             None => repo.create(name)?,

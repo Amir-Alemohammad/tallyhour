@@ -6,6 +6,7 @@ pub mod duration;
 pub mod labels;
 pub mod local_span;
 pub mod money;
+pub mod name_key;
 pub mod number_text;
 pub mod pay;
 pub mod pay_difference;
