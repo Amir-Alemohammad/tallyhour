@@ -1,0 +1,11 @@
+target
+ui/dist
+ui/src/types/generated
+src-tauri/gen
+src-tauri/icons
+docs
+.superpowers
+pnpm-lock.yaml
+Cargo.lock
+*.db
+ui/src/styles/tokens.css

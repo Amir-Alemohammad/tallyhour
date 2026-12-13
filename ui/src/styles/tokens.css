@@ -1,0 +1,23 @@
+:root {
+  --bg:#0B0F17; --panel:#111827; --raise:#1A2233; --line:#243047; --text:#E6EAF2; --muted:#8A96AD;
+  --accent:#6E8BFF; --accentInk:#0A1030; --soft:rgba(110,139,255,.14);
+  --ok:#34C38F; --okSoft:rgba(52,195,143,.12); --warn:#F2A541; --danger:#F26D6D;
+  color-scheme: dark;
+
+  --stop:#E5484D; --stopInk:#FFFFFF;
+  --overlay:rgba(4,7,15,.66);
+  --shadowPop:0 16px 40px rgba(0,0,0,.35);
+  --shadowDialog:0 30px 80px rgba(0,0,0,.5);
+  --shadowToast:0 10px 30px rgba(0,0,0,.35);
+  --fontBody:Inter,system-ui,sans-serif;
+  --fontMono:'JetBrains Mono',ui-monospace,monospace;
+  --fontHead:'Space Grotesk',Inter,sans-serif;
+  --sidebarW:248px;
+}
+
+:root[data-theme="light"] {
+  --bg:#F5F7FA; --panel:#FFFFFF; --raise:#EEF1F6; --line:#DDE3EC; --text:#0F172A; --muted:#5B6577;
+  --accent:#3651D4; --accentInk:#FFFFFF; --soft:rgba(54,81,212,.09);
+  --ok:#16794F; --okSoft:rgba(22,121,79,.09); --warn:#9A5A00; --danger:#C2373A;
+  color-scheme: light;
+}
