@@ -18,6 +18,12 @@ impl IdlePeriod {
         }
     }
 
+    /// True for the entry with this id and start: ids are reused after a discard, so the id
+    /// alone could name a later entry.
+    pub fn is_about(&self, entry_id: i64, entry_start_ms: i64) -> bool {
+        self.entry_id == entry_id && self.entry_start_ms == entry_start_ms
+    }
+
     pub fn length_ms(&self) -> i64 {
         self.back_ms - self.since_ms
     }

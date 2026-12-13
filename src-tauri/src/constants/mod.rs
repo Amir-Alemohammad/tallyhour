@@ -125,3 +125,13 @@ pub const NOTICE_LONG_TITLE: &str = "Timer still running";
 pub const NOTICE_LONG_BODY_PREFIX: &str = "The timer on ";
 pub const NOTICE_LONG_BODY_MIDDLE: &str = " has run for ";
 pub const NOTICE_LONG_BODY_SUFFIX: &str = ". Stop it if you forgot.";
+
+// Tracking loop
+/// How often the tracking loop ticks.
+pub const TICK_MS: u64 = 1000;
+pub const TRACKING_THREAD: &str = "tallyhour-tracking";
+pub const TRACKING_THREAD_FAILED: &str = "could not start the tracking thread";
+/// Logged before the error when a tick cannot read the snapshot.
+pub const TRACKING_SNAPSHOT_FAILED: &str = "tracking: snapshot failed: ";
+/// Consecutive failed idle reads that reuse the last good reading; after that, no source.
+pub const IDLE_FAILED_READS_REUSED: u32 = 5;
