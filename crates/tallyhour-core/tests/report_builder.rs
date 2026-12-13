@@ -3,6 +3,7 @@ mod support;
 use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
 use support::{nov, november_entries, projects, tags};
+use tallyhour_core::constants::MAX_AMOUNT;
 use tallyhour_core::money::MoneyFormat;
 use tallyhour_core::report::builder::ReportBuilder;
 use tallyhour_core::required::RequiredHours;
@@ -11,7 +12,7 @@ use tallyhour_core::types::ids::ProjectId;
 use tallyhour_core::types::project::Project;
 use tallyhour_core::types::report::{GroupBy, ProjectFilter, ReportFilter, ReportInput};
 use tallyhour_core::types::tag::Tag;
-use tallyhour_core::types::{Currency, PayMode, Settings};
+use tallyhour_core::types::{CoreError, Currency, PayMode, Settings};
 use tallyhour_core::zone::FixedOffsetZone;
 
 /// Owns the data a `ReportInput` borrows.
@@ -87,4 +88,23 @@ fn group_value_is_exact_rate_rounded_once() {
     let minutes = Decimal::from(r.groups[0].minutes);
     let exact = minutes / dec!(60) * dec!(2600) / dec!(145);
     assert_eq!(r.group_values[0], MoneyFormat::round(exact, Currency::Usd));
+}
+
+#[test]
+fn try_build_matches_build_for_valid_settings() {
+    let f = fixture(november_entries(), ReportFilter::default());
+    assert_eq!(
+        ReportBuilder::try_build(&f.input()).unwrap(),
+        ReportBuilder::build(&f.input())
+    );
+}
+
+#[test]
+fn try_build_rejects_invalid_settings_instead_of_panicking() {
+    let mut f = fixture(november_entries(), ReportFilter::default());
+    f.settings.amount = MAX_AMOUNT * dec!(10);
+    assert!(matches!(
+        ReportBuilder::try_build(&f.input()),
+        Err(CoreError::InvalidSettings(_))
+    ));
 }

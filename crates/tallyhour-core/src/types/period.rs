@@ -5,8 +5,11 @@ use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 
 use super::error::CoreError;
+use crate::constants::{MONTH_DIGITS, YEAR_DIGITS, YEAR_MONTH_SEPARATOR};
 
+/// A calendar month. Serialized as its strict `YYYY-MM` text form.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct YearMonth {
     pub year: i32,
     pub month: u32,
@@ -53,6 +56,10 @@ impl YearMonth {
             month: index.rem_euclid(12) as u32 + 1,
         }
     }
+
+    fn is_digits(text: &str, count: usize) -> bool {
+        text.len() == count && text.bytes().all(|byte| byte.is_ascii_digit())
+    }
 }
 
 impl fmt::Display for YearMonth {
@@ -64,15 +71,33 @@ impl fmt::Display for YearMonth {
 impl FromStr for YearMonth {
     type Err = CoreError;
 
+    /// Accepts exactly `YYYY-MM` (month 01–12), the form `Display` writes.
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         let invalid = || CoreError::InvalidYearMonth(s.to_string());
-        let (year, month) = s.split_once('-').ok_or_else(invalid)?;
+        let (year, month) = s.split_once(YEAR_MONTH_SEPARATOR).ok_or_else(invalid)?;
+        if !Self::is_digits(year, YEAR_DIGITS) || !Self::is_digits(month, MONTH_DIGITS) {
+            return Err(invalid());
+        }
         let year: i32 = year.parse().map_err(|_| invalid())?;
         let month: u32 = month.parse().map_err(|_| invalid())?;
         if NaiveDate::from_ymd_opt(year, month, 1).is_none() {
             return Err(invalid());
         }
         Ok(YearMonth { year, month })
+    }
+}
+
+impl TryFrom<String> for YearMonth {
+    type Error = CoreError;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        text.parse()
+    }
+}
+
+impl From<YearMonth> for String {
+    fn from(ym: YearMonth) -> String {
+        ym.to_string()
     }
 }
 
@@ -90,11 +115,27 @@ pub enum PresetKind {
     LastYear,
 }
 
-/// A date range, both ends inclusive.
+/// A date range, both ends inclusive. Deserialization rejects an end before the start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "PeriodFields")]
 pub struct Period {
     pub start: NaiveDate,
     pub end: NaiveDate,
+}
+
+/// The unvalidated wire form of a `Period`.
+#[derive(Deserialize)]
+struct PeriodFields {
+    start: NaiveDate,
+    end: NaiveDate,
+}
+
+impl TryFrom<PeriodFields> for Period {
+    type Error = CoreError;
+
+    fn try_from(fields: PeriodFields) -> Result<Self, Self::Error> {
+        Period::new(fields.start, fields.end)
+    }
 }
 
 impl Period {

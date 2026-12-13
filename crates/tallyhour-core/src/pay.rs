@@ -3,7 +3,7 @@ use rust_decimal::Decimal;
 use crate::calendar::WorkCalendar;
 use crate::constants::MINUTES_PER_HOUR;
 use crate::required::RequiredHours;
-use crate::types::pay::PayBreakdown;
+use crate::types::pay::{PayBasis, PayBreakdown};
 use crate::types::{CoreError, Currency, PayMode, Period, Ratio, Settings};
 
 /// Salary math: every intermediate is an exact `Ratio`; each money field is
@@ -11,8 +11,10 @@ use crate::types::{CoreError, Currency, PayMode, Period, Ratio, Settings};
 pub struct PayCalculator;
 
 impl PayCalculator {
-    /// Infallible entry point. Panics only on arithmetic overflow, i.e. absurd amounts
-    /// beyond `i128`; use `try_calculate` to handle that case.
+    /// Infallible entry point. Panics only on arithmetic overflow; use `try_calculate`
+    /// to handle that case. Settings that pass `Settings::validate` (amount at most
+    /// `MAX_AMOUNT`, at most `MAX_AMOUNT_DECIMAL_PLACES` decimals) keep every exact
+    /// intermediate far inside `i128` for any realistic period and worked time.
     pub fn calculate(
         settings: &Settings,
         required: &RequiredHours,
@@ -29,23 +31,35 @@ impl PayCalculator {
         period: &Period,
         worked_minutes: i64,
     ) -> Result<PayBreakdown, CoreError> {
+        let basis = Self::basis(settings, required, period)?;
+        Self::try_settle(settings, &basis, worked_minutes)
+    }
+
+    /// The pay statement for `worked_minutes` against an already computed `basis`.
+    pub fn try_settle(
+        settings: &Settings,
+        basis: &PayBasis,
+        worked_minutes: i64,
+    ) -> Result<PayBreakdown, CoreError> {
         let worked = Ratio::from_int(worked_minutes);
-        let (required_minutes, salary, minute_rate) = Self::basis(settings, required, period)?;
-        let difference = worked.checked_sub(required_minutes)?;
+        let difference = worked.checked_sub(basis.required_minutes)?;
         let overtime_minutes = difference.max(Ratio::from_int(0))?;
-        let regular = Self::regular_pay(settings, minute_rate, salary, required_minutes, worked)?;
+        let regular = Self::regular_pay(settings, basis, worked)?;
         let factor = settings.overtime.factor();
-        let overtime = minute_rate
+        let overtime = basis
+            .minute_rate
             .checked_mul(overtime_minutes)?
             .checked_mul(Ratio::from_decimal(factor))?;
-        let hourly_rate = minute_rate.checked_mul(Ratio::from_int(MINUTES_PER_HOUR))?;
+        let hourly_rate = basis
+            .minute_rate
+            .checked_mul(Ratio::from_int(MINUTES_PER_HOUR))?;
         let currency = settings.currency;
 
         Ok(PayBreakdown {
             mode: settings.pay_mode,
             currency,
             worked_minutes,
-            required_minutes: required_minutes.to_decimal(),
+            required_minutes: basis.required_minutes.to_decimal(),
             difference_minutes: difference.to_decimal(),
             hourly_rate: Self::money(hourly_rate, currency)?,
             regular_pay: Self::money(regular, currency)?,
@@ -57,38 +71,42 @@ impl PayCalculator {
     }
 
     /// The worth of `minutes` at the period's exact rate, rounded once to the currency.
-    /// Settings amounts are validated to at most 4 decimal places, so the
-    /// arithmetic cannot overflow in practice; panics only beyond `i128`.
+    /// Panics only on arithmetic overflow; see `try_calculate` for the bounds.
     pub fn value_of(
         settings: &Settings,
         required: &RequiredHours,
         period: &Period,
         minutes: i64,
     ) -> Decimal {
-        Self::try_value_of(settings, required, period, minutes).expect("pay arithmetic overflowed")
+        Self::basis(settings, required, period)
+            .and_then(|basis| Self::try_value_with(settings, &basis, minutes))
+            .expect("pay arithmetic overflowed")
     }
 
-    fn try_value_of(
+    /// The worth of `minutes` at `basis`'s exact rate, rounded once to the currency.
+    pub fn try_value_with(
         settings: &Settings,
-        required: &RequiredHours,
-        period: &Period,
+        basis: &PayBasis,
         minutes: i64,
     ) -> Result<Decimal, CoreError> {
-        let (_, _, minute_rate) = Self::basis(settings, required, period)?;
-        let value = minute_rate.checked_mul(Ratio::from_int(minutes))?;
+        let value = basis.minute_rate.checked_mul(Ratio::from_int(minutes))?;
         Self::money(value, settings.currency)
     }
 
     /// The period's required minutes, salary and per-minute rate: the basis of all pay figures.
-    fn basis(
+    pub fn basis(
         settings: &Settings,
         required: &RequiredHours,
         period: &Period,
-    ) -> Result<(Ratio, Ratio, Ratio), CoreError> {
+    ) -> Result<PayBasis, CoreError> {
         let required_minutes = required.period_minutes_ratio(period);
         let salary = Self::period_salary(settings, period)?;
         let minute_rate = Self::minute_rate(settings, required, salary, required_minutes)?;
-        Ok((required_minutes, salary, minute_rate))
+        Ok(PayBasis {
+            required_minutes,
+            salary,
+            minute_rate,
+        })
     }
 
     /// Monthly mode: each month's amount scaled by the weekdays inside the period.
@@ -136,19 +154,22 @@ impl PayCalculator {
     /// no required time nothing is missing, so the full salary is paid.
     fn regular_pay(
         settings: &Settings,
-        minute_rate: Ratio,
-        salary: Ratio,
-        required_minutes: Ratio,
+        basis: &PayBasis,
         worked: Ratio,
     ) -> Result<Ratio, CoreError> {
         match settings.pay_mode {
-            PayMode::Hourly => minute_rate.checked_mul(worked.min(required_minutes)?),
-            PayMode::Monthly if !settings.deduct_missing => Ok(salary),
+            PayMode::Hourly => basis
+                .minute_rate
+                .checked_mul(worked.min(basis.required_minutes)?),
+            PayMode::Monthly if !settings.deduct_missing => Ok(basis.salary),
             PayMode::Monthly => {
-                let missing = required_minutes
+                let missing = basis
+                    .required_minutes
                     .checked_sub(worked)?
                     .max(Ratio::from_int(0))?;
-                salary.checked_sub(minute_rate.checked_mul(missing)?)
+                basis
+                    .salary
+                    .checked_sub(basis.minute_rate.checked_mul(missing)?)
             }
         }
     }

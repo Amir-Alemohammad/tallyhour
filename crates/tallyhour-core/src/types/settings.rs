@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::constants::{
     DEFAULT_IDLE_MINUTES, DEFAULT_LONG_TIMER_HOURS, DEFAULT_REMINDER_HOUR, DEFAULT_REMINDER_MINUTE,
-    DEFAULT_REQUIRED_HOURS, MAX_AMOUNT_DECIMAL_PLACES, MAX_REQUIRED_HOURS,
+    DEFAULT_REQUIRED_HOURS, MAX_AMOUNT, MAX_AMOUNT_DECIMAL_PLACES, MAX_REQUIRED_HOURS,
+    MIN_REQUIRED_HOURS, MIN_TRACKING_VALUE,
 };
 use crate::types::{CoreError, Currency};
 
@@ -108,6 +109,22 @@ pub struct Settings {
     pub theme: ThemeChoice,
 }
 
+impl TrackingSettings {
+    fn validate(&self) -> Result<(), CoreError> {
+        if self.idle_minutes < MIN_TRACKING_VALUE {
+            return Err(CoreError::InvalidSettings(format!(
+                "idle minutes must be at least {MIN_TRACKING_VALUE}"
+            )));
+        }
+        if self.long_timer_hours < MIN_TRACKING_VALUE {
+            return Err(CoreError::InvalidSettings(format!(
+                "long timer hours must be at least {MIN_TRACKING_VALUE}"
+            )));
+        }
+        Ok(())
+    }
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -128,24 +145,36 @@ impl Default for Settings {
 
 impl Settings {
     pub fn validate(&self) -> Result<(), CoreError> {
-        let problem = if self.amount < Decimal::ZERO {
-            Some("amount must not be negative")
-        } else if self.amount.normalize().scale() > MAX_AMOUNT_DECIMAL_PLACES {
-            Some("amount must have at most 4 decimal places")
-        } else if self.required_hours_default == 0
-            || self.required_hours_default > MAX_REQUIRED_HOURS
-        {
-            Some("required hours must be between 1 and 744")
-        } else if self.tracking.idle_minutes == 0 {
-            Some("idle minutes must be at least 1")
-        } else if self.tracking.long_timer_hours == 0 {
-            Some("long timer hours must be at least 1")
-        } else {
-            None
-        };
-        match problem {
-            Some(message) => Err(CoreError::InvalidSettings(message.to_string())),
-            None => Ok(()),
+        self.validate_amount()?;
+        self.validate_required_hours()?;
+        self.tracking.validate()
+    }
+
+    fn validate_amount(&self) -> Result<(), CoreError> {
+        if self.amount < Decimal::ZERO {
+            return Err(CoreError::InvalidSettings(
+                "amount must not be negative".to_string(),
+            ));
         }
+        if self.amount.normalize().scale() > MAX_AMOUNT_DECIMAL_PLACES {
+            return Err(CoreError::InvalidSettings(format!(
+                "amount must have at most {MAX_AMOUNT_DECIMAL_PLACES} decimal places"
+            )));
+        }
+        if self.amount > MAX_AMOUNT {
+            return Err(CoreError::InvalidSettings(format!(
+                "amount must be at most {MAX_AMOUNT}"
+            )));
+        }
+        Ok(())
+    }
+
+    fn validate_required_hours(&self) -> Result<(), CoreError> {
+        if (MIN_REQUIRED_HOURS..=MAX_REQUIRED_HOURS).contains(&self.required_hours_default) {
+            return Ok(());
+        }
+        Err(CoreError::InvalidSettings(format!(
+            "required hours must be between {MIN_REQUIRED_HOURS} and {MAX_REQUIRED_HOURS}"
+        )))
     }
 }

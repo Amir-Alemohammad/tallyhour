@@ -2,6 +2,7 @@ mod support;
 
 use chrono::NaiveTime;
 use support::{d, entry, projects, running, tags, utc};
+use tallyhour_core::period_range::PeriodRange;
 use tallyhour_core::report::rows::ReportRows;
 use tallyhour_core::types::entry::TimeEntry;
 use tallyhour_core::types::ids::{ProjectId, TagId};
@@ -126,4 +127,24 @@ fn sorts_newest_first_with_id_tie_break() {
         rows.iter().map(|r| r.entry_id.0).collect::<Vec<_>>(),
         vec![3, 4, 2, 1]
     );
+}
+
+#[test]
+fn utc_bounds_cover_entries_on_local_period_dates() {
+    let (from, to) = PeriodRange::utc_bounds(&support::nov());
+    assert_eq!(from, utc(2026, 10, 31, 0, 0));
+    assert_eq!(to, utc(2026, 12, 2, 0, 0));
+    // Nov 1 01:00 at UTC+03:30 is Oct 31 21:30 UTC.
+    let early = utc(2026, 10, 31, 21, 30);
+    // Nov 30 23:00 at UTC-10:00 is Dec 1 09:00 UTC.
+    let late = utc(2026, 12, 1, 9, 0);
+    for start in [early, late] {
+        assert!(from <= start && start < to);
+    }
+    let fetched: Vec<TimeEntry> = [entry(1, Some(1), &[], true, early, 60)]
+        .into_iter()
+        .filter(|e| from <= e.start_utc_ms && e.start_utc_ms < to)
+        .collect();
+    let rows = build_in(&fetched, ReportFilter::default(), Rounding::Off, 210);
+    assert_eq!(rows[0].date, d(2026, 11, 1));
 }

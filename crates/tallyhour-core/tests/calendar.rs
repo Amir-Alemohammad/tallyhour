@@ -82,3 +82,35 @@ fn rejects_reversed_period() {
     );
     assert!("2026-13".parse::<YearMonth>().is_err());
 }
+
+#[test]
+fn year_month_parsing_is_strict() {
+    for bad in [
+        "2026-1", "+2026-11", "2026-00", "26-11", "2026-011", "2026/11", " 2026-11",
+    ] {
+        assert!(bad.parse::<YearMonth>().is_err(), "{bad} must be rejected");
+    }
+}
+
+#[test]
+fn year_month_serde_round_trips_as_string() {
+    let ym: YearMonth = serde_json::from_str("\"2026-12\"").unwrap();
+    assert_eq!(
+        ym,
+        YearMonth {
+            year: 2026,
+            month: 12
+        }
+    );
+    assert_eq!(serde_json::to_string(&ym).unwrap(), "\"2026-12\"");
+    assert!(serde_json::from_str::<YearMonth>("\"2026-1\"").is_err());
+}
+
+#[test]
+fn period_deserialization_rejects_reversed_range() {
+    let ok: Period = serde_json::from_str(r#"{"start":"2026-11-01","end":"2026-11-30"}"#).unwrap();
+    assert_eq!(ok, Period::new(d(2026, 11, 1), d(2026, 11, 30)).unwrap());
+    assert!(
+        serde_json::from_str::<Period>(r#"{"start":"2026-11-02","end":"2026-11-01"}"#).is_err()
+    );
+}

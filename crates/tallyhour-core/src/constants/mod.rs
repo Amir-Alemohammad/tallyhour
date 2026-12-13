@@ -10,7 +10,12 @@ pub const DEFAULT_IDLE_MINUTES: u32 = 10;
 pub const DEFAULT_REMINDER_HOUR: u32 = 9;
 pub const DEFAULT_REMINDER_MINUTE: u32 = 30;
 pub const DEFAULT_LONG_TIMER_HOURS: u32 = 10;
+pub const MIN_REQUIRED_HOURS: u32 = 1;
 pub const MAX_REQUIRED_HOURS: u32 = 744;
+pub const MIN_TRACKING_VALUE: u32 = 1;
+/// 1_000_000_000_000: the largest salary or hourly amount settings accept.
+pub const MAX_AMOUNT: rust_decimal::Decimal =
+    rust_decimal::Decimal::from_parts(0xD4A5_1000, 0xE8, 0, false, 0);
 pub const MONTH_ABBREVIATIONS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
@@ -27,3 +32,7 @@ pub const LABEL_RANGE_SEPARATOR: &str = "–";
 pub const CHART_HEADROOM_FACTOR: rust_decimal::Decimal =
     rust_decimal::Decimal::from_parts(13, 0, 0, false, 1);
 pub const CHART_MIN_MAX_MINUTES: i64 = 60;
+pub const YEAR_MONTH_SEPARATOR: char = '-';
+pub const YEAR_DIGITS: usize = 4;
+pub const MONTH_DIGITS: usize = 2;
+pub const UTC_QUERY_MARGIN_DAYS: i64 = 1;

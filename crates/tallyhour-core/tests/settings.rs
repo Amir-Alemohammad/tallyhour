@@ -1,5 +1,6 @@
 use chrono::NaiveTime;
 use rust_decimal_macros::dec;
+use tallyhour_core::constants::MAX_AMOUNT;
 use tallyhour_core::types::{Currency, Overtime, PayMode, Settings, TrackingSettings};
 
 #[test]
@@ -89,4 +90,20 @@ fn rejects_amount_with_more_than_four_decimal_places() {
     assert!(with_amount(dec!(10.1234)).validate().is_ok());
     assert!(with_amount(dec!(10.12345)).validate().is_err());
     assert!(with_amount(dec!(10.123400)).validate().is_ok());
+}
+
+#[test]
+fn rejects_amount_above_maximum() {
+    let with_amount = |amount| Settings {
+        amount,
+        ..Settings::default()
+    };
+    assert!(with_amount(MAX_AMOUNT).validate().is_ok());
+    let err = with_amount(MAX_AMOUNT + dec!(0.0001))
+        .validate()
+        .unwrap_err();
+    assert_eq!(
+        err.to_string(),
+        format!("invalid settings: amount must be at most {MAX_AMOUNT}")
+    );
 }

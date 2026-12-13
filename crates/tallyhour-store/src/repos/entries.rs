@@ -70,6 +70,8 @@ impl<'a> EntryRepo<'a> {
     }
 
     /// Entries whose start is in `[from_utc_ms, to_utc_ms)`, newest first.
+    /// For a report, pass `PeriodRange::utc_bounds(period)`: that range is wider than
+    /// the local period, and `ReportRows` re-filters the entries by local date.
     pub fn list_between(
         &self,
         from_utc_ms: i64,
