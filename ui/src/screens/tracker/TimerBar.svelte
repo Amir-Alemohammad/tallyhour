@@ -3,11 +3,11 @@
   import Icon from "../../components/Icon.svelte";
   import IconButton from "../../components/IconButton.svelte";
   import Segmented from "../../components/Segmented.svelte";
+  import { ENTRY_MODES } from "../../constants/modes";
   import { DurationText } from "../../services/DurationText";
   import type { CatalogStore } from "../../stores/CatalogStore";
   import type { Ticker } from "../../stores/Ticker";
   import type { TrackerStore } from "../../stores/TrackerStore";
-  import type { EntryMode } from "../../types/tracker";
   import ManualFields from "./ManualFields.svelte";
   import ProjectPopover from "./ProjectPopover.svelte";
   import TagPopover from "./TagPopover.svelte";
@@ -24,11 +24,6 @@
   const projects = $derived(catalog.projects);
   const tags = $derived(catalog.tags);
   const now = $derived(ticker.now);
-
-  const modes: { value: EntryMode; label: string; icon: "clock" | "list" }[] = [
-    { value: "timer", label: "Timer mode", icon: "clock" },
-    { value: "manual", label: "Manual entry mode", icon: "list" },
-  ];
 
   let projectOpen = $state(false);
   let tagsOpen = $state(false);
@@ -131,7 +126,7 @@
   <Segmented
     appearance="icon"
     ariaLabel="Entry mode"
-    options={modes}
+    options={ENTRY_MODES}
     value={$mode}
     onchange={(value) => tracker.setMode(value)}
   />
@@ -167,7 +162,7 @@
     min-width: 112px;
     text-align: right;
   }
-  :global(.run) {
+  .bar :global(.run) {
     min-width: 96px;
   }
 </style>

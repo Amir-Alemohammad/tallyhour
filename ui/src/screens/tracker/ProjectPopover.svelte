@@ -26,9 +26,12 @@
     needle !== "" && !projects.some((p) => p.name.toLowerCase() === needle),
   );
 
+  $effect(() => {
+    if (!open) query = "";
+  });
+
   function finish(action: () => void) {
     action();
-    query = "";
     onclose();
   }
 </script>

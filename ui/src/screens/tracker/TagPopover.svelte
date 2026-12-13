@@ -15,15 +15,15 @@
     tags: TagView[];
     selectedIds: number[];
     ontoggle: (id: number) => void;
-    oncreate: (name: string) => void;
+    oncreate: (name: string) => Promise<void>;
   } = $props();
 
   let name = $state("");
 
-  function add() {
+  async function add() {
     const trimmed = name.trim();
     if (trimmed === "") return;
-    oncreate(trimmed);
+    await oncreate(trimmed);
     name = "";
   }
 </script>
@@ -41,9 +41,9 @@
       aria-label="New tag"
       placeholder="New tag"
       bind:value={name}
-      onkeydown={(event) => event.key === "Enter" && add()}
+      onkeydown={(event) => event.key === "Enter" && void add()}
     />
-    <button type="button" class="btn" onclick={add}>Add</button>
+    <button type="button" class="btn" onclick={() => void add()}>Add</button>
   </div>
 </Popover>
 
