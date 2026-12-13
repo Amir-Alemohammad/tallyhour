@@ -1,0 +1,194 @@
+import { get } from "svelte/store";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { EntryFields } from "../../types/generated/EntryFields";
+import type { SpanInput } from "../../types/generated/SpanInput";
+import { ToastStore } from "../ToastStore";
+import { TrackerStore } from "../TrackerStore";
+import { FakeCatalogApi } from "./support/FakeCatalogApi";
+import { FakeTrackerApi } from "./support/FakeTrackerApi";
+
+const view = FakeTrackerApi.view;
+const PROJECT_PLATFORM = FakeCatalogApi.project();
+const FIELDS: EntryFields = { description: "Spec", project_id: 1, tag_ids: [2], billable: true };
+const SPAN: SpanInput = { date: "2026-12-11", from: "09:00", to: "10:00" };
+
+describe("TrackerStore", () => {
+  let api: FakeTrackerApi;
+  let toasts: ToastStore;
+  let store: TrackerStore;
+
+  beforeEach(() => {
+    api = new FakeTrackerApi();
+    toasts = new ToastStore();
+    store = new TrackerStore(api, toasts, () => new Date(2026, 11, 13, 12, 0));
+  });
+
+  it("starts with today and the default times in manual mode", () => {
+    expect(get(store.manual)).toEqual({ date: "2026-12-13", from: "09:00", to: "10:00" });
+    expect(get(store.mode)).toBe("timer");
+  });
+
+  it("load adopts the running entry's fields as the draft", async () => {
+    api.getRunning.mockResolvedValue(
+      view({
+        description: "Export spec",
+        project_id: 1,
+        tag_ids: [2],
+        billable: true,
+        end_utc_ms: null,
+      }),
+    );
+    api.weekTotal.mockResolvedValue({ minutes: 90 });
+    await store.load();
+    expect(get(store.draft)).toEqual({
+      description: "Export spec",
+      project_id: 1,
+      tag_ids: [2],
+      billable: true,
+    });
+    expect(get(store.running)).not.toBeNull();
+    expect(get(store.weekMinutes)).toBe(90);
+    expect(api.listRecent).toHaveBeenCalledWith(14);
+  });
+
+  it("start runs once even when triggered twice", async () => {
+    store.setDescription("Spec");
+    await Promise.all([store.start(), store.start()]);
+    expect(api.startTimer).toHaveBeenCalledOnce();
+    expect(get(store.running)).not.toBeNull();
+  });
+
+  it("stop toasts the saved time and clears only the description", async () => {
+    await store.setProject(PROJECT_PLATFORM);
+    await store.toggleTag(2);
+    await store.start();
+    api.stopTimer.mockResolvedValue(view({ duration_label: "1:24", project_name: "Platform API" }));
+    await store.stop();
+    expect(get(toasts.current)?.text).toBe("Saved 1:24 on Platform API");
+    expect(get(store.draft)).toMatchObject({ description: "", project_id: 1, tag_ids: [2] });
+    expect(get(store.running)).toBeNull();
+    expect(api.listRecent).toHaveBeenCalled();
+  });
+
+  it("discard toasts and keeps the draft", async () => {
+    store.setDescription("Keep me");
+    await store.start();
+    await store.discard();
+    expect(get(toasts.current)?.text).toBe("Running entry discarded");
+    expect(get(store.running)).toBeNull();
+    expect(get(store.draft).description).toBe("Keep me");
+  });
+
+  it("edits while running go to updateRunning; idle edits stay local", async () => {
+    await store.setDescription("Idle");
+    expect(api.updateRunning).not.toHaveBeenCalled();
+    await store.start();
+    await store.setDescription("Renamed");
+    expect(api.updateRunning).toHaveBeenCalledWith(
+      expect.objectContaining({ description: "Renamed" }),
+    );
+  });
+
+  it("toggles tags and billable in the draft", async () => {
+    await store.toggleTag(2);
+    await store.toggleTag(3);
+    await store.toggleTag(2);
+    await store.toggleBillable();
+    expect(get(store.draft)).toMatchObject({ tag_ids: [3], billable: false });
+  });
+
+  it("picking a project applies its billable default; no project keeps billable", async () => {
+    await store.setProject({ ...PROJECT_PLATFORM, billable_default: false });
+    expect(get(store.draft).billable).toBe(false);
+    await store.setProject(null);
+    expect(get(store.draft)).toMatchObject({ billable: false, project_id: null });
+  });
+
+  it("manual add validates times before calling the API", async () => {
+    store.setMode("manual");
+    store.setManual({ from: "9:3x" });
+    await store.addManual();
+    expect(api.createEntry).not.toHaveBeenCalled();
+    expect(get(toasts.current)?.text).toBe("Check the date and times");
+    store.setManual({ date: "2026-12-11", from: "09:00", to: "10:00" });
+    api.createEntry.mockResolvedValue(view({ duration_label: "1:00" }));
+    await store.addManual();
+    expect(api.createEntry).toHaveBeenCalledWith(expect.anything(), SPAN);
+    expect(get(toasts.current)?.text).toBe("Added 1:00");
+  });
+
+  it("manual add clears the description", async () => {
+    store.setDescription("Once");
+    await store.addManual();
+    expect(get(store.draft).description).toBe("");
+  });
+
+  it("continue switches to timer mode and toasts", async () => {
+    store.setMode("manual");
+    await store.continueEntry(view({ id: 5, description: "Spec" }));
+    expect(api.continueEntry).toHaveBeenCalledWith(5);
+    expect(get(store.mode)).toBe("timer");
+    expect(get(store.running)).not.toBeNull();
+    expect(get(store.draft).description).toBe("Spec");
+    expect(get(toasts.current)?.text).toBe("Timer started");
+  });
+
+  it("delete offers Undo that restores the same times", async () => {
+    const gone = view({ id: 9, start_utc_ms: 1000, end_utc_ms: 61000, description: "Spec" });
+    api.deleteEntry.mockResolvedValue(gone);
+    await store.deleteEntry(gone);
+    expect(get(toasts.current)?.text).toBe("Entry deleted");
+    get(toasts.current)!.action!.run();
+    await vi.waitFor(() =>
+      expect(api.restoreEntry).toHaveBeenCalledWith(
+        expect.objectContaining({ description: "Spec" }),
+        1000,
+        61000,
+      ),
+    );
+  });
+
+  it("saveEdit sends the span only when it changed", async () => {
+    await store.saveEdit(4, FIELDS, SPAN, false);
+    expect(api.updateEntry).toHaveBeenLastCalledWith(4, FIELDS, null);
+    expect(get(toasts.current)?.text).toBe("Entry updated");
+    await store.saveEdit(4, FIELDS, SPAN, true);
+    expect(api.updateEntry).toHaveBeenLastCalledWith(4, FIELDS, SPAN);
+  });
+
+  it("saveEdit without an id creates the entry and closes the dialog", async () => {
+    store.openEdit(view());
+    await store.saveEdit(null, FIELDS, SPAN, true);
+    expect(api.createEntry).toHaveBeenCalledWith(FIELDS, SPAN);
+    expect(get(toasts.current)?.text).toBe("Entry added");
+    expect(get(store.editing)).toBeNull();
+  });
+
+  it("a failed save keeps the dialog open", async () => {
+    store.openEdit(view());
+    api.updateEntry.mockRejectedValue({ code: "database", message: "database error: locked" });
+    await store.saveEdit(4, FIELDS, SPAN, true);
+    expect(get(store.editing)).not.toBeNull();
+  });
+
+  it("show more asks for 28 days", async () => {
+    await store.load();
+    await store.showMore();
+    expect(api.listRecent).toHaveBeenLastCalledWith(28);
+  });
+
+  it("API errors become toasts", async () => {
+    api.startTimer.mockRejectedValue({ code: "database", message: "database error: locked" });
+    await store.start();
+    expect(get(toasts.current)?.text).toBe("database error: locked");
+  });
+
+  it("a server invalid_input shows the server's message", async () => {
+    api.updateEntry.mockRejectedValue({
+      code: "invalid_input",
+      message: "that time does not exist on this date",
+    });
+    await store.saveEdit(4, FIELDS, SPAN, true);
+    expect(get(toasts.current)?.text).toBe("that time does not exist on this date");
+  });
+});
