@@ -13,6 +13,11 @@ pub fn d(y: i32, m: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, day).unwrap()
 }
 
+/// A time of day.
+pub fn t(h: u32, m: u32, s: u32) -> NaiveTime {
+    NaiveTime::from_hms_opt(h, m, s).unwrap()
+}
+
 pub fn ym(year: i32, month: u32) -> YearMonth {
     YearMonth { year, month }
 }
@@ -194,6 +199,8 @@ impl ClockifyFixture {
     pub const ISO: &'static [u8] = include_bytes!("../fixtures/clockify/iso.csv");
     pub const AMBIGUOUS: &'static [u8] = include_bytes!("../fixtures/clockify/ambiguous.csv");
     pub const MIXED: &'static [u8] = include_bytes!("../fixtures/clockify/mixed.csv");
+    pub const IMPOSSIBLE_DATE_ROW: &'static [u8] =
+        include_bytes!("../fixtures/clockify/impossible_date_row.csv");
     pub const MISSING_COLUMN: &'static [u8] =
         include_bytes!("../fixtures/clockify/missing_column.csv");
     pub const HEADER_ONLY: &'static [u8] = include_bytes!("../fixtures/clockify/header_only.csv");

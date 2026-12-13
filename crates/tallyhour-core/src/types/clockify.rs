@@ -1,3 +1,5 @@
+use serde::{Deserialize, Serialize};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ClockifyColumn {
     Project,
@@ -28,4 +30,28 @@ pub struct ClockifyRecord {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClockifyTable {
     pub records: Vec<ClockifyRecord>,
+}
+
+/// The order of the three parts of a date in a Clockify file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[serde(rename_all = "snake_case")]
+pub enum DateOrder {
+    DayFirst,
+    MonthFirst,
+    YearFirst,
+}
+
+/// What the dates of a file say about their order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DateDetection {
+    Known(DateOrder),
+    Ambiguous,
+}
+
+/// Whether a file writes times on a 24-hour or a 12-hour clock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClockStyle {
+    H24,
+    H12,
 }
