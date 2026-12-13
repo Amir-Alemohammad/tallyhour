@@ -1,8 +1,5 @@
 import type { SettingsForm } from "../types/generated/SettingsForm";
-import type { FieldErrors } from "../types/settings";
-
-/** A change sent to the server and not answered yet. */
-export type PendingChange = { patch: Partial<SettingsForm> };
+import type { FieldErrors, PendingChange } from "../types/settings";
 
 /**
  * What the settings form shows: the last stored form, the values the server refused

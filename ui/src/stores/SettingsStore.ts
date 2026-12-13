@@ -1,9 +1,9 @@
 import { writable, type Readable } from "svelte/store";
-import { SettingsDraft, type PendingChange } from "../services/SettingsDraft";
+import { SettingsDraft } from "../services/SettingsDraft";
 import type { SettingsApi } from "../types/api";
 import type { SalaryPreview } from "../types/generated/SalaryPreview";
 import type { SettingsForm } from "../types/generated/SettingsForm";
-import type { FieldErrors } from "../types/settings";
+import type { FieldErrors, PendingChange } from "../types/settings";
 import { ErrorReporter } from "./ErrorReporter";
 import type { ToastStore } from "./ToastStore";
 

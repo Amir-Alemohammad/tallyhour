@@ -1,11 +1,10 @@
 import { writable, type Readable } from "svelte/store";
+import { OVERRIDE_INLINE_ERROR_CODES } from "../constants/errors";
 import { ErrorReporter } from "./ErrorReporter";
 import type { MonthOverrideApi } from "../types/api";
 import type { MonthOverrideView } from "../types/generated/MonthOverrideView";
 import type { OverrideError } from "../types/settings";
 import type { ToastStore } from "./ToastStore";
-
-const INLINE_CODES = ["invalid_input"];
 
 export class MonthOverrideStore {
   private readonly rowList = writable<MonthOverrideView[]>([]);
@@ -45,7 +44,7 @@ export class MonthOverrideStore {
     yearMonth: string | null,
     action: () => Promise<MonthOverrideView[]>,
   ): Promise<boolean> {
-    const rows = await this.reporter.attempt(action, INLINE_CODES, (message) =>
+    const rows = await this.reporter.attempt(action, OVERRIDE_INLINE_ERROR_CODES, (message) =>
       this.errorState.set({ yearMonth, message }),
     );
     if (rows === null) return false;
