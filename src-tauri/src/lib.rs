@@ -1,0 +1,13 @@
+pub mod app;
+pub mod constants;
+pub mod errors;
+pub mod paths;
+pub mod types;
+
+use app::AppBuilder;
+
+pub fn run() {
+    AppBuilder::build(tauri::Builder::default())
+        .run(tauri::generate_context!())
+        .expect("error while running Tallyhour");
+}

@@ -9,6 +9,10 @@ chrono = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 rust_decimal = { workspace = true }
+ts-rs = { workspace = true, optional = true }
+
+[features]
+ts = ["dep:ts-rs"]
 
 [dev-dependencies]
 rust_decimal_macros = { workspace = true }
