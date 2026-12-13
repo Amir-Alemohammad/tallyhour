@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use tallyhour_core::types::Period;
 use tallyhour_core::zone::LocalZone;
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::file_name::ExportFileName;
@@ -26,14 +27,18 @@ impl<'a> ExportService<'a> {
 
     pub fn file_name(request: &ExportRequest) -> Result<String, AppError> {
         let period = ReportQueryParser::period(&request.period)?;
-        Ok(ExportFileName::of(request.kind, &period, request.format))
+        Ok(Self::name_of(request, &period))
+    }
+
+    fn name_of(request: &ExportRequest, period: &Period) -> String {
+        ExportFileName::of(request.kind, period, request.format)
     }
 
     pub fn preview(&self, request: &ExportRequest) -> Result<ExportPreview, AppError> {
         let job = self.load(request)?;
         let input = job.input();
         Ok(ExportPreview {
-            file_name: Self::file_name(request)?,
+            file_name: job.file_name().to_string(),
             locked: SectionPlan::locked(request.kind),
             page: (request.format == ExportFormat::Pdf)
                 .then(|| ExportPreviewMapper::page(&DocumentBuilder::build(&input))),
@@ -65,14 +70,13 @@ impl<'a> ExportService<'a> {
         let source = ReportSource::load(self.db, self.zone, &period)?;
         let filters = AppliedFiltersMapper::of(&filter, &source.projects, &source.tags)?;
         let report = source.build(period, filter, request.group_by, self.zone)?;
-        Ok(ExportJob {
+        Ok(ExportJob::new(
+            request,
+            Self::name_of(request, &period),
             report,
-            kind: request.kind,
-            format: request.format,
-            options: request.options,
+            source.settings,
             filters,
-            required_note: RequiredNoteMapper::note(&period, &source.required).text,
-            settings: source.settings,
-        })
+            RequiredNoteMapper::note(&period, &source.required).text,
+        ))
     }
 }
