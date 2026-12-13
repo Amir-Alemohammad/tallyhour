@@ -47,7 +47,7 @@
       <span class="label">
         {item.label}
       </span>{#if item.screen === "tracker" && runningStartMs !== null}
-        <span class="mono pill">{DurationText.hms(now - runningStartMs)}</span>
+        <span class="mono pill" aria-hidden="true">{DurationText.hms(now - runningStartMs)}</span>
       {/if}
     </button>
   {/each}

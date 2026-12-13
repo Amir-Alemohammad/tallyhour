@@ -38,4 +38,18 @@ describe("ThemeStore", () => {
     expect(error).toHaveBeenCalled();
     error.mockRestore();
   });
+
+  it("keeps the previous theme and logs when saving the toggle fails", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const api = {
+      getTheme: vi.fn().mockResolvedValue("dark"),
+      setTheme: vi.fn().mockRejectedValue(new Error("disk full")),
+    };
+    const store = new ThemeStore(api, new FakeMedia(true), document.createElement("html"));
+    await store.load();
+    await store.toggle();
+    expect(get(store.resolved)).toBe("dark");
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
 });

@@ -3,9 +3,7 @@ import { TOGGLE_LABEL } from "../constants/theme";
 import { ThemeController } from "../services/ThemeController";
 import type { ThemeApi } from "../types/api";
 import type { ThemeChoice } from "../types/generated/ThemeChoice";
-import type { ResolvedTheme } from "../types/theme";
-
-type SystemMedia = Pick<MediaQueryList, "matches" | "addEventListener" | "removeEventListener">;
+import type { ResolvedTheme, SystemMedia } from "../types/theme";
 
 export class ThemeStore {
   private readonly choice = writable<ThemeChoice>("system");
@@ -39,6 +37,10 @@ export class ThemeStore {
 
   async toggle(): Promise<void> {
     const opposite: ThemeChoice = get(this.resolved) === "dark" ? "light" : "dark";
-    this.choice.set(await this.api.setTheme(opposite));
+    try {
+      this.choice.set(await this.api.setTheme(opposite));
+    } catch (error) {
+      console.error("Could not save the theme setting", error);
+    }
   }
 }
