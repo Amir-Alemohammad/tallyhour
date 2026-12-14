@@ -310,6 +310,7 @@ export const MOCK_IDLE_STALE = "The timer changed since you were away, so nothin
 export const MOCK_IMPORT = {
   fileName: "clockify-detailed-report.csv",
   orderSample: "03/04/2026",
+  zoneLabel: "UTC (UTC+00:00)",
   clockStyle: "12-hour",
   project: "Clockify import",
   tag: "imported",

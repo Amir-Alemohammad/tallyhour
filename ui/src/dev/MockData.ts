@@ -39,6 +39,7 @@ export class MockData {
       skipped_lines: [],
       skipped_more: 0,
       import_label: MOCK_IMPORT.button,
+      zone_label: MOCK_IMPORT.zoneLabel,
       can_import: false,
     };
   }
@@ -56,6 +57,7 @@ export class MockData {
       new_projects: newProjects,
       new_tags: newTags,
       import_label: MockDataCopy.importLabel(fresh.length),
+      zone_label: MOCK_IMPORT.zoneLabel,
       can_import: fresh.length > 0,
     };
   }

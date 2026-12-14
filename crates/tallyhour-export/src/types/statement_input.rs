@@ -12,4 +12,6 @@ pub struct StatementInput<'a> {
     pub options: ExportOptions,
     pub filters: AppliedFilters,
     pub required_note: String,
+    /// The work zone with its offset at the period start, such as `Asia/Tehran (UTC+03:30)`.
+    pub zone_label: String,
 }

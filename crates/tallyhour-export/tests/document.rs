@@ -75,7 +75,7 @@ fn settings_used_and_filters_are_printed() {
     );
     let info = TableText::display_rows(&doc.info);
     assert_eq!(
-        info[3],
+        info[4],
         ["Filters", "Project: Platform API · Billable only"]
     );
 }
@@ -90,8 +90,26 @@ fn info_rows_omit_filters_when_none_are_active() {
             ["Employee", "Alex Doe"],
             ["Manager", "Sam Lee"],
             ["Period", "Nov 1 – Nov 30, 2026"],
+            ["Time zone", "Asia/Tehran (UTC+03:30)"],
             ["Currency", "USD"]
         ]
+    );
+}
+
+#[test]
+fn info_rows_include_time_zone_after_period() {
+    let f = Fixture::spec();
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Salary, Fixture::defaults()));
+    let info = TableText::display_rows(&doc.info);
+    assert_eq!(
+        (info[2][0].as_str(), info[3].clone()),
+        (
+            "Period",
+            vec![
+                "Time zone".to_string(),
+                "Asia/Tehran (UTC+03:30)".to_string()
+            ]
+        )
     );
 }
 
@@ -153,12 +171,12 @@ fn summary_table_lists_info_then_statement_then_settings() {
     let headers: Vec<&str> = table.columns.iter().map(|c| c.header.as_str()).collect();
     assert_eq!(headers, ["Item", "Value"]);
     let text = TableText::display(&table);
-    assert_eq!(text.len(), 4 + 7 + 5);
+    assert_eq!(text.len(), 5 + 7 + 5);
     assert_eq!(
         (
             text[0][0].as_str(),
-            text[4][0].as_str(),
-            text[11][0].as_str()
+            text[5][0].as_str(),
+            text[12][0].as_str()
         ),
         ("Employee", "Required hours", "Pay")
     );

@@ -23,7 +23,7 @@ impl PageLayout {
         flow.finish(&doc.footer)
     }
 
-    /// Title, period and filters on the left; employee and `To: {manager}` on the right.
+    /// Title, period, time zone and filters on the left; employee and `To: {manager}` on the right.
     fn header(flow: &mut PageFlow, doc: &ExportDocument) {
         let top = flow.y();
         let side = CONTENT_WIDTH * HEADER_RIGHT_SHARE;
@@ -34,7 +34,7 @@ impl PageLayout {
             ink: Ink::Text,
         };
         Self::line(flow, Align::Left, top + TITLE_SIZE, title, &doc.title, main);
-        let mut left = vec![doc.period_label.clone()];
+        let mut left = vec![doc.period_label.clone(), doc.zone_label.clone()];
         left.extend(
             doc.filters
                 .as_ref()

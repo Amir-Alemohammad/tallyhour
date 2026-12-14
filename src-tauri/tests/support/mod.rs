@@ -407,7 +407,7 @@ pub fn only_project(id: i64) -> ReportFilterInput {
     }
 }
 
-/// A migrated database with saved settings, read in UTC+3:30.
+/// A migrated database with saved settings, read in UTC+3:30 (named `Asia/Tehran` in exports).
 pub struct ReportStore {
     pub db: Database,
     pub zone: FixedOffsetZone,
@@ -433,7 +433,7 @@ impl ReportStore {
     }
 
     pub fn exports(&self) -> ExportService<'_> {
-        ExportService::new(&self.db, &self.zone)
+        ExportService::new(&self.db, &self.zone, "Asia/Tehran")
     }
 
     /// Saves the export to the picked path the way the command does, loading only when picked.

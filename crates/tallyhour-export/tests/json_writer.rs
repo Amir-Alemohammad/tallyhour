@@ -305,3 +305,16 @@ fn missing_hours_and_whole_currency_money() {
     );
     assert_eq!(v["groups"]["by"].as_str(), Some("day"));
 }
+
+#[test]
+fn json_export_has_time_zone() {
+    let named = Settings {
+        time_zone: Some("Asia/Tehran".to_string()),
+        ..Fixture::spec_settings()
+    };
+    let fixture = Fixture::with(named, Vec::new());
+    let v = Fixture::json(&fixture, ReportKind::Salary, Fixture::defaults());
+    assert_eq!(v["settings"]["time_zone"].as_str(), Some("Asia/Tehran"));
+    let system = Fixture::json(&Fixture::spec(), ReportKind::Salary, Fixture::defaults());
+    assert!(system["settings"]["time_zone"].is_null());
+}

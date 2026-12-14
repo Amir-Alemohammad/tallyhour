@@ -1,10 +1,14 @@
 use std::path::{Path, PathBuf};
 
+use tallyhour_core::types::Settings;
 use tallyhour_lib::app::AppState;
 use tallyhour_lib::types::{PickedFile, StagedBackup};
 use tallyhour_store::backup::json::BackupJson;
 use tallyhour_store::backup::restorer::Restorer;
+use tallyhour_store::constants::SETTINGS_KEY_APP;
 use tallyhour_store::database::Database;
+use tallyhour_store::repos::settings::SettingsRepo;
+use tallyhour_store::types::backup::BackupSetting;
 
 use super::TempDir;
 
@@ -71,6 +75,40 @@ impl BackupFixture {
             file_name: "damaged.json".into(),
             doc,
         }
+    }
+
+    /// The empty backup with its saved work zone set to the raw `time_zone` text.
+    pub fn staged_with_zone(time_zone: &str) -> StagedBackup {
+        let mut staged = Self::staged_empty();
+        let settings = Settings {
+            time_zone: Some(time_zone.to_string()),
+            ..Settings::default()
+        };
+        staged.doc.settings.push(BackupSetting {
+            key: SETTINGS_KEY_APP.to_string(),
+            value: serde_json::to_string(&settings).unwrap(),
+        });
+        staged
+    }
+
+    /// Saves `time_zone` in the settings behind the app's lock.
+    pub fn save_zone(state: &AppState, time_zone: Option<&str>) {
+        state
+            .with_db(|db| {
+                let repo = SettingsRepo::new(db);
+                let mut settings = repo.load()?;
+                settings.time_zone = time_zone.map(str::to_string);
+                repo.save(&settings)?;
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    /// The time zone saved in the settings behind the app's lock.
+    pub fn saved_zone(state: &AppState) -> Option<String> {
+        state
+            .with_db(|db| Ok(SettingsRepo::new(db).load()?.time_zone))
+            .unwrap()
     }
 
     /// The damaged backup's bytes, as a picked file would hold them.

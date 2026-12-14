@@ -50,6 +50,7 @@ impl JsonDocument {
                 overtime: settings.overtime,
                 deduct_missing: settings.deduct_missing,
                 rounding: settings.rounding,
+                time_zone: settings.time_zone.as_deref(),
             },
             groups: set.groups.then(|| Self::groups(report)),
             weekly: set.weekly.then(|| Self::weekly(&report.weekly)),

@@ -22,6 +22,7 @@ pub struct ExportJob {
     options: ExportOptions,
     filters: AppliedFilters,
     required_note: String,
+    zone_label: String,
 }
 
 impl ExportJob {
@@ -34,6 +35,7 @@ impl ExportJob {
         settings: Settings,
         filters: AppliedFilters,
         required_note: String,
+        zone_label: String,
     ) -> ExportJob {
         ExportJob {
             file_name,
@@ -44,6 +46,7 @@ impl ExportJob {
             options: request.options,
             filters,
             required_note,
+            zone_label,
         }
     }
 
@@ -61,6 +64,7 @@ impl ExportJob {
             options: self.options,
             filters: self.filters.clone(),
             required_note: self.required_note.clone(),
+            zone_label: self.zone_label.clone(),
         }
     }
 

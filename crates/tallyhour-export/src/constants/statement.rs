@@ -8,6 +8,7 @@ pub const OVERTIME_TIMES: &str = "×";
 pub const ROW_EMPLOYEE: &str = "Employee";
 pub const ROW_MANAGER: &str = "Manager";
 pub const ROW_PERIOD: &str = "Period";
+pub const ROW_TIME_ZONE: &str = "Time zone";
 pub const ROW_FILTERS: &str = "Filters";
 pub const ROW_CURRENCY: &str = "Currency";
 

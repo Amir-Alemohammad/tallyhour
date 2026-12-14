@@ -40,7 +40,7 @@ pub async fn restore_pick<R: Runtime>(
         let state = app.state::<AppState>();
         let epoch = app.state::<Arc<DataEpoch>>();
         let zone = app.state::<LiveZone>();
-        RestoreStaging::new(&pending, &state, &epoch, &*zone).stage(&path)
+        RestoreStaging::new(&pending, &state, &epoch, &zone).stage(&path)
     })
     .await
     .map_err(|error| AppError::Internal(error.to_string()))?
@@ -61,7 +61,7 @@ pub fn restore_confirm<R: Runtime>(
     epoch: State<'_, Arc<DataEpoch>>,
 ) -> Result<RestoreDone, AppError> {
     let local_now = zone.local(Clock::now_ms());
-    let done = RestoreStaging::new(&pending, &state, &epoch, &*zone).confirm(local_now)?;
+    let done = RestoreStaging::new(&pending, &state, &epoch, &zone).confirm(local_now)?;
     DataReset::new(&inbox).after_restore(&TauriUiSignal::new(app));
     Ok(done)
 }

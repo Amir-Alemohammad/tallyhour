@@ -4,9 +4,9 @@ use chrono::NaiveDate;
 use support::figure_fixture::FigureFixture;
 use support::import_fixture::ImportFixture;
 use support::tempdir;
+use support::zone_fixture::ZoneFixture;
 use tallyhour_core::types::clockify::{DateOrder, SkipReason, SkippedRow};
 use tallyhour_core::types::import_plan::{ImportPlan, PlannedEntry};
-use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_lib::app::PendingFiles;
 use tallyhour_lib::constants::IMPORT_MAX_BYTES;
 use tallyhour_lib::errors::AppError;
@@ -22,7 +22,7 @@ use tallyhour_store::types::import_counts::ImportCounts;
 fn previews_a_detected_file() {
     let (_dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let p = ImportStaging::new(&pending, &state, &zone)
         .preview_staged(&ImportFixture::staged(ImportFixture::US), None)
         .unwrap();
@@ -64,7 +64,7 @@ fn previews_a_detected_file() {
 fn an_ambiguous_file_asks_before_anything_else() {
     let (_dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let service = ImportStaging::new(&pending, &state, &zone);
     let ambiguous = ImportFixture::staged(ImportFixture::AMBIGUOUS);
     let asked = service.preview_staged(&ambiguous, None).unwrap();
@@ -102,7 +102,7 @@ fn an_ambiguous_file_asks_before_anything_else() {
 fn a_detected_order_wins_over_the_one_asked_for() {
     let (_dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let p = ImportStaging::new(&pending, &state, &zone)
         .preview_staged(
             &ImportFixture::staged(ImportFixture::US),
@@ -116,7 +116,7 @@ fn a_detected_order_wins_over_the_one_asked_for() {
 fn commits_once_and_a_second_import_finds_nothing_new() {
     let (_dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let service = ImportStaging::new(&pending, &state, &zone);
     let us = ImportFixture::staged(ImportFixture::US);
     assert_eq!(
@@ -163,7 +163,7 @@ fn refuses_bad_files_and_caps_the_skip_list() {
     );
     let (_dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let p = ImportStaging::new(&pending, &state, &zone)
         .preview_staged(
             &ImportFixture::staged(ImportFixture::BAD_TIME_25_ROWS),
@@ -186,7 +186,7 @@ fn refuses_bad_files_and_caps_the_skip_list() {
 fn stages_a_picked_file_and_previews_it() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let staging = ImportStaging::new(&pending, &state, &zone);
     let preview = staging
         .stage(&ImportFixture::on_disk(&dir, ImportFixture::US))
@@ -205,7 +205,7 @@ fn stages_a_picked_file_and_previews_it() {
 fn a_file_over_the_cap_is_refused_and_clears_the_earlier_pick() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let staging = ImportStaging::new(&pending, &state, &zone);
     staging
         .stage(&ImportFixture::on_disk(&dir, ImportFixture::US))
@@ -232,7 +232,7 @@ fn a_file_over_the_cap_is_refused_and_clears_the_earlier_pick() {
 fn a_file_that_cannot_be_previewed_is_not_kept() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let staging = ImportStaging::new(&pending, &state, &zone);
     staging
         .stage(&ImportFixture::on_disk(&dir, ImportFixture::US))
@@ -253,7 +253,7 @@ fn a_file_that_cannot_be_previewed_is_not_kept() {
 fn a_preview_that_fails_after_a_good_parse_clears_staging() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let staging = ImportStaging::new(&pending, &state, &zone);
     staging
         .stage(&ImportFixture::on_disk(&dir, ImportFixture::US))
@@ -272,7 +272,7 @@ fn a_preview_that_fails_after_a_good_parse_clears_staging() {
 #[test]
 fn import_service_reads_rows_outside_and_writes_inside_the_lock() {
     let (_dir, state) = ImportFixture::state();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let service = ImportService::new(&zone);
     let us = ImportFixture::staged(ImportFixture::US);
     let order = ImportService::order(&us, None).unwrap();
@@ -290,7 +290,7 @@ fn import_service_reads_rows_outside_and_writes_inside_the_lock() {
 fn a_failed_commit_keeps_the_file_and_a_good_one_uses_it_up() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let staging = ImportStaging::new(&pending, &state, &zone);
     staging
         .stage(&ImportFixture::on_disk(&dir, ImportFixture::AMBIGUOUS))
@@ -349,7 +349,7 @@ fn every_skip_reason_has_its_own_text() {
         ..ImportFixture::empty_plan()
     };
     assert_eq!(
-        ImportMapper::preview("a.csv", DateOrder::YearFirst, &plan).skipped_lines,
+        ImportMapper::preview("a.csv", DateOrder::YearFirst, &plan, "").skipped_lines,
         vec![
             "Line 2: unreadable date",
             "Line 3: unreadable time",
@@ -378,7 +378,7 @@ fn counts_are_grouped_and_nouns_follow_the_count() {
         last_date: NaiveDate::from_ymd_opt(2026, 1, 2),
         ..ImportFixture::empty_plan()
     };
-    let preview: ImportPreview = ImportMapper::preview("a.csv", DateOrder::YearFirst, &plan);
+    let preview: ImportPreview = ImportMapper::preview("a.csv", DateOrder::YearFirst, &plan, "");
     assert_eq!(
         (
             FigureFixture::value(&preview.figures, "Format"),
@@ -398,7 +398,7 @@ fn counts_are_grouped_and_nouns_follow_the_count() {
         ..plan
     };
     assert_eq!(
-        ImportMapper::preview("a.csv", DateOrder::YearFirst, &one).import_label,
+        ImportMapper::preview("a.csv", DateOrder::YearFirst, &one, "").import_label,
         "Import 1 entry"
     );
     let done = |entries, projects, tags| {
@@ -421,4 +421,20 @@ fn counts_are_grouped_and_nouns_follow_the_count() {
         done(2, 0, 1),
         "Imported 2 entries from Clockify · 1 new tag"
     );
+}
+
+#[test]
+fn preview_names_zone() {
+    let (_dir, state) = ImportFixture::state();
+    let pending = PendingFiles::default();
+    let zone = ZoneFixture::live(Some("Asia/Tehran"));
+    let staging = ImportStaging::new(&pending, &state, &zone);
+    let preview = staging
+        .preview_staged(&ImportFixture::staged(ImportFixture::US), None)
+        .unwrap();
+    assert!(preview.zone_label.starts_with("Asia/Tehran (UTC+0"));
+    let asked = staging
+        .preview_staged(&ImportFixture::staged(ImportFixture::AMBIGUOUS), None)
+        .unwrap();
+    assert_eq!(asked.zone_label, preview.zone_label);
 }

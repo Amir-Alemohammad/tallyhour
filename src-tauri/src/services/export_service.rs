@@ -1,7 +1,9 @@
 use std::path::PathBuf;
 
+use chrono::NaiveTime;
+use tallyhour_core::period_range::PeriodRange;
 use tallyhour_core::types::Period;
-use tallyhour_core::zone::LocalZone;
+use tallyhour_core::zone::{LocalZone, ZoneLabel};
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::file_name::ExportFileName;
 use tallyhour_export::section_plan::SectionPlan;
@@ -18,11 +20,17 @@ use crate::views::{AppliedFiltersMapper, ExportPreviewMapper, RequiredNoteMapper
 pub struct ExportService<'a> {
     db: &'a Database,
     zone: &'a dyn LocalZone,
+    zone_name: &'a str,
 }
 
 impl<'a> ExportService<'a> {
-    pub fn new(db: &'a Database, zone: &'a dyn LocalZone) -> ExportService<'a> {
-        ExportService { db, zone }
+    /// `zone_name` is the IANA name of `zone`, stated in every export.
+    pub fn new(db: &'a Database, zone: &'a dyn LocalZone, zone_name: &'a str) -> ExportService<'a> {
+        ExportService {
+            db,
+            zone,
+            zone_name,
+        }
     }
 
     pub fn file_name(request: &ExportRequest) -> Result<String, AppError> {
@@ -77,6 +85,17 @@ impl<'a> ExportService<'a> {
             source.settings,
             filters,
             RequiredNoteMapper::note(&period, &source.required).text,
+            self.zone_label(&period),
         ))
+    }
+
+    /// The zone and its offset at the start of the period.
+    fn zone_label(&self, period: &Period) -> String {
+        let midnight = period.start.and_time(NaiveTime::MIN);
+        let start_ms = self
+            .zone
+            .utc_ms(midnight)
+            .unwrap_or_else(|| PeriodRange::utc_bounds(period).0);
+        ZoneLabel::at(self.zone_name, self.zone, start_ms)
     }
 }

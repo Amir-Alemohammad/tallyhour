@@ -359,3 +359,16 @@ fn an_extended_path_that_already_exists_is_not_overwritten() {
     }
     assert_eq!(std::fs::read(&existing).unwrap(), b"keep me");
 }
+
+#[test]
+fn csv_states_zone() {
+    let store = ReportStore::new(&named(monthly()));
+    let request = export_request(
+        "2026-11-01",
+        "2026-11-30",
+        ExportFormat::Csv,
+        ReportKind::Salary,
+    );
+    let text = store.exports().preview(&request).unwrap().text.unwrap();
+    assert!(text.contains("\nTime zone,Asia/Tehran (UTC+03:30)\n"));
+}

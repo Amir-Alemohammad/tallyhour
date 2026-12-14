@@ -25,6 +25,7 @@ export class DataFixture {
       skipped_lines: ["Line 5: the end is not after the start"],
       skipped_more: 0,
       import_label: "Import 2 entries",
+      zone_label: "Asia/Tehran (UTC+03:30)",
       can_import: true,
       ...patch,
     };
@@ -40,6 +41,7 @@ export class DataFixture {
       new_tags: [],
       skipped_lines: [],
       import_label: "Import",
+      zone_label: "Asia/Tehran (UTC+03:30)",
       can_import: false,
     });
   }

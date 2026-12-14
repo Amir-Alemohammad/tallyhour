@@ -3,6 +3,7 @@ mod support;
 use support::backup_fixture::BackupFixture;
 use support::figure_fixture::FigureFixture;
 use support::import_fixture::ImportFixture;
+use support::zone_fixture::ZoneFixture;
 use support::{d, migrated, tempdir};
 use tallyhour_core::zone::FixedOffsetZone;
 use tallyhour_lib::app::PendingFiles;
@@ -44,7 +45,7 @@ fn previews_what_the_backup_holds_and_what_it_replaces() {
     let db = migrated();
     BackupFixture::rich(&db);
     let staged = RestoreService::read(BackupFixture::file("b.json", BackupFixture::RICH)).unwrap();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let p = RestoreService::new(&db, &zone).preview(&staged).unwrap();
     assert_eq!(p.file_name, "b.json");
     assert_eq!(
@@ -71,7 +72,7 @@ fn previews_what_the_backup_holds_and_what_it_replaces() {
 
 #[test]
 fn an_empty_backup_has_no_dates_and_one_entry_is_singular() {
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let p = RestoreMapper::preview(&BackupFixture::staged_empty(), 1, &zone);
     assert_eq!(
         FigureFixture::pairs(&p.figures),
@@ -101,7 +102,7 @@ fn confirm_writes_the_safety_copy_then_replaces() {
     let dir = tempdir();
     let (db, db_path) = BackupFixture::rich_store(&dir);
     let now = d(2026, 12, 13).and_hms_opt(10, 15, 0).unwrap();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let done = RestoreService::new(&db, &zone)
         .confirm(&BackupFixture::staged_empty(), &db_path, now)
         .unwrap();
@@ -135,7 +136,7 @@ fn a_taken_safety_copy_name_gets_a_number() {
         )
     );
     std::fs::write(SafetyCopyName::beside(&db_path, now, 1), b"taken").unwrap();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let done = RestoreService::new(&db, &zone)
         .confirm(&BackupFixture::staged_empty(), &db_path, now)
         .unwrap();
@@ -154,7 +155,7 @@ fn no_safety_copy_means_no_restore() {
     for attempt in 1..=SAFETY_COPY_ATTEMPTS {
         std::fs::write(SafetyCopyName::beside(&db_path, now, attempt), b"taken").unwrap();
     }
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     assert_eq!(
         RestoreService::new(&db, &zone).confirm(&BackupFixture::staged_empty(), &db_path, now),
         Err(AppError::InvalidInput(
@@ -171,7 +172,7 @@ fn a_damaged_backup_replaces_nothing_and_the_safety_copy_stays() {
     let dir = tempdir();
     let (db, db_path) = BackupFixture::rich_store(&dir);
     let now = d(2026, 12, 13).and_hms_opt(10, 15, 0).unwrap();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     assert_eq!(
         RestoreService::new(&db, &zone).confirm(&BackupFixture::staged_damaged(), &db_path, now),
         Err(AppError::InvalidInput(
@@ -188,7 +189,7 @@ fn a_damaged_backup_replaces_nothing_and_the_safety_copy_stays() {
 fn stages_a_picked_backup_and_previews_it() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let epoch = DataEpoch::default();
     let staging = RestoreStaging::new(&pending, &state, &epoch, &zone);
     let preview = staging
@@ -211,7 +212,7 @@ fn stages_a_picked_backup_and_previews_it() {
 fn a_refused_backup_clears_the_earlier_pick() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let epoch = DataEpoch::default();
     let staging = RestoreStaging::new(&pending, &state, &epoch, &zone);
     let again = Err(AppError::InvalidInput("Pick the file again".into()));
@@ -247,7 +248,7 @@ fn a_refused_backup_clears_the_earlier_pick() {
 fn a_damaged_backup_is_refused_at_pick_time_and_no_file_is_created() {
     let (dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let epoch = DataEpoch::default();
     let staging = RestoreStaging::new(&pending, &state, &epoch, &zone);
     let picked = BackupFixture::on_disk(&dir, &BackupFixture::damaged_bytes());
@@ -270,7 +271,7 @@ fn a_damaged_backup_is_refused_at_pick_time_and_no_file_is_created() {
 fn confirm_uses_the_staged_backup_up_even_when_it_fails() {
     let (_dir, state) = ImportFixture::state();
     let pending = PendingFiles::default();
-    let zone = FixedOffsetZone::utc();
+    let zone = ZoneFixture::utc();
     let epoch = DataEpoch::default();
     let staging = RestoreStaging::new(&pending, &state, &epoch, &zone);
     let now = d(2026, 12, 13).and_hms_opt(10, 15, 0).unwrap();
@@ -287,4 +288,46 @@ fn confirm_uses_the_staged_backup_up_even_when_it_fails() {
     );
     assert_eq!(epoch.current(), 1);
     assert_eq!(staging.confirm(later), again);
+}
+
+// The work time zone travels with a backup.
+
+#[test]
+fn restore_brings_back_time_zone() {
+    let (dir, state) = ImportFixture::state();
+    BackupFixture::save_zone(&state, Some("Asia/Tehran"));
+    BackupService::new(&state)
+        .save_if_picked(Some(dir.path().join("zoned")), 0)
+        .unwrap();
+    BackupFixture::save_zone(&state, None);
+    let live = ZoneFixture::live(None);
+    let pending = PendingFiles::default();
+    let epoch = DataEpoch::default();
+    let now = d(2026, 12, 13).and_hms_opt(10, 15, 0).unwrap();
+    let staging = RestoreStaging::new(&pending, &state, &epoch, &live);
+    staging.stage(&dir.path().join("zoned.json")).unwrap();
+    staging.confirm(now).unwrap();
+    assert_eq!(
+        (BackupFixture::saved_zone(&state), live.name()),
+        (Some("Asia/Tehran".to_string()), "Asia/Tehran".to_string())
+    );
+}
+
+#[test]
+fn restore_unknown_zone_becomes_system_not_refused() {
+    let (dir, state) = ImportFixture::state();
+    let live = ZoneFixture::live(Some("Asia/Tehran"));
+    let pending = PendingFiles::default();
+    let epoch = DataEpoch::default();
+    let now = d(2026, 12, 13).and_hms_opt(10, 15, 0).unwrap();
+    let bytes = BackupJson::to_bytes(&BackupFixture::staged_with_zone("Mars/Olympus").doc).unwrap();
+    let staging = RestoreStaging::new(&pending, &state, &epoch, &live);
+    staging
+        .stage(&BackupFixture::on_disk(&dir, &bytes))
+        .unwrap();
+    staging.confirm(now).unwrap();
+    assert_eq!(
+        (BackupFixture::saved_zone(&state), live.is_system()),
+        (Some("Mars/Olympus".to_string()), true)
+    );
 }

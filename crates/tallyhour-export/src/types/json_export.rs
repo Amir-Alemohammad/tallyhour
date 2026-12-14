@@ -49,6 +49,8 @@ pub struct JsonSettings<'a> {
     pub overtime: Overtime,
     pub deduct_missing: bool,
     pub rounding: Rounding,
+    /// The saved zone name; `None` follows the computer.
+    pub time_zone: Option<&'a str>,
 }
 
 #[derive(Debug, Serialize)]

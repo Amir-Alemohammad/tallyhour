@@ -20,6 +20,11 @@ impl ZoneFixture {
         zone.local(utc_ms).date()
     }
 
+    /// A live zone fixed on UTC, the zone the import and restore tests read in.
+    pub fn utc() -> LiveZone {
+        LiveZone::new(AppZone::Named(NamedZone::parse("UTC").unwrap()))
+    }
+
     /// A migrated database whose saved settings hold `time_zone`.
     pub fn database_with(time_zone: Option<&str>) -> Database {
         let db = migrated();

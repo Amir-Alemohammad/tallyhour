@@ -1,4 +1,6 @@
-use crate::constants::{ROW_CURRENCY, ROW_EMPLOYEE, ROW_FILTERS, ROW_MANAGER, ROW_PERIOD};
+use crate::constants::{
+    ROW_CURRENCY, ROW_EMPLOYEE, ROW_FILTERS, ROW_MANAGER, ROW_PERIOD, ROW_TIME_ZONE,
+};
 use crate::document::ItemTable;
 use crate::types::{Row, StatementInput};
 
@@ -11,6 +13,7 @@ impl InfoRows {
             ItemTable::text(ROW_EMPLOYEE, &input.settings.your_name),
             ItemTable::text(ROW_MANAGER, &input.settings.manager_name),
             ItemTable::text(ROW_PERIOD, input.report.period.label()),
+            ItemTable::text(ROW_TIME_ZONE, &input.zone_label),
         ];
         if let Some(filters) = filters {
             rows.push(ItemTable::text(ROW_FILTERS, filters));

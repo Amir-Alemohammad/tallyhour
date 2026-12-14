@@ -1,5 +1,5 @@
 use tallyhour_core::types::ZoneOption;
-use tallyhour_core::zone::{AppZone, NamedZone, OffsetLabel, ZoneCatalog};
+use tallyhour_core::zone::{AppZone, NamedZone, ZoneCatalog};
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::settings::SettingsRepo;
 
@@ -60,7 +60,7 @@ impl<'a> TimeZoneService<'a> {
         let name = self.live.name();
         ZoneView {
             choice,
-            label: format!("{name} ({})", OffsetLabel::at(self.live, now_ms)),
+            label: self.live.label_at(now_ms),
             name,
             is_system: self.live.is_system(),
         }

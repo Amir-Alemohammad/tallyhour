@@ -10,6 +10,7 @@ pub struct ExportDocument {
     pub title: String,
     pub period: Period,
     pub period_label: String,
+    pub zone_label: String,
     pub employee: String,
     pub manager: String,
     pub filters: Option<String>,

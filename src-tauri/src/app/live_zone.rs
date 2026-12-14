@@ -1,7 +1,7 @@
 use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use chrono::NaiveDateTime;
-use tallyhour_core::zone::{AppZone, LocalZone};
+use tallyhour_core::zone::{AppZone, LocalZone, ZoneLabel};
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::settings::SettingsRepo;
 
@@ -38,6 +38,11 @@ impl LiveZone {
     /// Changes the zone in place under the write lock.
     pub fn update(&self, change: impl FnOnce(&mut AppZone)) {
         change(&mut self.write());
+    }
+
+    /// The zone name with its offset at `utc_ms`, such as `Asia/Tehran (UTC+03:30)`.
+    pub fn label_at(&self, utc_ms: i64) -> String {
+        ZoneLabel::at(&self.name(), self, utc_ms)
     }
 
     pub fn is_system(&self) -> bool {

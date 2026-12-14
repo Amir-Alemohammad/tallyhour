@@ -21,7 +21,12 @@ pub struct ImportMapper;
 
 impl ImportMapper {
     /// What importing `plan` read in `order` will do.
-    pub fn preview(file_name: &str, order: DateOrder, plan: &ImportPlan) -> ImportPreview {
+    pub fn preview(
+        file_name: &str,
+        order: DateOrder,
+        plan: &ImportPlan,
+        zone_label: &str,
+    ) -> ImportPreview {
         let shown = plan.skipped.len().min(IMPORT_SKIPPED_SHOWN);
         ImportPreview {
             file_name: file_name.to_string(),
@@ -34,11 +39,12 @@ impl ImportMapper {
             skipped_more: (plan.skipped.len() - shown) as u32,
             import_label: Self::import_label(plan.entries.len()),
             can_import: !plan.entries.is_empty(),
+            zone_label: zone_label.to_string(),
         }
     }
 
     /// The question asked before anything else when the date order is unknown.
-    pub fn asking(file_name: &str, sample: Option<String>) -> ImportPreview {
+    pub fn asking(file_name: &str, sample: Option<String>, zone_label: &str) -> ImportPreview {
         ImportPreview {
             file_name: file_name.to_string(),
             date_order: None,
@@ -50,6 +56,7 @@ impl ImportMapper {
             skipped_more: 0,
             import_label: IMPORT_BUTTON.to_string(),
             can_import: false,
+            zone_label: zone_label.to_string(),
         }
     }
 

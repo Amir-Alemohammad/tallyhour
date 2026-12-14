@@ -6,6 +6,7 @@ pub mod named_zone;
 pub mod offset_label;
 pub mod system_zone;
 pub mod zone_catalog;
+pub mod zone_label;
 
 pub use app_zone::AppZone;
 pub use earliest_instant::EarliestInstant;
@@ -15,3 +16,4 @@ pub use named_zone::NamedZone;
 pub use offset_label::OffsetLabel;
 pub use system_zone::SystemZone;
 pub use zone_catalog::ZoneCatalog;
+pub use zone_label::ZoneLabel;

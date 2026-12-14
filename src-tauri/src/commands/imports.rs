@@ -20,7 +20,7 @@ pub async fn import_clockify_pick<R: Runtime>(
         let pending = app.state::<PendingFiles>();
         let state = app.state::<AppState>();
         let zone = app.state::<LiveZone>();
-        ImportStaging::new(&pending, &state, &*zone).stage(&path)
+        ImportStaging::new(&pending, &state, &zone).stage(&path)
     })
     .await
     .map_err(|error| AppError::Internal(error.to_string()))?
@@ -35,7 +35,7 @@ pub fn import_clockify_preview(
     pending: State<'_, PendingFiles>,
     date_order: DateOrder,
 ) -> Result<ImportPreview, AppError> {
-    ImportStaging::new(&pending, &state, &*zone).preview(date_order)
+    ImportStaging::new(&pending, &state, &zone).preview(date_order)
 }
 
 /// Imports the staged file; it stays staged if the import fails. Runs off the main thread.
@@ -46,7 +46,7 @@ pub fn import_clockify_commit(
     pending: State<'_, PendingFiles>,
     date_order: Option<DateOrder>,
 ) -> Result<ImportDone, AppError> {
-    ImportStaging::new(&pending, &state, &*zone).commit(date_order)
+    ImportStaging::new(&pending, &state, &zone).commit(date_order)
 }
 
 /// Drops the staged file. Runs off the main thread, as it may wait for a running preview.

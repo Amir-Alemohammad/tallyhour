@@ -1,10 +1,10 @@
 use std::path::Path;
 
 use tallyhour_core::types::clockify::DateOrder;
-use tallyhour_core::zone::LocalZone;
+use tallyhour_store::clock::Clock;
 
 use super::{ImportReader, ImportService, PickedFileReader};
-use crate::app::{AppState, PendingFiles};
+use crate::app::{AppState, LiveZone, PendingFiles};
 use crate::constants::{IMPORT_MAX_BYTES, IMPORT_PICK_ORDER_FIRST};
 use crate::errors::AppError;
 use crate::types::{ImportDone, ImportPreview, StagedImport};
@@ -16,6 +16,7 @@ use crate::views::ImportMapper;
 pub struct ImportStaging<'a> {
     pending: &'a PendingFiles,
     state: &'a AppState,
+    zone: &'a LiveZone,
     service: ImportService<'a>,
 }
 
@@ -23,11 +24,12 @@ impl<'a> ImportStaging<'a> {
     pub fn new(
         pending: &'a PendingFiles,
         state: &'a AppState,
-        zone: &'a dyn LocalZone,
+        zone: &'a LiveZone,
     ) -> ImportStaging<'a> {
         ImportStaging {
             pending,
             state,
+            zone,
             service: ImportService::new(zone),
         }
     }
@@ -74,14 +76,21 @@ impl<'a> ImportStaging<'a> {
         staged: &StagedImport,
         chosen: Option<DateOrder>,
     ) -> Result<ImportPreview, AppError> {
+        let zone_label = self.zone.label_at(Clock::now_ms());
         let Some(order) = ImportService::order(staged, chosen) else {
-            return Ok(ImportService::asking(staged));
+            return Ok(ImportService::asking(staged, &zone_label));
         };
         let read = self.service.rows(staged, order);
         let snapshot = self
             .state
             .with_db(|db| ImportService::snapshot(db, &read))?;
-        Ok(ImportService::preview(staged, order, read, &snapshot))
+        Ok(ImportService::preview(
+            staged,
+            order,
+            read,
+            &snapshot,
+            &zone_label,
+        ))
     }
 
     /// Writes `staged` in one transaction. Never guesses an order.

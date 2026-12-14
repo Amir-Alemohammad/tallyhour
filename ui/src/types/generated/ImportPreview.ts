@@ -10,4 +10,8 @@ export type ImportPreview = { file_name: string, date_order: DateOrder | null, o
 /**
  * At most `IMPORT_SKIPPED_SHOWN` lines; `skipped_more` counts the rest.
  */
-skipped_lines: Array<string>, skipped_more: number, import_label: string, can_import: boolean, };
+skipped_lines: Array<string>, skipped_more: number, import_label: string, 
+/**
+ * The zone the file is read in, with its offset now: `Asia/Tehran (UTC+03:30)`.
+ */
+zone_label: string, can_import: boolean, };

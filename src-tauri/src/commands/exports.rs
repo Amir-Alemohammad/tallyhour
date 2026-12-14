@@ -11,7 +11,7 @@ pub fn export_preview(
     zone: State<'_, LiveZone>,
     request: ExportRequest,
 ) -> Result<ExportPreview, AppError> {
-    state.with_db(|db| ExportService::new(db, &*zone).preview(&request))
+    state.with_db(|db| ExportService::new(db, &*zone, &zone.name()).preview(&request))
 }
 
 /// Asks where to save, then writes the export there; `None` when the dialog is cancelled.
@@ -29,6 +29,6 @@ pub async fn export_file<R: Runtime>(
         .pick(file_name, request.format.into())
         .await?;
     ExportService::save_if_picked(&request, picked, || {
-        state.with_db(|db| ExportService::new(db, &*zone).load(&request))
+        state.with_db(|db| ExportService::new(db, &*zone, &zone.name()).load(&request))
     })
 }

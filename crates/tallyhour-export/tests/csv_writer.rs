@@ -23,11 +23,12 @@ fn salary_csv_is_the_item_value_statement() {
         .collect();
     assert_eq!(lines[0], "Item,Value");
     assert_eq!(
-        lines[1..6],
+        lines[1..7],
         [
             "Employee,Alex Doe",
             "Manager,Sam Lee",
             "Period,\"Nov 1 – Nov 30, 2026\"",
+            "Time zone,Asia/Tehran (UTC+03:30)",
             "Currency,USD",
             "Required hours,145:00"
         ]
