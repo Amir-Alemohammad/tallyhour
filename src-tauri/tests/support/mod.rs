@@ -35,6 +35,7 @@ pub mod import_fixture;
 pub mod reminder_fixture;
 pub mod runner_rig;
 pub mod tray_fixture;
+pub mod zone_fixture;
 
 static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
 
@@ -155,6 +156,9 @@ impl Ipc {
                 tallyhour_lib::services::IdleInbox::default(),
             ))
             .manage(tallyhour_lib::app::PendingFiles::default())
+            .manage(tallyhour_lib::app::LiveZone::new(
+                tallyhour_core::zone::AppZone::from_setting(None),
+            ))
             .manage(std::sync::Arc::new(
                 tallyhour_lib::services::DataEpoch::default(),
             ))
@@ -421,6 +425,11 @@ impl ReportStore {
 
     pub fn service(&self) -> ReportService<'_> {
         ReportService::new(&self.db, &self.zone)
+    }
+
+    /// The report service reading in `zone` instead of the store's fixed one.
+    pub fn service_in<'a>(&'a self, zone: &'a dyn LocalZone) -> ReportService<'a> {
+        ReportService::new(&self.db, zone)
     }
 
     pub fn exports(&self) -> ExportService<'_> {

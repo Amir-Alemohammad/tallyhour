@@ -3587,6 +3587,7 @@ name = "tallyhour"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "iana-time-zone",
  "objc2-core-graphics",
  "rust_decimal",
  "rust_decimal_macros",

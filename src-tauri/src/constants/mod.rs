@@ -7,6 +7,8 @@ pub const DATA_DIR_NAME: &str = "tallyhour";
 pub const DB_FILE_NAME: &str = "tallyhour.db";
 /// Dev and test override for the data folder; used only when it is an absolute path.
 pub const DATA_DIR_ENV: &str = "TALLYHOUR_DATA_DIR";
+/// The zone name used when the computer's own cannot be read.
+pub const FALLBACK_ZONE_NAME: &str = "UTC";
 pub const MAIN_WINDOW_LABEL: &str = "main";
 
 pub const ERROR_NOT_FOUND: &str = "not_found";

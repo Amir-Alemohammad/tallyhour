@@ -1,8 +1,7 @@
 use tallyhour_core::types::clockify::DateOrder;
-use tallyhour_core::zone::SystemZone;
 use tauri::{AppHandle, Manager, Runtime, State};
 
-use crate::app::{AppState, PendingFiles};
+use crate::app::{AppState, LiveZone, PendingFiles};
 use crate::constants::CLOCKIFY_FILTER;
 use crate::errors::AppError;
 use crate::services::{ImportStaging, OpenPicker};
@@ -20,7 +19,8 @@ pub async fn import_clockify_pick<R: Runtime>(
     tauri::async_runtime::spawn_blocking(move || {
         let pending = app.state::<PendingFiles>();
         let state = app.state::<AppState>();
-        ImportStaging::new(&pending, &state, &SystemZone).stage(&path)
+        let zone = app.state::<LiveZone>();
+        ImportStaging::new(&pending, &state, &*zone).stage(&path)
     })
     .await
     .map_err(|error| AppError::Internal(error.to_string()))?
@@ -31,20 +31,22 @@ pub async fn import_clockify_pick<R: Runtime>(
 #[tauri::command(rename_all = "snake_case", async)]
 pub fn import_clockify_preview(
     state: State<'_, AppState>,
+    zone: State<'_, LiveZone>,
     pending: State<'_, PendingFiles>,
     date_order: DateOrder,
 ) -> Result<ImportPreview, AppError> {
-    ImportStaging::new(&pending, &state, &SystemZone).preview(date_order)
+    ImportStaging::new(&pending, &state, &*zone).preview(date_order)
 }
 
 /// Imports the staged file; it stays staged if the import fails. Runs off the main thread.
 #[tauri::command(rename_all = "snake_case", async)]
 pub fn import_clockify_commit(
     state: State<'_, AppState>,
+    zone: State<'_, LiveZone>,
     pending: State<'_, PendingFiles>,
     date_order: Option<DateOrder>,
 ) -> Result<ImportDone, AppError> {
-    ImportStaging::new(&pending, &state, &SystemZone).commit(date_order)
+    ImportStaging::new(&pending, &state, &*zone).commit(date_order)
 }
 
 /// Drops the staged file. Runs off the main thread, as it may wait for a running preview.

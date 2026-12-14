@@ -7,6 +7,7 @@ use support::import_fixture::ImportFixture;
 use support::{tempdir, Ipc};
 use tallyhour_core::period::PeriodPresets;
 use tallyhour_core::types::{PresetKind, SettingsField};
+use tallyhour_core::zone::SystemZone;
 use tallyhour_export::types::ExportOptionKey;
 use tallyhour_lib::paths::AppPaths;
 use tallyhour_lib::types::{
@@ -102,7 +103,7 @@ fn month_override_and_salary_preview_commands() {
         ("2026-11", 120)
     );
     let preview: SalaryPreview = ipc.call("salary_preview", json!({}));
-    let last_month = PeriodPresets::resolve(PresetKind::LastMonth, Now::system().today);
+    let last_month = PeriodPresets::resolve(PresetKind::LastMonth, Now::current(&SystemZone).today);
     assert_eq!(preview.period_label, last_month.label());
     let removed: Vec<MonthOverrideView> =
         ipc.call("remove_month_override", json!({ "year_month": "2026-11" }));

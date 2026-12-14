@@ -4,6 +4,7 @@
 mod app_builder;
 mod app_state;
 mod command_registry;
+mod live_zone;
 mod pending_files;
 mod runner_parts;
 mod tracking_runner;
@@ -13,6 +14,7 @@ mod window_policy;
 pub use app_builder::AppBuilder;
 pub use app_state::AppState;
 pub use command_registry::CommandRegistry;
+pub use live_zone::LiveZone;
 pub use pending_files::PendingFiles;
 pub use runner_parts::RunnerParts;
 pub use tracking_runner::TrackingRunner;

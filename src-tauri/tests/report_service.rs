@@ -1,5 +1,6 @@
 mod support;
 
+use support::zone_fixture::ZoneFixture;
 use support::{filter_input, monthly, only_project, query, utc, ReportStore};
 use tallyhour_core::types::ids::{ProjectId, TagId};
 use tallyhour_core::types::report::{BillableFilter, ProjectFilter, TagFilter};
@@ -215,4 +216,15 @@ fn filter_input_maps_project_tag_and_billable_choices() {
     assert_eq!(no.billable, BillableFilter::No);
     let any = ReportQueryParser::filter(&filter_input(None, None, BillableChoice::Any));
     assert_eq!(any.billable, BillableFilter::Any);
+}
+
+#[test]
+fn report_uses_live_zone() {
+    let store = ReportStore::new(&monthly());
+    store.entry("late", None, &[], utc(2026, 11, 30, 22, 45), 60);
+    let zone = ZoneFixture::live(Some("Asia/Tehran"));
+    let service = store.service_in(&zone);
+    let december = service.report(&query("2026-12-01", "2026-12-31")).unwrap();
+    let november = service.report(&query("2026-11-01", "2026-11-30")).unwrap();
+    assert_eq!((december.entry_count, november.entry_count), (1, 0));
 }

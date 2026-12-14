@@ -1,4 +1,4 @@
-use tallyhour_core::zone::{LocalZone, SystemZone};
+use tallyhour_core::zone::LocalZone;
 use tallyhour_store::clock::Clock;
 
 use crate::types::Now;
@@ -11,8 +11,8 @@ impl Now {
         }
     }
 
-    /// The store clock read in the system time zone.
-    pub fn system() -> Now {
-        Now::at(Clock::now_ms(), &SystemZone)
+    /// The store clock read in `zone`.
+    pub fn current(zone: &dyn LocalZone) -> Now {
+        Now::at(Clock::now_ms(), zone)
     }
 }

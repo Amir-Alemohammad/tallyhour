@@ -1,7 +1,6 @@
-use tallyhour_core::zone::SystemZone;
 use tauri::{AppHandle, Manager, Runtime};
 
-use crate::app::AppState;
+use crate::app::{AppState, LiveZone};
 use crate::errors::AppError;
 use crate::ports::SnapshotSource;
 use crate::services::TrackingSnapshotService;
@@ -21,8 +20,9 @@ impl<R: Runtime> StateSnapshots<R> {
 
 impl<R: Runtime> SnapshotSource for StateSnapshots<R> {
     fn snapshot(&self) -> Result<TrackingSnapshot, AppError> {
+        let zone = self.handle.state::<LiveZone>();
         self.handle
             .state::<AppState>()
-            .with_db(|db| TrackingSnapshotService::new(db, &SystemZone).snapshot())
+            .with_db(|db| TrackingSnapshotService::new(db, &*zone).snapshot())
     }
 }

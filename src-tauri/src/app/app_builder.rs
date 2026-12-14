@@ -1,10 +1,11 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use tallyhour_core::zone::SystemZone;
 use tauri::{App, AppHandle, Builder, Manager, Wry};
 
-use super::{AppState, CommandRegistry, PendingFiles, RunnerParts, TrackingRunner, WindowPolicy};
+use super::{
+    AppState, CommandRegistry, LiveZone, PendingFiles, RunnerParts, TrackingRunner, WindowPolicy,
+};
 use crate::constants::DATA_DIR_ENV;
 use crate::errors::AppError;
 use crate::paths::AppPaths;
@@ -34,7 +35,9 @@ impl AppBuilder {
                 let state = Self::open_state(app).inspect_err(|error| {
                     eprintln!("Tallyhour could not open its data: {error}");
                 })?;
+                let zone = state.with_db(|db| Ok(LiveZone::load(db)))?;
                 app.manage(state);
+                app.manage(zone);
                 Self::start_tracking(app.handle());
                 Ok(())
             })
@@ -61,7 +64,7 @@ impl AppBuilder {
             ui: Box::new(TauriUiSignal::new(handle.clone())),
             inbox: handle.state::<Arc<IdleInbox>>().inner().clone(),
             epoch: handle.state::<Arc<DataEpoch>>().inner().clone(),
-            zone: Box::new(SystemZone),
+            zone: Box::new(handle.state::<LiveZone>().inner().clone()),
         };
         TrackingRunner::new(parts).spawn();
     }

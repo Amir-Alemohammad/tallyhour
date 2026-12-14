@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use tallyhour_core::zone::{LocalZone, SystemZone};
+use tallyhour_core::zone::LocalZone;
 use tallyhour_store::clock::Clock;
 use tauri::{AppHandle, Manager, Runtime, State};
 
-use crate::app::{AppState, PendingFiles};
+use crate::app::{AppState, LiveZone, PendingFiles};
 use crate::constants::BACKUP_FILTER;
 use crate::errors::AppError;
 use crate::platform::TauriUiSignal;
@@ -19,8 +19,9 @@ use crate::types::{ExportSaved, Now, RestoreDone, RestorePreview};
 pub async fn backup_save<R: Runtime>(
     app: AppHandle<R>,
     state: State<'_, AppState>,
+    zone: State<'_, LiveZone>,
 ) -> Result<Option<ExportSaved>, AppError> {
-    let file_name = BackupService::file_name(Now::system().today);
+    let file_name = BackupService::file_name(Now::current(&*zone).today);
     let picked = SavePicker::new(app).pick(file_name, BACKUP_FILTER).await?;
     BackupService::new(&state).save_if_picked(picked, Clock::now_ms())
 }
@@ -38,7 +39,8 @@ pub async fn restore_pick<R: Runtime>(
         let pending = app.state::<PendingFiles>();
         let state = app.state::<AppState>();
         let epoch = app.state::<Arc<DataEpoch>>();
-        RestoreStaging::new(&pending, &state, &epoch, &SystemZone).stage(&path)
+        let zone = app.state::<LiveZone>();
+        RestoreStaging::new(&pending, &state, &epoch, &*zone).stage(&path)
     })
     .await
     .map_err(|error| AppError::Internal(error.to_string()))?
@@ -53,12 +55,13 @@ pub async fn restore_pick<R: Runtime>(
 pub fn restore_confirm<R: Runtime>(
     app: AppHandle<R>,
     state: State<'_, AppState>,
+    zone: State<'_, LiveZone>,
     pending: State<'_, PendingFiles>,
     inbox: State<'_, Arc<IdleInbox>>,
     epoch: State<'_, Arc<DataEpoch>>,
 ) -> Result<RestoreDone, AppError> {
-    let local_now = SystemZone.local(Clock::now_ms());
-    let done = RestoreStaging::new(&pending, &state, &epoch, &SystemZone).confirm(local_now)?;
+    let local_now = zone.local(Clock::now_ms());
+    let done = RestoreStaging::new(&pending, &state, &epoch, &*zone).confirm(local_now)?;
     DataReset::new(&inbox).after_restore(&TauriUiSignal::new(app));
     Ok(done)
 }

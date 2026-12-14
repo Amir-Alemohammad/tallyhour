@@ -1,8 +1,7 @@
-use tallyhour_core::zone::SystemZone;
 use tallyhour_store::clock::Clock;
 use tauri::{AppHandle, Manager, Runtime};
 
-use super::{AppState, WindowPolicy};
+use super::{AppState, LiveZone, WindowPolicy};
 use crate::constants::{
     EXIT_CODE_OK, TRAY_ACTION_FAILED, TRAY_ITEM_OPEN, TRAY_ITEM_QUIT, TRAY_ITEM_START,
     TRAY_ITEM_STOP,
@@ -35,9 +34,10 @@ impl TrayActions {
         change: impl FnOnce(&TimerService, i64) -> Result<(), AppError>,
     ) {
         let now_ms = Clock::now_ms();
+        let zone = app.state::<LiveZone>();
         let changed = app
             .state::<AppState>()
-            .with_db(|db| change(&TimerService::new(db, &SystemZone), now_ms));
+            .with_db(|db| change(&TimerService::new(db, &*zone), now_ms));
         match changed {
             Ok(()) => TauriUiSignal::new(app.clone()).timer_changed(),
             Err(error) => eprintln!("{TRAY_ACTION_FAILED}{error}"),
