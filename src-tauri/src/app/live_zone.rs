@@ -42,7 +42,8 @@ impl LiveZone {
 
     /// The zone name with its offset at `utc_ms`, such as `Asia/Tehran (UTC+03:30)`.
     pub fn label_at(&self, utc_ms: i64) -> String {
-        ZoneLabel::at(&self.name(), self, utc_ms)
+        let zone = self.read();
+        ZoneLabel::at(&Self::name_of(&zone), &*zone, utc_ms)
     }
 
     pub fn is_system(&self) -> bool {
@@ -51,7 +52,10 @@ impl LiveZone {
 
     /// The IANA name of the zone in use; the computer's own name for the system zone.
     pub fn name(&self) -> String {
-        let zone = self.read();
+        Self::name_of(&self.read())
+    }
+
+    fn name_of(zone: &AppZone) -> String {
         if zone.is_system() {
             return zone.name(&Self::system_name());
         }

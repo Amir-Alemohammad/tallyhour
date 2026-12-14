@@ -2,11 +2,12 @@ use std::path::Path;
 
 use chrono::NaiveDateTime;
 use tallyhour_core::zone::AppZone;
+use tallyhour_store::database::Database;
 use tallyhour_store::repos::settings::SettingsRepo;
 
 use super::{DataEpoch, PickedFileReader, RestoreService};
 use crate::app::{AppState, LiveZone, PendingFiles};
-use crate::constants::RESTORE_MAX_BYTES;
+use crate::constants::{RESTORE_MAX_BYTES, RESTORE_ZONE_KEPT};
 use crate::errors::AppError;
 use crate::types::{RestoreDone, RestorePreview, StagedBackup};
 
@@ -56,8 +57,9 @@ impl<'a> RestoreStaging<'a> {
     /// restore is never retried with the same file. A successful one bumps the data epoch
     /// before the database lock is released, so the tracking runner never reads the restored
     /// data without also seeing the new epoch. After a successful restore the live zone is
-    /// reloaded from the restored settings, read under the same lock and applied once it is released
-    /// (an unknown saved name becomes the system zone).
+    /// reloaded from the restored settings, read under the same lock and applied once it is
+    /// released (an unknown saved name becomes the system zone). A settings read that fails
+    /// is logged and leaves the zone as it was; the restore itself still succeeded.
     pub fn confirm(&self, local_now: NaiveDateTime) -> Result<RestoreDone, AppError> {
         let taken = self.pending.restore.take()?;
         let (done, setting) = self.state.with_db(|db| {
@@ -67,10 +69,21 @@ impl<'a> RestoreStaging<'a> {
                 local_now,
             )?;
             self.epoch.bump();
-            Ok((done, SettingsRepo::new(db).load()?.time_zone))
+            Ok((done, Self::restored_zone(db)))
         })?;
-        self.zone.set(AppZone::from_setting(setting.as_deref()));
+        if let Some(setting) = setting {
+            self.zone.set(AppZone::from_setting(setting.as_deref()));
+        }
         Ok(done)
+    }
+
+    /// The restored work zone setting; `None` when the settings cannot be read.
+    fn restored_zone(db: &Database) -> Option<Option<String>> {
+        SettingsRepo::new(db)
+            .load()
+            .inspect_err(|error| eprintln!("{RESTORE_ZONE_KEPT}{error}"))
+            .ok()
+            .map(|settings| settings.time_zone)
     }
 
     fn preview(&self, staged: &StagedBackup) -> Result<RestorePreview, AppError> {
