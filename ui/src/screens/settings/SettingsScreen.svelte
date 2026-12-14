@@ -8,6 +8,7 @@
   import type { MonthOverrideStore } from "../../stores/MonthOverrideStore";
   import type { SettingsStore } from "../../stores/SettingsStore";
   import type { ThemeStore } from "../../stores/ThemeStore";
+  import type { ZoneStore } from "../../stores/ZoneStore";
   import type { SettingsForm } from "../../types/generated/SettingsForm";
   import DataCard from "./DataCard.svelte";
   import ImportDialog from "./ImportDialog.svelte";
@@ -16,12 +17,14 @@
   import ReportHeaderCard from "./ReportHeaderCard.svelte";
   import RestoreDialog from "./RestoreDialog.svelte";
   import ThemeCard from "./ThemeCard.svelte";
+  import TimeZoneCard from "./TimeZoneCard.svelte";
   import TrackingCard from "./TrackingCard.svelte";
 
   let {
     settings,
     overrides,
     theme,
+    zone,
     imports,
     backups,
     onpreviewidle,
@@ -29,6 +32,7 @@
     settings: SettingsStore;
     overrides: MonthOverrideStore;
     theme: ThemeStore;
+    zone: ZoneStore;
     imports: ImportStore;
     backups: BackupStore;
     onpreviewidle: () => void;
@@ -75,6 +79,7 @@
         {onpreviewidle}
       />
       <ThemeCard {theme} />
+      <TimeZoneCard {zone} />
       <DataCard
         path={$databasePath}
         busy={$importBusy || $backupBusy}

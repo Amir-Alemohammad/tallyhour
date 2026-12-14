@@ -129,7 +129,7 @@
 
 <AppShell {nav} {theme} {ticker} {runningStartMs}>
   {#snippet tracker()}
-    <TrackerScreen tracker={trackerStore} {catalog} {ticker} />
+    <TrackerScreen tracker={trackerStore} {catalog} {ticker} {zone} />
   {/snippet}
   {#snippet calendar()}
     <CalendarScreen
@@ -158,6 +158,7 @@
       settings={settingsStore}
       overrides={overridesStore}
       {theme}
+      {zone}
       {imports}
       {backups}
       onpreviewidle={previewIdle}

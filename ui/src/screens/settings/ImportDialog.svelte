@@ -4,6 +4,7 @@
   import Segmented from "../../components/Segmented.svelte";
   import { DATA_TEXT, ORDER_OPTIONS } from "../../constants/data";
   import { DataCopy } from "../../services/DataCopy";
+  import { ZoneCopy } from "../../services/ZoneCopy";
   import type { ImportStore } from "../../stores/ImportStore";
   import FigureList from "./FigureList.svelte";
 
@@ -22,6 +23,7 @@
 >
   {#if $preview}
     <span class="mono file">{$preview.file_name}</span>
+    <span class="waiting">{ZoneCopy.importLine($preview.zone_label)}</span>
     {#if $preview.date_order === null}
       <div class="ask">
         <span class="lbl">{DATA_TEXT.orderQuestion}</span>

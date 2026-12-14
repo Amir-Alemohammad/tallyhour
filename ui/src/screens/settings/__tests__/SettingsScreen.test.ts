@@ -7,6 +7,8 @@ import { BackupStore } from "../../../stores/BackupStore";
 import { ImportStore } from "../../../stores/ImportStore";
 import { MonthOverrideStore } from "../../../stores/MonthOverrideStore";
 import { SettingsStore } from "../../../stores/SettingsStore";
+import { ZoneStore } from "../../../stores/ZoneStore";
+import { FakeZoneApi } from "../../../stores/__tests__/support/FakeZoneApi";
 import { ThemeStore } from "../../../stores/ThemeStore";
 import { ToastStore } from "../../../stores/ToastStore";
 import { user } from "../../../test/user";
@@ -27,9 +29,18 @@ describe("SettingsScreen", () => {
     const settings = new SettingsStore(api, toasts);
     const overrides = new MonthOverrideStore(new FakeMonthOverrideApi(), toasts, () => undefined);
     const theme = new ThemeStore(themeApi, new FakeMedia(true), document.createElement("html"));
+    const zone = new ZoneStore(new FakeZoneApi(), toasts);
     const imports = new ImportStore(importApi, toasts, () => undefined);
     const backups = new BackupStore(backupApi, toasts, () => undefined);
-    return render(SettingsScreen, { settings, overrides, theme, onpreviewidle, imports, backups });
+    return render(SettingsScreen, {
+      settings,
+      overrides,
+      theme,
+      zone,
+      onpreviewidle,
+      imports,
+      backups,
+    });
   }
 
   beforeEach(() => {

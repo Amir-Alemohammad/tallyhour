@@ -40,6 +40,14 @@ describe("ImportDialog", () => {
     expect(api.preview).toHaveBeenCalledWith("day_first");
   });
 
+  it("names the zone", async () => {
+    api.pick.mockResolvedValue(DataFixture.importPreview());
+    const { getByText } = render(ImportDialog, { store });
+    await store.pick();
+    await tick();
+    expect(getByText("Clock times are read in Asia/Tehran.")).toBeInTheDocument();
+  });
+
   it("shows the dry run and imports", async () => {
     api.pick.mockResolvedValue(
       DataFixture.importPreview({

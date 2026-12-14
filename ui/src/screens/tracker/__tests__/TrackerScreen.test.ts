@@ -6,6 +6,8 @@ import { ToastStore } from "../../../stores/ToastStore";
 import { TrackerStore } from "../../../stores/TrackerStore";
 import { FakeCatalogApi } from "../../../stores/__tests__/support/FakeCatalogApi";
 import { FakeTrackerApi } from "../../../stores/__tests__/support/FakeTrackerApi";
+import { FakeZoneApi } from "../../../stores/__tests__/support/FakeZoneApi";
+import { ZoneStore } from "../../../stores/ZoneStore";
 import type { ProjectView } from "../../../types/generated/ProjectView";
 import { user } from "../../../test/user";
 import TrackerScreen from "../TrackerScreen.svelte";
@@ -14,13 +16,13 @@ const trackerApi = new FakeTrackerApi();
 const catalogApi = new FakeCatalogApi();
 const view = FakeTrackerApi.view;
 
-function renderScreen() {
+function renderScreen(zone = new ZoneStore(new FakeZoneApi(), new ToastStore())) {
   const toasts = new ToastStore();
   const tracker = new TrackerStore(trackerApi, toasts);
   const catalog = new CatalogStore(catalogApi, toasts);
   void catalog.load();
   void tracker.load();
-  return render(TrackerScreen, { tracker, catalog, ticker: new Ticker() });
+  return render(TrackerScreen, { tracker, catalog, ticker: new Ticker(), zone });
 }
 
 describe("TrackerScreen", () => {
@@ -40,6 +42,20 @@ describe("TrackerScreen", () => {
     trackerApi.weekTotal.mockResolvedValue({ minutes: 0 });
   });
   afterEach(() => vi.useRealTimers());
+
+  it("shows Times in Asia/Tehran when not system", async () => {
+    const zone = new ZoneStore(new FakeZoneApi(), new ToastStore());
+    await zone.choose("Asia/Tehran");
+    const { getByText } = renderScreen(zone);
+    expect(getByText("Times in Asia/Tehran")).toBeInTheDocument();
+  });
+
+  it("hides the label for system", async () => {
+    const zone = new ZoneStore(new FakeZoneApi(), new ToastStore());
+    await zone.load();
+    const { queryByText } = renderScreen(zone);
+    expect(queryByText(/^Times in/)).toBeNull();
+  });
 
   it("idle bar shows 0:00:00 and starts with Enter", async () => {
     const { getByRole, getByText } = renderScreen();
