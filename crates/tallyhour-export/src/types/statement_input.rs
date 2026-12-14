@@ -14,4 +14,6 @@ pub struct StatementInput<'a> {
     pub required_note: String,
     /// The work zone with its offset at the period start, such as `Asia/Tehran (UTC+03:30)`.
     pub zone_label: String,
+    /// The bare IANA name of the work zone, such as `Asia/Tehran`.
+    pub zone_name: String,
 }

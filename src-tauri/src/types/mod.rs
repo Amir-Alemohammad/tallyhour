@@ -61,6 +61,7 @@ mod tray_model;
 mod tray_presence;
 mod week_total;
 mod weekly_view;
+mod zone_snapshot;
 mod zone_view;
 
 pub use app_error_payload::AppErrorPayload;
@@ -126,4 +127,5 @@ pub use tray_model::{TrayChange, TrayMenu, TrayModel};
 pub use tray_presence::TrayPresence;
 pub use week_total::WeekTotal;
 pub use weekly_view::{WeeklyCellView, WeeklyRowView, WeeklyView};
+pub use zone_snapshot::ZoneSnapshot;
 pub use zone_view::ZoneView;

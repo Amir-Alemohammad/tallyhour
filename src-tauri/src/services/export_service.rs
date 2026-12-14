@@ -14,7 +14,7 @@ use tallyhour_store::database::Database;
 use super::{ExportJob, ReportQueryParser, ReportSource, SaveTarget};
 use crate::app::LiveZone;
 use crate::errors::AppError;
-use crate::types::{ExportPreview, ExportRequest, ExportSaved};
+use crate::types::{ExportPreview, ExportRequest, ExportSaved, ZoneSnapshot};
 use crate::views::{AppliedFiltersMapper, ExportPreviewMapper, RequiredNoteMapper};
 
 /// Previews and writes the exports; every figure comes from the same build as Reports.
@@ -80,17 +80,17 @@ impl<'a> ExportService<'a> {
             source.settings,
             filters,
             RequiredNoteMapper::note(&period, &source.required).text,
-            self.zone_label(&period),
+            self.zone_at_start(&period),
         ))
     }
 
     /// The zone and its offset at the start of the period.
-    fn zone_label(&self, period: &Period) -> String {
+    fn zone_at_start(&self, period: &Period) -> ZoneSnapshot {
         let midnight = period.start.and_time(NaiveTime::MIN);
         let start_ms = self
             .zone
             .utc_ms(midnight)
             .unwrap_or_else(|| PeriodRange::utc_bounds(period).0);
-        self.zone.label_at(start_ms)
+        self.zone.snapshot_at(start_ms)
     }
 }

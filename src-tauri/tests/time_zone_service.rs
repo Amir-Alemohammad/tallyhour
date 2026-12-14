@@ -84,3 +84,14 @@ fn options_first_is_system_even_when_a_zone_is_chosen() {
     assert_eq!(options[0].name, LiveZone::system_name());
     assert!(options[0].label.starts_with("System ("));
 }
+
+#[test]
+fn unknown_saved_zone_shows_the_system_fallback() {
+    let db = ZoneFixture::database_with(Some("Mars/Base"));
+    let live = LiveZone::load(&db);
+    let view = TimeZoneService::new(&db, &live)
+        .current(ZoneFixture::now())
+        .unwrap();
+    assert_eq!(view.choice, None);
+    assert!(view.is_system);
+}

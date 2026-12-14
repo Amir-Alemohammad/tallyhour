@@ -21,6 +21,7 @@ impl DocumentBuilder {
             period,
             period_label: period.label(),
             zone_label: input.zone_label.clone(),
+            zone_name: input.zone_name.clone(),
             employee: settings.your_name.clone(),
             manager: settings.manager_name.clone(),
             info: InfoRows::rows(input, filters.as_deref()),

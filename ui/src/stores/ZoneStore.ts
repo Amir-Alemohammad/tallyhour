@@ -1,4 +1,4 @@
-import { writable, type Readable } from "svelte/store";
+import { get, writable, type Readable } from "svelte/store";
 import { AppClock } from "../services/AppClock";
 import { ZoneClock } from "../services/ZoneClock";
 import type { ZoneOption } from "../types/generated/ZoneOption";
@@ -24,8 +24,15 @@ export class ZoneStore {
     this.errors = new ErrorReporter(toasts);
   }
 
+  /** Also announces a zone that changed behind the UI's back, such as after a restore. */
   async load(): Promise<void> {
-    await this.errors.run(async () => this.apply(await this.api.getTimeZone()));
+    const before = get(this.viewState)?.name;
+    const loaded = await this.errors.run(async () => {
+      this.apply(await this.api.getTimeZone());
+      return true;
+    });
+    const after = get(this.viewState)?.name;
+    if (loaded && before !== undefined && before !== after) this.onchange();
   }
 
   async loadOptions(): Promise<void> {
@@ -41,9 +48,12 @@ export class ZoneStore {
     if (applied) this.onchange();
   }
 
-  /** Builds the clock first, so a zone the browser rejects leaves the old clock in place. */
+  /**
+   * Builds the clock first, so a zone the browser rejects leaves the old clock in place. The
+   * system zone follows the browser's own zone, which Rust's name for it may not match.
+   */
   private apply(view: ZoneView): void {
-    AppClock.use(new ZoneClock(view.name));
+    AppClock.use(view.is_system ? ZoneClock.browser() : new ZoneClock(view.name));
     this.viewState.set(view);
   }
 }

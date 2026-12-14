@@ -3,6 +3,7 @@ use std::fmt::Display;
 
 use csv::{Terminator, WriterBuilder};
 
+use super::csv_headers::CsvHeaders;
 use crate::cell_text::CellText;
 use crate::constants::{
     CSV_BOM, CSV_FORMULA_GUARD, CSV_FORMULA_TRIGGERS, CSV_MISSING_SECTION, CSV_RECORD_TERMINATOR,
@@ -22,7 +23,7 @@ impl CsvWriter {
             .terminator(Terminator::Any(CSV_RECORD_TERMINATOR))
             .from_writer(CSV_BOM.to_vec());
         writer
-            .write_record(table.columns.iter().map(|column| column.header.as_str()))
+            .write_record(CsvHeaders::of(doc, &table))
             .map_err(Self::failure)?;
         for row in table.rows.iter().filter(|row| row.style != RowStyle::Total) {
             writer

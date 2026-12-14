@@ -71,11 +71,6 @@
   const trackerStore = new TrackerStore(new TrackerService(), toasts, () => views.reload());
   const timerSync = new TimerSync(trackerStore, views);
   const idle = new IdleStore(new IdleService(), toasts, () => void timerSync.refresh());
-  const zone = new ZoneStore(new ZoneService(), toasts, () => {
-    trackerStore.resetManualDate();
-    views.reload();
-    void timerSync.refresh();
-  });
   const wiring = new EventWiring(new BackendEvents(), timerSync, idle, toasts);
   const dayWatch = new DayWatch(ticker, timerSync);
   const appControl = new AppControlService();
@@ -85,6 +80,13 @@
   const projectsStore = new ProjectsStore(new ProjectsService(), toasts, () => void sync.refresh());
   const tagsStore = new TagsStore(new TagsService(), catalog, toasts, () => void sync.refresh());
   const settingsStore = new SettingsStore(new SettingsService(), toasts, reportPeriod.period);
+  const zone = new ZoneStore(new ZoneService(), toasts, () => {
+    trackerStore.resetManualDate();
+    views.reload();
+    void timerSync.refresh();
+    void settingsStore.refreshPreview();
+    void reportPeriod.load();
+  });
   const overridesStore = new MonthOverrideStore(new MonthOverrideService(), toasts, () => {
     void settingsStore.refreshPreview();
     void reportsStore.reload();
@@ -95,7 +97,7 @@
     void settingsStore.refreshPreview();
   }
   // A restore already reloads the tracker, views and idle prompt through Rust's `timer-changed`.
-  const dataSync = new DataSync([catalog, settingsStore, theme, overridesStore], errors);
+  const dataSync = new DataSync([catalog, settingsStore, theme, overridesStore, zone], errors);
   const imports = new ImportStore(new ImportService(), toasts, refreshAfterImport);
   const backups = new BackupStore(new BackupService(), toasts, () => void dataSync.refresh());
   const runningStartMs = derived(trackerStore.running, (entry) => entry?.start_utc_ms ?? null);

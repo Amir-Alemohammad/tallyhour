@@ -9,7 +9,7 @@ use tallyhour_export::writers::Exporter;
 
 use super::SaveTarget;
 use crate::errors::AppError;
-use crate::types::{ExportRequest, ExportSaved};
+use crate::types::{ExportRequest, ExportSaved, ZoneSnapshot};
 
 /// The owned data one export is rendered from, loaded under the database lock so the
 /// rendering and the file write can run without it.
@@ -22,7 +22,7 @@ pub struct ExportJob {
     options: ExportOptions,
     filters: AppliedFilters,
     required_note: String,
-    zone_label: String,
+    zone: ZoneSnapshot,
 }
 
 impl ExportJob {
@@ -35,7 +35,7 @@ impl ExportJob {
         settings: Settings,
         filters: AppliedFilters,
         required_note: String,
-        zone_label: String,
+        zone: ZoneSnapshot,
     ) -> ExportJob {
         ExportJob {
             file_name,
@@ -46,7 +46,7 @@ impl ExportJob {
             options: request.options,
             filters,
             required_note,
-            zone_label,
+            zone,
         }
     }
 
@@ -64,7 +64,8 @@ impl ExportJob {
             options: self.options,
             filters: self.filters.clone(),
             required_note: self.required_note.clone(),
-            zone_label: self.zone_label.clone(),
+            zone_label: self.zone.label.clone(),
+            zone_name: self.zone.name.clone(),
         }
     }
 

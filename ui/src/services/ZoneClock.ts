@@ -19,6 +19,11 @@ export class ZoneClock {
     });
   }
 
+  /** A clock in the browser's own zone, the one the webview shows times in. */
+  static browser(): ZoneClock {
+    return new ZoneClock(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  }
+
   /** The zone's calendar date as a local-midnight `Date`, so `DateText` arithmetic still works. */
   today(ms: number = Date.now()): Date {
     const { year, month, day } = this.partsOf(ms);

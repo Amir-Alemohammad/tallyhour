@@ -56,13 +56,14 @@ impl<'a> TimeZoneService<'a> {
         }
     }
 
+    /// The effective choice is shown: a saved name that fell back to the system zone is `None`.
     fn view(&self, choice: Option<String>, now_ms: i64) -> ZoneView {
-        let name = self.live.name();
+        let zone = self.live.snapshot_at(now_ms);
         ZoneView {
-            choice,
-            label: self.live.label_at(now_ms),
-            name,
-            is_system: self.live.is_system(),
+            choice: choice.filter(|_| !zone.is_system),
+            label: zone.label,
+            name: zone.name,
+            is_system: zone.is_system,
         }
     }
 }

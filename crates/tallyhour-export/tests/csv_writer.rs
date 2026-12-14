@@ -57,7 +57,7 @@ fn detailed_csv_quotes_and_guards_text() {
     );
     let text = Fixture::csv(&f, ReportKind::Detailed);
     assert!(text
-        .starts_with("Date,Start,End,Duration,Decimal hours,Project,Description,Tags,Billable\n"));
+        .starts_with("Date,Start (Asia/Tehran),End (Asia/Tehran),Duration,Decimal hours,Project,Description,Tags,Billable\n"));
     assert!(text.contains("\"Rate limiter, \"\"v2\"\"\nline two\""));
     assert!(text.contains(",'=SUM(A1:A9),"));
     assert!(text.contains(",'-fix,"));
@@ -91,7 +91,7 @@ fn weekly_csv_and_an_empty_period() {
         .starts_with("Project,Nov 1,Nov 2–8,Nov 9–15,Nov 16–22,Nov 23–29,Nov 30,Total\n"));
     assert_eq!(
         Fixture::csv(&Fixture::empty(), ReportKind::Detailed),
-        "Date,Start,End,Duration,Decimal hours,Project,Description,Tags,Billable\n"
+        "Date,Start (Asia/Tehran),End (Asia/Tehran),Duration,Decimal hours,Project,Description,Tags,Billable\n"
     );
 }
 
@@ -100,4 +100,19 @@ fn csv_starts_with_a_utf8_bom() {
     let doc =
         DocumentBuilder::build(&Fixture::spec().input(ReportKind::Summary, Fixture::defaults()));
     assert_eq!(CsvWriter::write(&doc).unwrap()[..3], [0xEF, 0xBB, 0xBF]);
+}
+
+#[test]
+fn detailed_csv_time_headers_name_the_zone() {
+    let text = Fixture::csv(&Fixture::spec(), ReportKind::Detailed);
+    let header = text.lines().next().unwrap();
+    assert!(header.starts_with("Date,Start (Asia/Tehran),End (Asia/Tehran),Duration,"));
+}
+
+#[test]
+fn summary_and_weekly_csv_headers_stay_zone_free() {
+    for kind in [ReportKind::Summary, ReportKind::Weekly] {
+        let text = Fixture::csv(&Fixture::spec(), kind);
+        assert!(!text.lines().next().unwrap().contains("Asia/Tehran"));
+    }
 }

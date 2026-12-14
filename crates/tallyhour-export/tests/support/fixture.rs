@@ -166,6 +166,7 @@ impl Fixture {
             },
             required_note: "145h · default".to_string(),
             zone_label: "Asia/Tehran (UTC+03:30)".to_string(),
+            zone_name: "Asia/Tehran".to_string(),
         }
     }
 
