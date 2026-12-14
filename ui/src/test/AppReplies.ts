@@ -7,6 +7,7 @@ import { CalendarFixture } from "./CalendarFixture";
 import { DataFixture } from "./DataFixture";
 import { ExportFixture } from "./ExportFixture";
 import { ReportFixture } from "./ReportFixture";
+import { ZoneFixture } from "./ZoneFixture";
 
 /** Replies to every command App sends at start-up and on the Projects, Reports and Settings screens. */
 export class AppReplies {
@@ -18,6 +19,8 @@ export class AppReplies {
   private static all(): Record<string, unknown> {
     return {
       get_theme: "system",
+      get_time_zone: ZoneFixture.systemView(),
+      list_time_zones: ZoneFixture.options(),
       list_projects: [],
       list_tags: [],
       get_running: null,
