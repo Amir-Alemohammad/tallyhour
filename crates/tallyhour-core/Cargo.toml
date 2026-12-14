@@ -11,6 +11,7 @@ serde = { workspace = true }
 thiserror = { workspace = true }
 rust_decimal = { workspace = true }
 ts-rs = { workspace = true, optional = true }
+chrono-tz = "=0.10.4"
 
 [features]
 ts = ["dep:ts-rs"]

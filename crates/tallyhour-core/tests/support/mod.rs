@@ -10,7 +10,7 @@ use tallyhour_core::types::project::Project;
 use tallyhour_core::types::report::ReportRow;
 use tallyhour_core::types::tag::Tag;
 use tallyhour_core::types::YearMonth;
-use tallyhour_core::zone::{FixedOffsetZone, LocalZone};
+use tallyhour_core::zone::{FixedOffsetZone, LocalZone, NamedZone, ZoneCatalog};
 
 pub fn d(y: i32, m: u32, day: u32) -> NaiveDate {
     NaiveDate::from_ymd_opt(y, m, day).unwrap()
@@ -299,5 +299,23 @@ impl ClockifyFixture {
     /// The rows of a fixture file read in one date order and zone.
     pub fn rows(bytes: &[u8], order: DateOrder, zone: &dyn LocalZone) -> RowsRead {
         ClockifyRows::read(&ClockifyTable::read(bytes).unwrap(), order, zone)
+    }
+}
+
+/// Named-zone lookups for zone tests.
+pub struct Zones;
+
+impl Zones {
+    pub fn named(name: &str) -> NamedZone {
+        NamedZone::parse(name).expect("known zone")
+    }
+
+    /// The picker label of `name` at 2026-12-01.
+    pub fn label_in_december(name: &str) -> String {
+        ZoneCatalog::options(utc(2026, 12, 1, 0, 0))
+            .into_iter()
+            .find(|option| option.name == name)
+            .expect("zone is listed")
+            .label
     }
 }

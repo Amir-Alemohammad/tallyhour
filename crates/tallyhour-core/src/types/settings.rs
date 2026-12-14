@@ -112,6 +112,8 @@ pub struct Settings {
     pub manager_name: String,
     pub tracking: TrackingSettings,
     pub theme: ThemeChoice,
+    /// An IANA zone name; `None` means the computer's zone.
+    pub time_zone: Option<String>,
 }
 
 impl TrackingSettings {
@@ -146,6 +148,7 @@ impl Default for Settings {
             manager_name: String::new(),
             tracking: TrackingSettings::default(),
             theme: ThemeChoice::System,
+            time_zone: None,
         }
     }
 }

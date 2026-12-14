@@ -15,6 +15,7 @@ pub mod report;
 pub mod settings;
 pub mod settings_issue;
 pub mod tag;
+pub mod zone;
 
 pub use currency::Currency;
 pub use duration::DurationParts;
@@ -24,3 +25,4 @@ pub use period::{Period, PresetKind, YearMonth};
 pub use ratio::Ratio;
 pub use settings::{Overtime, PayMode, Rounding, Settings, ThemeChoice, TrackingSettings};
 pub use settings_issue::{SettingsField, SettingsIssue};
+pub use zone::ZoneOption;

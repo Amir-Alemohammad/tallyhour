@@ -170,3 +170,20 @@ fn settings_field_serializes_as_snake_case() {
         "\"required_hours\""
     );
 }
+
+#[test]
+fn old_json_without_time_zone_loads_as_none() {
+    let loaded: Settings = serde_json::from_str(r#"{"your_name":"Ana"}"#).unwrap();
+    assert_eq!(loaded.time_zone, None);
+}
+
+#[test]
+fn time_zone_round_trips() {
+    let settings = Settings {
+        time_zone: Some("Asia/Tehran".to_string()),
+        ..Settings::default()
+    };
+    let json = serde_json::to_string(&settings).unwrap();
+    let back: Settings = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.time_zone.as_deref(), Some("Asia/Tehran"));
+}
