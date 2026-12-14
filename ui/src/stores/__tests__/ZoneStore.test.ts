@@ -51,4 +51,15 @@ describe("ZoneStore", () => {
     expect(AppClock.current()).toBe(before);
     expect(onchange).not.toHaveBeenCalled();
   });
+
+  it("choose keeps the old clock and toasts when the browser rejects the saved zone", async () => {
+    await store.load();
+    const before = AppClock.current();
+    api.setTimeZone.mockResolvedValue(FakeZoneApi.view("Not/AZone", "Not/AZone"));
+    await store.choose("Not/AZone");
+    expect(get(toasts.current)).not.toBeNull();
+    expect(AppClock.current()).toBe(before);
+    expect(get(store.view)?.name).toBe("Europe/Madrid");
+    expect(onchange).not.toHaveBeenCalled();
+  });
 });

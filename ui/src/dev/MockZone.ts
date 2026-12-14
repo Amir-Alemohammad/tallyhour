@@ -37,6 +37,6 @@ export class MockZone {
   private static offset(name: string): string {
     const parts = new Intl.DateTimeFormat("en-US", { timeZone: name, timeZoneName: "longOffset" });
     const zone = parts.formatToParts(Date.now()).find((part) => part.type === "timeZoneName");
-    return (zone?.value ?? "GMT").replace("GMT", "UTC") || "UTC";
+    return (zone?.value ?? "GMT").replace("GMT", "UTC");
   }
 }

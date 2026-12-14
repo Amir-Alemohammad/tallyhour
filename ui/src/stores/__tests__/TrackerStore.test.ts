@@ -1,5 +1,9 @@
 import { get } from "svelte/store";
+import { AppClock } from "../../services/AppClock";
 import { EntryForm } from "../../services/EntryForm";
+import { ZoneClock } from "../../services/ZoneClock";
+import { ClockScope } from "../../test/ClockScope";
+import { Instants } from "../../test/Instants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { EntryFields } from "../../types/generated/EntryFields";
 import type { SpanInput } from "../../types/generated/SpanInput";
@@ -26,6 +30,19 @@ describe("TrackerStore", () => {
     api = new FakeTrackerApi();
     toasts = new ToastStore();
     store = new TrackerStore(api, toasts, onchange, () => new Date(2026, 11, 13, 12, 0));
+  });
+
+  it("resetManualDate moves the manual date to today in the new zone, keeping the times", () => {
+    const scope = new ClockScope();
+    vi.useFakeTimers({ now: Instants.at("2026-11-30T22:45:00Z") });
+    scope.enter("America/Los_Angeles");
+    const zoned = new TrackerStore(api, toasts, onchange);
+    expect(get(zoned.manual).date).toBe("2026-11-30");
+    AppClock.use(new ZoneClock("Asia/Tehran"));
+    zoned.resetManualDate();
+    expect(get(zoned.manual)).toEqual({ date: "2026-12-01", from: "09:00", to: "10:00" });
+    scope.leave();
+    vi.useRealTimers();
   });
 
   it("starts with today and the default times in manual mode", () => {

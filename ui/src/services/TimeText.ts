@@ -17,11 +17,6 @@ export class TimeText {
     return TimeText.inRange(hours, minutes) ? TimeText.format(hours, minutes) : text;
   }
 
-  /** The local wall-clock time of `date` as `HH:MM`. */
-  static clock(date: Date): string {
-    return TimeText.format(date.getHours(), date.getMinutes());
-  }
-
   static isValid(text: string): boolean {
     return TimeText.toMinutes(text) !== null;
   }

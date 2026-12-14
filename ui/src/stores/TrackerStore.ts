@@ -41,11 +41,20 @@ export class TrackerStore {
     private readonly api: TrackerApi,
     private readonly toasts: ToastStore,
     private readonly onchange: () => void = () => {},
-    clock: () => Date = () => AppClock.current().today(),
+    private readonly clock: () => Date = () => AppClock.current().today(),
   ) {
     this.errors = new ErrorReporter(toasts);
-    this.manualSpan = writable({ date: DateText.iso(clock()), from: DEFAULT_FROM, to: DEFAULT_TO });
+    this.manualSpan = writable({
+      date: DateText.iso(this.clock()),
+      from: DEFAULT_FROM,
+      to: DEFAULT_TO,
+    });
     this.manual = { subscribe: this.manualSpan.subscribe };
+  }
+
+  /** Puts the manual entry's date back on today's date in the current work zone. */
+  resetManualDate(): void {
+    this.manualSpan.update((span) => ({ ...span, date: DateText.iso(this.clock()) }));
   }
 
   async load(): Promise<void> {

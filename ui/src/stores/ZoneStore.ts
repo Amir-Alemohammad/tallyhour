@@ -34,12 +34,14 @@ export class ZoneStore {
 
   /** `null` picks the system zone. Entries and the week are re-read once the zone is saved. */
   async choose(choice: string | null): Promise<void> {
-    const view = await this.errors.run(() => this.api.setTimeZone(choice));
-    if (!view) return;
-    this.apply(view);
-    this.onchange();
+    const applied = await this.errors.run(async () => {
+      this.apply(await this.api.setTimeZone(choice));
+      return true;
+    });
+    if (applied) this.onchange();
   }
 
+  /** Builds the clock first, so a zone the browser rejects leaves the old clock in place. */
   private apply(view: ZoneView): void {
     AppClock.use(new ZoneClock(view.name));
     this.viewState.set(view);

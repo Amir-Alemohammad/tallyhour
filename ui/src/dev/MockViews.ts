@@ -2,7 +2,7 @@ import { MOCK_NO_PROJECT_COLOR, MOCK_RANGE_SEPARATOR, MOCK_TODAY_PREFIX } from "
 import { NO_PROJECT_LABEL } from "../constants/tracker";
 import { DateText } from "../services/DateText";
 import { DurationText } from "../services/DurationText";
-import { TimeText } from "../services/TimeText";
+import { AppClock } from "../services/AppClock";
 import type { DayGroupView } from "../types/generated/DayGroupView";
 import type { EntryView } from "../types/generated/EntryView";
 import type { ProjectView } from "../types/generated/ProjectView";
@@ -26,9 +26,9 @@ export class MockViews {
 
   entry(entry: MockEntry): EntryView {
     const project = this.projects().find((p) => p.id === entry.project_id);
-    const start = new Date(entry.start_utc_ms);
-    const from = TimeText.clock(start);
-    const to = entry.end_utc_ms === null ? null : TimeText.clock(new Date(entry.end_utc_ms));
+    const zone = AppClock.current();
+    const from = zone.clock(entry.start_utc_ms);
+    const to = entry.end_utc_ms === null ? null : zone.clock(entry.end_utc_ms);
     const minutes =
       entry.end_utc_ms === null ? null : MockSpan.minutes(entry.start_utc_ms, entry.end_utc_ms);
     return {
@@ -37,7 +37,7 @@ export class MockViews {
       project_name: project?.name ?? NO_PROJECT_LABEL,
       project_color: project?.color ?? MOCK_NO_PROJECT_COLOR,
       tag_names: this.tagNames(entry.tag_ids),
-      date: DateText.iso(start),
+      date: zone.isoDate(entry.start_utc_ms),
       from,
       to,
       minutes,

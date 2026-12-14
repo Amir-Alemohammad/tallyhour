@@ -2,6 +2,7 @@ import { MOCK_CALENDAR } from "../constants/mock";
 import { DAYS_PER_WEEK, MINUTES_PER_HOUR, WEEKDAY_SHORT } from "../constants/time";
 import { DateText } from "../services/DateText";
 import { DurationText } from "../services/DurationText";
+import { AppClock } from "../services/AppClock";
 import { TimeText } from "../services/TimeText";
 import type { CalendarBlockView } from "../types/generated/CalendarBlockView";
 import type { CalendarDayView } from "../types/generated/CalendarDayView";
@@ -95,8 +96,8 @@ export class MockCalendarWeek {
   }
 
   private static sub(startMs: number, endMs: number, running: boolean): string {
-    const from = TimeText.clock(new Date(startMs));
-    const to = TimeText.clock(new Date(endMs));
+    const from = AppClock.current().clock(startMs);
+    const to = AppClock.current().clock(endMs);
     const { runningPrefix, runningEnd, timeSeparator } = MOCK_CALENDAR;
     return running
       ? `${runningPrefix}${from}${timeSeparator}${runningEnd}`

@@ -72,6 +72,7 @@
   const timerSync = new TimerSync(trackerStore, views);
   const idle = new IdleStore(new IdleService(), toasts, () => void timerSync.refresh());
   const zone = new ZoneStore(new ZoneService(), toasts, () => {
+    trackerStore.resetManualDate();
     views.reload();
     void timerSync.refresh();
   });
@@ -101,9 +102,11 @@
 
   onMount(() => {
     void theme.load();
-    void zone.load();
+    void zone.load().then(() => {
+      trackerStore.resetManualDate();
+      void trackerStore.load();
+    });
     void catalog.load();
-    void trackerStore.load();
     void idle.load();
     const stopDayWatch = dayWatch.start();
     const stopWiring = wiring.watch();

@@ -6,6 +6,7 @@ import type { RecentEntries } from "../types/generated/RecentEntries";
 import type { SpanInput } from "../types/generated/SpanInput";
 import type { WeekTotal as WeekTotalView } from "../types/generated/WeekTotal";
 import type { MockDb } from "./MockDb";
+import { MockCalendar } from "./MockCalendar";
 import { MockError } from "./MockError";
 import { MockSpan } from "./MockSpan";
 import type { MockViews } from "./MockViews";
@@ -63,16 +64,11 @@ export class MockEntries {
 
   /** Minutes of finished entries starting this week; the UI adds the running time. */
   weekTotal(): WeekTotalView {
-    const mondayMs = this.mondayStartMs();
+    const mondayMs = MockCalendar.mondayOf(new Date(this.now())).getTime();
     const minutes = this.db
       .finished()
       .filter((e) => e.start_utc_ms >= mondayMs)
       .reduce((sum, e) => sum + MockSpan.minutes(e.start_utc_ms, e.end_utc_ms!), 0);
     return { minutes };
-  }
-
-  private mondayStartMs(): number {
-    const now = new Date(this.now());
-    return DateText.addDays(now, -((now.getDay() + 6) % 7)).getTime();
   }
 }
