@@ -200,7 +200,7 @@ month_overrides(year_month PRIMARY KEY, required_minutes)
 schema_version
 ```
 
-- Times are stored in UTC (milliseconds). Days, weeks and months are worked out in the machine's local time zone.
+- Times are stored in UTC (milliseconds). Days, weeks and months are worked out in the time zone chosen in Settings (default: the machine's).
 - An entry belongs to the local date it starts on, even when it crosses midnight. This matches the mockup, where an end time earlier than the start means the next day.
 - A project that has entries cannot be deleted, only archived (as in the mockup).
 - Deleting a tag removes it from its entries.

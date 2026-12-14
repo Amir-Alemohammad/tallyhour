@@ -14,4 +14,5 @@ All notable changes to Tallyhour are listed here. The format follows [Keep a Cha
 - Exports to PDF, Excel, CSV and JSON.
 - A timer in the top bar and menu bar, an idle prompt, and reminders.
 - Import from Clockify, plus backup and restore.
+- Time zone setting: count and show hours in your employer's time zone.
 - Installers for Ubuntu (`.deb` and `.AppImage`) and macOS (`.dmg`).

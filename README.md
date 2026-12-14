@@ -35,6 +35,7 @@ It runs on **Ubuntu (GNOME)** and **macOS**. It keeps all data in a local SQLite
 - **Top bar timer.** The running timer appears in the GNOME top bar or the macOS menu bar, with a small menu to stop it.
 - **Idle prompt and reminders.** When you come back after being away with a timer running, Tallyhour asks what to do with the idle time. A weekday reminder to start the timer, and a warning when a timer has run for too many hours.
 - **Clockify import.** Bring in your existing data from a Clockify CSV export.
+- **Work time zone.** Settings has a Time zone card with a searchable list of IANA zones. The first item is "System (your computer's zone)", and each zone shows its UTC offset. A zone applies at once. The tracker, calendar, reports, pay, exports, reminders, idle prompt, tray, typed times and the Clockify import all count and show time in that zone. Stored entries are never rewritten, so entries near midnight can move to another day. While the zone is not System, the tracker shows "Times in <zone>". PDF, Excel and CSV exports state the zone. Backups keep it, and a restore brings it back. This suits working in one country for an employer in another, when you must report hours in the employer's time zone.
 - **Backup and restore (JSON).**
 - **Dark and light themes.**
 

@@ -227,7 +227,7 @@ UI (`ui/src/`):
 **Files:**
 - Modify:
   - export: `types/statement_input.rs`, `document/info_rows.rs`, `constants/document.rs`, `pdf/page_layout.rs`, `types/json_export.rs` and the JSON writer;
-  - app: `services/export_job.rs`, `commands/backups.rs` (`restore_confirm` reloads the live zone after a successful restore) and the import preview view type (`zone_label`).
+  - app: `services/export_job.rs`, `commands/backups.rs` (`restore_confirm` reloads the live zone after a successful restore) and the import preview view type (`zone_name`).
 - Tests: extend `crates/tallyhour-export/tests/` (the info-rows or CSV test file, and the JSON test file) and `src-tauri/tests/{export_service,backup_service,import_service}.rs`.
 
 **Interfaces:**
@@ -235,7 +235,7 @@ UI (`ui/src/`):
 - `ROW_TIME_ZONE = "Time zone"`, placed after the `Period` row.
 - In the PDF header's left column, the zone label goes under the period label.
 - `JsonSettings.time_zone: Option<&'a str>`.
-- `ImportPreview.zone_label: String`. If the preview type lives elsewhere, use the existing import preview view.
+- `ImportPreview.zone_name: String`. If the preview type lives elsewhere, use the existing import preview view.
 
 - [ ] **Step 1:** Write the failing tests:
   - `info_rows_include_time_zone_after_period`;
