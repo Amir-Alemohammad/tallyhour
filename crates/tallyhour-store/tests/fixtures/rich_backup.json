@@ -64,7 +64,7 @@
   "settings": [
     {
       "key": "app",
-      "value": "{\"pay_mode\":\"monthly\",\"currency\":\"USD\",\"amount\":\"0\",\"required_hours_default\":145,\"overtime\":\"1\",\"deduct_missing\":true,\"rounding\":\"off\",\"your_name\":\"\",\"manager_name\":\"\",\"tracking\":{\"idle_prompt\":true,\"idle_minutes\":10,\"start_reminder\":true,\"reminder_time\":\"09:30:00\",\"long_timer_warning\":true,\"long_timer_hours\":10,\"show_in_top_bar\":true},\"theme\":\"system\"}"
+      "value": "{\"pay_mode\":\"monthly\",\"currency\":\"USD\",\"amount\":\"0\",\"required_hours_default\":145,\"overtime\":\"1\",\"deduct_missing\":true,\"rounding\":\"off\",\"your_name\":\"\",\"manager_name\":\"\",\"tracking\":{\"idle_prompt\":true,\"idle_minutes\":10,\"start_reminder\":true,\"reminder_time\":\"09:30:00\",\"long_timer_warning\":true,\"long_timer_hours\":10,\"show_in_top_bar\":true},\"theme\":\"system\",\"time_zone\":null}"
     }
   ],
   "month_overrides": [
