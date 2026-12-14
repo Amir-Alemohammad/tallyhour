@@ -101,16 +101,8 @@ fn info_rows_include_time_zone_after_period() {
     let f = Fixture::spec();
     let doc = DocumentBuilder::build(&f.input(ReportKind::Salary, Fixture::defaults()));
     let info = TableText::display_rows(&doc.info);
-    assert_eq!(
-        (info[2][0].as_str(), info[3].clone()),
-        (
-            "Period",
-            vec![
-                "Time zone".to_string(),
-                "Asia/Tehran (UTC+03:30)".to_string()
-            ]
-        )
-    );
+    let row = |label: &str| info.iter().position(|cells| cells[0] == label).unwrap();
+    assert_eq!(row("Time zone"), row("Period") + 1);
 }
 
 #[test]

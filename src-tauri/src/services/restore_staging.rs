@@ -56,29 +56,21 @@ impl<'a> RestoreStaging<'a> {
     /// restore is never retried with the same file. A successful one bumps the data epoch
     /// before the database lock is released, so the tracking runner never reads the restored
     /// data without also seeing the new epoch. After a successful restore the live zone is
-    /// reloaded from the restored settings, once the database lock is released.
+    /// reloaded from the restored settings, read under the same lock and applied once it is released
+    /// (an unknown saved name becomes the system zone).
     pub fn confirm(&self, local_now: NaiveDateTime) -> Result<RestoreDone, AppError> {
         let taken = self.pending.restore.take()?;
-        let done = self.state.with_db(|db| {
+        let (done, setting) = self.state.with_db(|db| {
             let done = RestoreService::new(db, self.zone).confirm(
                 &taken.value,
                 self.state.db_path(),
                 local_now,
             )?;
             self.epoch.bump();
-            Ok(done)
+            Ok((done, SettingsRepo::new(db).load()?.time_zone))
         })?;
-        self.reload_zone()?;
-        Ok(done)
-    }
-
-    /// Takes the restored work zone into use; an unknown saved name becomes the system zone.
-    fn reload_zone(&self) -> Result<(), AppError> {
-        let setting = self
-            .state
-            .with_db(|db| Ok(SettingsRepo::new(db).load()?.time_zone))?;
         self.zone.set(AppZone::from_setting(setting.as_deref()));
-        Ok(())
+        Ok(done)
     }
 
     fn preview(&self, staged: &StagedBackup) -> Result<RestorePreview, AppError> {

@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use chrono::NaiveTime;
 use tallyhour_core::period_range::PeriodRange;
 use tallyhour_core::types::Period;
-use tallyhour_core::zone::{LocalZone, ZoneLabel};
+use tallyhour_core::zone::LocalZone;
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::file_name::ExportFileName;
 use tallyhour_export::section_plan::SectionPlan;
@@ -12,6 +12,7 @@ use tallyhour_export::writers::TextPreview;
 use tallyhour_store::database::Database;
 
 use super::{ExportJob, ReportQueryParser, ReportSource, SaveTarget};
+use crate::app::LiveZone;
 use crate::errors::AppError;
 use crate::types::{ExportPreview, ExportRequest, ExportSaved};
 use crate::views::{AppliedFiltersMapper, ExportPreviewMapper, RequiredNoteMapper};
@@ -19,18 +20,12 @@ use crate::views::{AppliedFiltersMapper, ExportPreviewMapper, RequiredNoteMapper
 /// Previews and writes the exports; every figure comes from the same build as Reports.
 pub struct ExportService<'a> {
     db: &'a Database,
-    zone: &'a dyn LocalZone,
-    zone_name: &'a str,
+    zone: &'a LiveZone,
 }
 
 impl<'a> ExportService<'a> {
-    /// `zone_name` is the IANA name of `zone`, stated in every export.
-    pub fn new(db: &'a Database, zone: &'a dyn LocalZone, zone_name: &'a str) -> ExportService<'a> {
-        ExportService {
-            db,
-            zone,
-            zone_name,
-        }
+    pub fn new(db: &'a Database, zone: &'a LiveZone) -> ExportService<'a> {
+        ExportService { db, zone }
     }
 
     pub fn file_name(request: &ExportRequest) -> Result<String, AppError> {
@@ -96,6 +91,6 @@ impl<'a> ExportService<'a> {
             .zone
             .utc_ms(midnight)
             .unwrap_or_else(|| PeriodRange::utc_bounds(period).0);
-        ZoneLabel::at(self.zone_name, self.zone, start_ms)
+        self.zone.label_at(start_ms)
     }
 }

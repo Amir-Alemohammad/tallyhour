@@ -432,7 +432,7 @@ fn preview_names_zone() {
     let preview = staging
         .preview_staged(&ImportFixture::staged(ImportFixture::US), None)
         .unwrap();
-    assert!(preview.zone_label.starts_with("Asia/Tehran (UTC+0"));
+    assert_eq!(preview.zone_label, "Asia/Tehran (UTC+03:30)");
     let asked = staging
         .preview_staged(&ImportFixture::staged(ImportFixture::AMBIGUOUS), None)
         .unwrap();

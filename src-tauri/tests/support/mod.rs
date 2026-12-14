@@ -12,6 +12,7 @@ use tallyhour_core::types::tag::Tag;
 use tallyhour_core::types::{Period, Settings};
 use tallyhour_core::zone::{FixedOffsetZone, LocalZone};
 use tallyhour_export::types::{ExportFormat, ExportOptions, ReportKind};
+use tallyhour_lib::app::LiveZone;
 use tallyhour_lib::errors::AppError;
 use tallyhour_lib::services::{EntryService, ExportService, ReportService, TimerService};
 use tallyhour_lib::types::CalendarWeekView;
@@ -411,6 +412,8 @@ pub fn only_project(id: i64) -> ReportFilterInput {
 pub struct ReportStore {
     pub db: Database,
     pub zone: FixedOffsetZone,
+    /// The same zone as `zone`, named, for the services that state it.
+    pub live: LiveZone,
 }
 
 impl ReportStore {
@@ -420,6 +423,7 @@ impl ReportStore {
         ReportStore {
             db,
             zone: FixedOffsetZone::new(210),
+            live: zone_fixture::ZoneFixture::tehran_live(),
         }
     }
 
@@ -433,7 +437,7 @@ impl ReportStore {
     }
 
     pub fn exports(&self) -> ExportService<'_> {
-        ExportService::new(&self.db, &self.zone, "Asia/Tehran")
+        ExportService::new(&self.db, &self.live)
     }
 
     /// Saves the export to the picked path the way the command does, loading only when picked.

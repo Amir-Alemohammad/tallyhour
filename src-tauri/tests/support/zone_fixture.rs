@@ -15,6 +15,11 @@ impl ZoneFixture {
         AppZone::Named(NamedZone::parse("Asia/Tehran").unwrap())
     }
 
+    /// A live zone on `Asia/Tehran`.
+    pub fn tehran_live() -> LiveZone {
+        LiveZone::new(Self::tehran())
+    }
+
     /// The calendar date `utc_ms` falls on in `zone`.
     pub fn local_date(zone: &dyn LocalZone, utc_ms: i64) -> NaiveDate {
         zone.local(utc_ms).date()
