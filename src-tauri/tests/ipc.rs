@@ -6,7 +6,7 @@ use support::idle_desk::IdleDesk;
 use support::import_fixture::ImportFixture;
 use support::{tempdir, Ipc};
 use tallyhour_core::period::PeriodPresets;
-use tallyhour_core::types::{PresetKind, SettingsField};
+use tallyhour_core::types::{PresetKind, SettingsField, ZoneOption};
 use tallyhour_core::zone::SystemZone;
 use tallyhour_export::types::ExportOptionKey;
 use tallyhour_lib::paths::AppPaths;
@@ -14,6 +14,7 @@ use tallyhour_lib::types::{
     CalendarWeekView, EntryView, ExportPreview, IdlePromptView, ImportDone, ImportPreview,
     MonthOverrideView, Now, PeriodView, PresetView, ProjectView, ProjectsPage, RecentEntries,
     ReportView, RestoreDone, SalaryPreview, SettingsForm, SettingsSaveResult, TagRowView, TagView,
+    ZoneView,
 };
 use tallyhour_store::database::Database;
 
@@ -86,6 +87,19 @@ fn settings_commands_and_database_path() {
     assert_eq!(result.error.unwrap().field, SettingsField::RequiredHours);
     let path: String = ipc.call("get_database_path", json!({}));
     assert!(path.ends_with("tallyhour.db"));
+}
+
+#[test]
+fn time_zone_commands_round_trip() {
+    let dir = tempdir();
+    let paths = AppPaths::resolve(dir.path(), None);
+    let ipc = Ipc::open(&paths);
+    let view: ZoneView = ipc.call("set_time_zone", json!({ "choice": "Asia/Tehran" }));
+    assert_eq!(view.name, "Asia/Tehran");
+    let read: ZoneView = ipc.call("get_time_zone", json!({}));
+    assert_eq!(read.choice.as_deref(), Some("Asia/Tehran"));
+    let options: Vec<ZoneOption> = ipc.call("list_time_zones", json!({}));
+    assert!(options.len() > 1);
 }
 
 #[test]

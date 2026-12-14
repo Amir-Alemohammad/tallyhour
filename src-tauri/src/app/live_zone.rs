@@ -44,16 +44,15 @@ impl LiveZone {
         self.read().is_system()
     }
 
-    /// The IANA name of the zone in use; the computer's own name for the system zone, `UTC` when
-    /// that cannot be read.
+    /// The IANA name of the zone in use; the computer's own name for the system zone.
     pub fn name(&self) -> String {
         let zone = self.read();
-        if zone.is_system() {
-            let system_name =
-                iana_time_zone::get_timezone().unwrap_or_else(|_| FALLBACK_ZONE_NAME.to_string());
-            return zone.name(&system_name);
-        }
-        zone.name("")
+        zone.name(&Self::system_name())
+    }
+
+    /// The computer's own IANA zone name, `UTC` when that cannot be read.
+    pub fn system_name() -> String {
+        iana_time_zone::get_timezone().unwrap_or_else(|_| FALLBACK_ZONE_NAME.to_string())
     }
 
     /// A lock poisoned by a panic in another call is taken over: the zone is a plain value, so

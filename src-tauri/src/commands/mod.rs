@@ -14,4 +14,5 @@ pub mod reports;
 pub mod salary;
 pub mod settings;
 pub mod tags;
+pub mod time_zone;
 pub mod timer;

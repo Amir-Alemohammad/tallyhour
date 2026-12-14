@@ -1,6 +1,7 @@
 mod support;
 
 use support::migrated;
+use support::zone_fixture::ZoneFixture;
 use tallyhour_core::types::{Settings, SettingsField, ThemeChoice};
 use tallyhour_lib::services::{SettingsService, ThemeService};
 use tallyhour_lib::types::{FieldError, SettingsForm};
@@ -126,4 +127,12 @@ fn saving_the_form_keeps_the_theme() {
     let svc = SettingsService::new(&db);
     svc.save(&svc.form().unwrap()).unwrap();
     assert_eq!(ThemeService::new(&db).theme().unwrap(), ThemeChoice::Light);
+}
+
+#[test]
+fn form_save_keeps_time_zone() {
+    let db = ZoneFixture::database_with(Some("Asia/Tehran"));
+    let form = SettingsService::new(&db).form().unwrap();
+    SettingsService::new(&db).save(&form).unwrap();
+    assert_eq!(ZoneFixture::saved(&db).as_deref(), Some("Asia/Tehran"));
 }

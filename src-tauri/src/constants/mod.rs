@@ -11,6 +11,10 @@ pub const DATA_DIR_ENV: &str = "TALLYHOUR_DATA_DIR";
 pub const FALLBACK_ZONE_NAME: &str = "UTC";
 /// Logged before the error when the saved time zone cannot be read at start-up.
 pub const ZONE_LOAD_FAILED: &str = "time zone: cannot read the settings, using the system zone: ";
+/// Start of the message when a time zone name is not in the catalog; the name follows.
+pub const UNKNOWN_TIME_ZONE: &str = "Unknown time zone: ";
+/// Label of the System choice in the time zone list; the zone name goes in the brackets.
+pub const SYSTEM_ZONE_LABEL: &str = "System";
 pub const MAIN_WINDOW_LABEL: &str = "main";
 
 pub const ERROR_NOT_FOUND: &str = "not_found";

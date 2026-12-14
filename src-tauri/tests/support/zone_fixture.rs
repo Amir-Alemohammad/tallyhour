@@ -5,7 +5,7 @@ use tallyhour_lib::app::LiveZone;
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::settings::SettingsRepo;
 
-use super::migrated;
+use super::{migrated, utc};
 
 /// Builds databases and live zones for the time zone tests.
 pub struct ZoneFixture;
@@ -34,5 +34,15 @@ impl ZoneFixture {
     /// A live zone loaded from settings that hold `time_zone`.
     pub fn live(time_zone: Option<&str>) -> LiveZone {
         LiveZone::load(&Self::database_with(time_zone))
+    }
+
+    /// A fixed instant used as the clock in the time zone tests.
+    pub fn now() -> i64 {
+        utc(2026, 12, 14, 12, 0)
+    }
+
+    /// The time zone saved in the settings of `db`.
+    pub fn saved(db: &Database) -> Option<String> {
+        SettingsRepo::new(db).load().unwrap().time_zone
     }
 }
