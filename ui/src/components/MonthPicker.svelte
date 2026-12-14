@@ -1,5 +1,6 @@
 <script lang="ts">
   import { MONTH_SHORT } from "../constants/time";
+  import { AppClock } from "../services/AppClock";
   import { MonthText } from "../services/MonthText";
   import Icon from "./Icon.svelte";
   import IconButton from "./IconButton.svelte";
@@ -21,7 +22,7 @@
   const selected = $derived(MonthText.parse(value));
 
   function toggle() {
-    if (!open) viewYear = selected?.year ?? new Date().getFullYear();
+    if (!open) viewYear = selected?.year ?? AppClock.current().today().getFullYear();
     open = !open;
   }
 

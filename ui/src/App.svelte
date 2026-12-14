@@ -24,6 +24,7 @@
   import { SettingsService } from "./services/SettingsService";
   import { TagsService } from "./services/TagsService";
   import { ThemeService } from "./services/ThemeService";
+  import { ZoneService } from "./services/ZoneService";
   import { TrackerService } from "./services/TrackerService";
   import { BackupStore } from "./stores/BackupStore";
   import { CalendarStore } from "./stores/CalendarStore";
@@ -49,6 +50,7 @@
   import { ToastStore } from "./stores/ToastStore";
   import { TrackerStore } from "./stores/TrackerStore";
   import { ViewReloader } from "./stores/ViewReloader";
+  import { ZoneStore } from "./stores/ZoneStore";
   import { onMount } from "svelte";
   import { derived, get } from "svelte/store";
 
@@ -69,6 +71,10 @@
   const trackerStore = new TrackerStore(new TrackerService(), toasts, () => views.reload());
   const timerSync = new TimerSync(trackerStore, views);
   const idle = new IdleStore(new IdleService(), toasts, () => void timerSync.refresh());
+  const zone = new ZoneStore(new ZoneService(), toasts, () => {
+    views.reload();
+    void timerSync.refresh();
+  });
   const wiring = new EventWiring(new BackendEvents(), timerSync, idle, toasts);
   const dayWatch = new DayWatch(ticker, timerSync);
   const appControl = new AppControlService();
@@ -95,6 +101,7 @@
 
   onMount(() => {
     void theme.load();
+    void zone.load();
     void catalog.load();
     void trackerStore.load();
     void idle.load();

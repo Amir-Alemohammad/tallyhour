@@ -1,6 +1,7 @@
 import { get, writable, type Readable, type Writable } from "svelte/store";
 import { MESSAGES } from "../constants/messages";
 import { DEFAULT_FROM, DEFAULT_TO, EMPTY_DRAFT, RECENT_DAYS_STEP } from "../constants/tracker";
+import { AppClock } from "../services/AppClock";
 import { DateText } from "../services/DateText";
 import { EntryForm } from "../services/EntryForm";
 import { TimeText } from "../services/TimeText";
@@ -40,7 +41,7 @@ export class TrackerStore {
     private readonly api: TrackerApi,
     private readonly toasts: ToastStore,
     private readonly onchange: () => void = () => {},
-    clock: () => Date = () => new Date(),
+    clock: () => Date = () => AppClock.current().today(),
   ) {
     this.errors = new ErrorReporter(toasts);
     this.manualSpan = writable({ date: DateText.iso(clock()), from: DEFAULT_FROM, to: DEFAULT_TO });

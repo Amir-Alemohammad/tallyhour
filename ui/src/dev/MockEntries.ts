@@ -1,6 +1,5 @@
 import { MOCK_MAX_RECENT_DAYS, MOCK_RUNNING_ENTRY_SPAN } from "../constants/mock";
 import { DateText } from "../services/DateText";
-import { WeekTotal } from "../services/WeekTotal";
 import type { EntryFields } from "../types/generated/EntryFields";
 import type { EntryView } from "../types/generated/EntryView";
 import type { RecentEntries } from "../types/generated/RecentEntries";
@@ -64,11 +63,16 @@ export class MockEntries {
 
   /** Minutes of finished entries starting this week; the UI adds the running time. */
   weekTotal(): WeekTotalView {
-    const mondayMs = WeekTotal.mondayStartMs(this.now());
+    const mondayMs = this.mondayStartMs();
     const minutes = this.db
       .finished()
       .filter((e) => e.start_utc_ms >= mondayMs)
       .reduce((sum, e) => sum + MockSpan.minutes(e.start_utc_ms, e.end_utc_ms!), 0);
     return { minutes };
+  }
+
+  private mondayStartMs(): number {
+    const now = new Date(this.now());
+    return DateText.addDays(now, -((now.getDay() + 6) % 7)).getTime();
   }
 }

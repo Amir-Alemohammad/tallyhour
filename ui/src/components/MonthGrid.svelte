@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { AppClock } from "../services/AppClock";
   import { CalendarMonth } from "../services/CalendarMonth";
   import { DateText } from "../services/DateText";
   import { WEEKDAY_HEADERS } from "../constants/time";
@@ -20,8 +21,8 @@
   } = $props();
 
   const cells = $derived(CalendarMonth.cells(year, month0));
-  const now = $derived(new Date());
-  const todayIso = $derived(DateText.iso(now));
+  const today = $derived(AppClock.current().today());
+  const todayIso = $derived(DateText.iso(today));
 </script>
 
 <div class="grid" class:range>
@@ -39,7 +40,7 @@
         class:inside={cellMark === "inside"}
         class:today={cell.iso === todayIso && cellMark !== "selected"}
         class:weekend={cell.weekend}
-        aria-label={DateText.dayLabel(date, now)}
+        aria-label={DateText.dayLabel(date, today)}
         aria-pressed={cellMark === "selected"}
         onclick={() => onpick(date)}
       >

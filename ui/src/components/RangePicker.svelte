@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { RANGE_TEXT, REPORTS_TEXT } from "../constants/reports";
+  import { AppClock } from "../services/AppClock";
   import { CalendarMonth } from "../services/CalendarMonth";
   import { DateText } from "../services/DateText";
   import { RangeDraft } from "../services/RangeDraft";
@@ -38,7 +39,7 @@
       return;
     }
     untrack(() => {
-      const today = DateText.iso(new Date());
+      const today = DateText.iso(AppClock.current().today());
       draft = RangeDraft.open(period ?? { start: today, end: today }, preset);
     });
   });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { AppClock } from "../services/AppClock";
   import { CalendarMonth } from "../services/CalendarMonth";
   import type { CellMark } from "../types/calendar";
   import { DateText } from "../services/DateText";
@@ -24,11 +25,13 @@
   const selected = $derived(DateText.parse(value));
   const year = $derived(CalendarMonth.yearOf(view));
   const month0 = $derived(CalendarMonth.monthOf(view));
-  const label = $derived(selected ? DateText.dayLabel(selected, new Date()) : "Pick a date");
+  const label = $derived(
+    selected ? DateText.dayLabel(selected, AppClock.current().today()) : "Pick a date",
+  );
 
   function toggle() {
     if (!open) {
-      const anchor = selected ?? new Date();
+      const anchor = selected ?? AppClock.current().today();
       view = CalendarMonth.monthIndex(anchor);
     }
     open = !open;
@@ -66,11 +69,13 @@
     </div>
     <MonthGrid {year} {month0} {mark} onpick={choose} />
     <div class="foot">
-      <button type="button" class="btn small" onclick={() => choose(new Date())}>Today</button>
+      <button type="button" class="btn small" onclick={() => choose(AppClock.current().today())}>
+        Today
+      </button>
       <button
         type="button"
         class="btn small"
-        onclick={() => choose(DateText.addDays(new Date(), -1))}
+        onclick={() => choose(DateText.addDays(AppClock.current().today(), -1))}
       >
         Yesterday
       </button>

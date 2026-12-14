@@ -4,6 +4,7 @@
   import MonthPicker from "../../components/MonthPicker.svelte";
   import TextField from "../../components/TextField.svelte";
   import { SETTINGS_TEXT } from "../../constants/settings";
+  import { AppClock } from "../../services/AppClock";
   import { MonthText } from "../../services/MonthText";
   import { SettingsCopy } from "../../services/SettingsCopy";
   import type { MonthOverrideStore } from "../../stores/MonthOverrideStore";
@@ -25,7 +26,7 @@
   let hours = $state("");
 
   function openAdd() {
-    month = MonthText.of(new Date());
+    month = MonthText.of(AppClock.current().today());
     hours = defaultHours;
     store.clearError(null);
     adding = true;

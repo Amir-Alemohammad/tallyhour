@@ -32,6 +32,7 @@ import { MockSettings } from "./MockSettings";
 import { MockTags } from "./MockTags";
 import { MockTimer } from "./MockTimer";
 import { MockViews } from "./MockViews";
+import { MockZone } from "./MockZone";
 
 type Args = Record<string, unknown>;
 type Handler = (args: Args) => unknown;
@@ -71,6 +72,7 @@ export class MockBackend {
     const calendar = new MockCalendarWeek(db, views, now);
     const data = new MockData(db, catalog, now);
     const restore = new MockRestore(db, now);
+    const zone = new MockZone();
     this.handlers = {
       [COMMANDS.getRunning]: () => timer.running(),
       [COMMANDS.startTimer]: (a) => timer.start(a.fields as EntryFields),
@@ -96,6 +98,9 @@ export class MockBackend {
       [COMMANDS.createTag]: (a) => catalog.createTag(a.name as string),
       [COMMANDS.getTheme]: () => catalog.theme(),
       [COMMANDS.setTheme]: (a) => catalog.setTheme(a.theme as ThemeChoice),
+      [COMMANDS.getTimeZone]: () => zone.view(),
+      [COMMANDS.listTimeZones]: () => zone.options(),
+      [COMMANDS.setTimeZone]: (a) => zone.set((a.choice ?? null) as string | null),
       [COMMANDS.getProjectsPage]: (a) => projects.page(Boolean(a.include_archived)),
       [COMMANDS.addProject]: (a) => projects.add(a.input as ProjectInput),
       [COMMANDS.editProject]: (a) => projects.edit(a.id as number, a.input as ProjectInput),

@@ -4,6 +4,7 @@ import type { CellMark } from "../types/calendar";
 import type { PeriodInput } from "../types/generated/PeriodInput";
 import type { PresetView } from "../types/generated/PresetView";
 import type { PresetChoice } from "../types/reports";
+import { AppClock } from "./AppClock";
 import { CalendarMonth } from "./CalendarMonth";
 import { DateText } from "./DateText";
 
@@ -67,7 +68,7 @@ export class RangeDraft {
   }
 
   private static viewOf(iso: string): number {
-    return CalendarMonth.monthIndex(DateText.parse(iso) ?? new Date());
+    return CalendarMonth.monthIndex(DateText.parse(iso) ?? AppClock.current().today());
   }
 
   private static label(iso: string): string {

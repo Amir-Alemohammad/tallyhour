@@ -370,3 +370,13 @@ export const MOCK_RESTORE = {
   },
   donePrefix: "Backup restored. The old data was saved as ",
 } as const;
+
+export const MOCK_SYSTEM_ZONE = "Europe/Madrid";
+/** The zones the mock's picker offers, after the System entry. */
+export const MOCK_ZONES: readonly string[] = [
+  "Europe/Madrid",
+  "Asia/Tehran",
+  "Europe/Berlin",
+  "America/Los_Angeles",
+  "UTC",
+];
