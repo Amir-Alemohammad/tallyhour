@@ -1,6 +1,5 @@
 mod support;
 
-use support::utc;
 use support::zone_fixture::ZoneFixture;
 use tallyhour_core::zone::AppZone;
 use tallyhour_lib::app::LiveZone;
@@ -71,8 +70,17 @@ fn label_has_offset() {
     let db = ZoneFixture::database_with(Some("Asia/Tehran"));
     let live = LiveZone::load(&db);
     let view = TimeZoneService::new(&db, &live)
-        .current(utc(2026, 12, 14, 12, 0))
+        .current(ZoneFixture::now())
         .unwrap();
     assert_eq!(view.name, "Asia/Tehran");
     assert_eq!(view.label, "Asia/Tehran (UTC+03:30)");
+}
+
+#[test]
+fn options_first_is_system_even_when_a_zone_is_chosen() {
+    let db = ZoneFixture::database_with(Some("Asia/Tehran"));
+    let live = LiveZone::load(&db);
+    let options = TimeZoneService::new(&db, &live).options(ZoneFixture::now());
+    assert_eq!(options[0].name, LiveZone::system_name());
+    assert!(options[0].label.starts_with("System ("));
 }

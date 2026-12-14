@@ -47,7 +47,10 @@ impl LiveZone {
     /// The IANA name of the zone in use; the computer's own name for the system zone.
     pub fn name(&self) -> String {
         let zone = self.read();
-        zone.name(&Self::system_name())
+        if zone.is_system() {
+            return zone.name(&Self::system_name());
+        }
+        zone.name("")
     }
 
     /// The computer's own IANA zone name, `UTC` when that cannot be read.

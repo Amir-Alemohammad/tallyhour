@@ -100,6 +100,7 @@ fn time_zone_commands_round_trip() {
     assert_eq!(read.choice.as_deref(), Some("Asia/Tehran"));
     let options: Vec<ZoneOption> = ipc.call("list_time_zones", json!({}));
     assert!(options.len() > 1);
+    assert!(options[0].label.starts_with("System ("));
 }
 
 #[test]
