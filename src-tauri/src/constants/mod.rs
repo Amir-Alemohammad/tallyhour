@@ -9,6 +9,8 @@ pub const DB_FILE_NAME: &str = "tallyhour.db";
 pub const DATA_DIR_ENV: &str = "TALLYHOUR_DATA_DIR";
 /// The zone name used when the computer's own cannot be read.
 pub const FALLBACK_ZONE_NAME: &str = "UTC";
+/// Logged before the error when the saved time zone cannot be read at start-up.
+pub const ZONE_LOAD_FAILED: &str = "time zone: cannot read the settings, using the system zone: ";
 pub const MAIN_WINDOW_LABEL: &str = "main";
 
 pub const ERROR_NOT_FOUND: &str = "not_found";

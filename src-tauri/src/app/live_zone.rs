@@ -5,7 +5,7 @@ use tallyhour_core::zone::{AppZone, LocalZone};
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::settings::SettingsRepo;
 
-use crate::constants::FALLBACK_ZONE_NAME;
+use crate::constants::{FALLBACK_ZONE_NAME, ZONE_LOAD_FAILED};
 
 /// The one time zone the whole app works in, shared by the commands, the tray and the tracking
 /// runner. A change made in settings is seen by every clone at once.
@@ -25,6 +25,7 @@ impl LiveZone {
     pub fn load(db: &Database) -> LiveZone {
         let setting = SettingsRepo::new(db)
             .load()
+            .inspect_err(|error| eprintln!("{ZONE_LOAD_FAILED}{error}"))
             .ok()
             .and_then(|settings| settings.time_zone);
         LiveZone::new(AppZone::from_setting(setting.as_deref()))
@@ -46,9 +47,13 @@ impl LiveZone {
     /// The IANA name of the zone in use; the computer's own name for the system zone, `UTC` when
     /// that cannot be read.
     pub fn name(&self) -> String {
-        let system_name =
-            iana_time_zone::get_timezone().unwrap_or_else(|_| FALLBACK_ZONE_NAME.to_string());
-        self.read().name(&system_name)
+        let zone = self.read();
+        if zone.is_system() {
+            let system_name =
+                iana_time_zone::get_timezone().unwrap_or_else(|_| FALLBACK_ZONE_NAME.to_string());
+            return zone.name(&system_name);
+        }
+        zone.name("")
     }
 
     /// A lock poisoned by a panic in another call is taken over: the zone is a plain value, so
