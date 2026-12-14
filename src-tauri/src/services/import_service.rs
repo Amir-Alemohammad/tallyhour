@@ -39,8 +39,8 @@ impl<'a> ImportService<'a> {
     }
 
     /// The order question, shown before anything else while the order is unknown.
-    pub fn asking(staged: &StagedImport, zone_label: &str) -> ImportPreview {
-        ImportMapper::asking(&staged.file_name, Self::sample(staged), zone_label)
+    pub fn asking(staged: &StagedImport, zone_name: &str) -> ImportPreview {
+        ImportMapper::asking(&staged.file_name, Self::sample(staged), zone_name)
     }
 
     /// The staged table's rows read in `order`.
@@ -67,13 +67,13 @@ impl<'a> ImportService<'a> {
         order: DateOrder,
         read: RowsRead,
         snapshot: &ImportSnapshot,
-        zone_label: &str,
+        zone_name: &str,
     ) -> ImportPreview {
         ImportMapper::preview(
             &staged.file_name,
             order,
             &Self::plan(read, snapshot),
-            zone_label,
+            zone_name,
         )
     }
 

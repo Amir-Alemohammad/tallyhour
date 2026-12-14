@@ -53,6 +53,15 @@ describe("TimeZoneCard", () => {
     expect(api.setTimeZone).toHaveBeenCalledWith(null);
   });
 
+  it("ArrowDown moves focus to the next row and only one row is a Tab stop", async () => {
+    const { findAllByRole } = await mount();
+    const rows = await findAllByRole("option");
+    expect(rows.filter((row) => row.tabIndex === 0)).toHaveLength(1);
+    rows[0].focus();
+    await user.keyboard("{ArrowDown}");
+    expect(rows[1]).toHaveFocus();
+  });
+
   it("shows the warning text", async () => {
     const { getByText } = await mount();
     expect(

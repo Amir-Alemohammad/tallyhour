@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import Card from "../../components/Card.svelte";
   import { ZONE_TEXT } from "../../constants/zone";
   import { PickerFilter } from "../../services/PickerFilter";
@@ -16,7 +16,30 @@
   const chosen = $derived($view?.choice ?? null);
   const rows = $derived(PickerFilter.visible(ZonePickerItems.from($options), query));
 
-  onMount(() => void zone.loadOptions());
+  let list: HTMLDivElement | undefined = $state();
+
+  /** The selected row, or the first row, is the list's one Tab stop. */
+  const stopValue = $derived(rows.some((row) => row.value === chosen) ? chosen : rows[0]?.value);
+
+  async function showChosen() {
+    await zone.loadOptions();
+    await tick();
+    // jsdom has no scrollIntoView.
+    list?.querySelector<HTMLElement>("[aria-selected=true]")?.scrollIntoView?.({
+      block: "nearest",
+    });
+  }
+
+  function move(event: KeyboardEvent) {
+    const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const items = [...(list?.querySelectorAll<HTMLElement>("[role=option]") ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    items[Math.min(items.length - 1, Math.max(0, at + step))]?.focus();
+  }
+
+  onMount(() => void showChosen());
 </script>
 
 <Card padding="20px 22px">
@@ -28,7 +51,14 @@
       placeholder={ZONE_TEXT.searchPlaceholder}
       bind:value={query}
     />
-    <div class="list" role="listbox" aria-label={ZONE_TEXT.title}>
+    <div
+      class="list"
+      role="listbox"
+      tabindex="-1"
+      aria-label={ZONE_TEXT.title}
+      bind:this={list}
+      onkeydown={move}
+    >
       {#each rows as row (row.value)}
         {@const selected = row.value === chosen}
         <button
@@ -37,6 +67,7 @@
           class:selected
           role="option"
           aria-selected={selected}
+          tabindex={row.value === stopValue ? 0 : -1}
           onclick={() => void zone.choose(row.value)}
         >
           <span class="ck">{selected ? "✓" : ""}</span>

@@ -12,6 +12,6 @@ export type ImportPreview = { file_name: string, date_order: DateOrder | null, o
  */
 skipped_lines: Array<string>, skipped_more: number, import_label: string, 
 /**
- * The zone the file is read in, with its offset now: `Asia/Tehran (UTC+03:30)`.
+ * The IANA name of the zone the file's clock times are read in.
  */
-zone_label: string, can_import: boolean, };
+zone_name: string, can_import: boolean, };

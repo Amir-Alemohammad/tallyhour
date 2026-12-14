@@ -1,7 +1,6 @@
 use std::path::Path;
 
 use tallyhour_core::types::clockify::DateOrder;
-use tallyhour_store::clock::Clock;
 
 use super::{ImportReader, ImportService, PickedFileReader};
 use crate::app::{AppState, LiveZone, PendingFiles};
@@ -76,20 +75,16 @@ impl<'a> ImportStaging<'a> {
         staged: &StagedImport,
         chosen: Option<DateOrder>,
     ) -> Result<ImportPreview, AppError> {
-        let zone_label = self.zone.label_at(Clock::now_ms());
+        let zone_name = self.zone.name();
         let Some(order) = ImportService::order(staged, chosen) else {
-            return Ok(ImportService::asking(staged, &zone_label));
+            return Ok(ImportService::asking(staged, &zone_name));
         };
         let read = self.service.rows(staged, order);
         let snapshot = self
             .state
             .with_db(|db| ImportService::snapshot(db, &read))?;
         Ok(ImportService::preview(
-            staged,
-            order,
-            read,
-            &snapshot,
-            &zone_label,
+            staged, order, read, &snapshot, &zone_name,
         ))
     }
 

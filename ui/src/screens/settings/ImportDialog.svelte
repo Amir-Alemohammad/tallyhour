@@ -23,7 +23,7 @@
 >
   {#if $preview}
     <span class="mono file">{$preview.file_name}</span>
-    <span class="waiting">{ZoneCopy.importLine($preview.zone_label)}</span>
+    <span class="zone">{ZoneCopy.importLine($preview.zone_name)}</span>
     {#if $preview.date_order === null}
       <div class="ask">
         <span class="lbl">{DATA_TEXT.orderQuestion}</span>
@@ -92,7 +92,8 @@
     font-size: 13px;
   }
   .sample,
-  .waiting {
+  .waiting,
+  .zone {
     color: var(--muted);
     font-size: 13px;
   }

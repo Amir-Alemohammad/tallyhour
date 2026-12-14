@@ -12,6 +12,3 @@ export const ZONE_TEXT = {
   importBefore: "Clock times are read in ",
   importAfter: ".",
 };
-
-/** The ` (UTC±HH:MM)` tail that a zone label adds to the zone name. */
-export const ZONE_OFFSET_SUFFIX = / \(UTC[+-]\d{2}:\d{2}\)$/;

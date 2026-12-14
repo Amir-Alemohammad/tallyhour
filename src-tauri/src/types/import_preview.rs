@@ -19,7 +19,7 @@ pub struct ImportPreview {
     pub skipped_lines: Vec<String>,
     pub skipped_more: u32,
     pub import_label: String,
-    /// The zone the file is read in, with its offset now: `Asia/Tehran (UTC+03:30)`.
-    pub zone_label: String,
+    /// The IANA name of the zone the file's clock times are read in.
+    pub zone_name: String,
     pub can_import: bool,
 }
