@@ -93,7 +93,7 @@ describe("PagePreview", () => {
     const { container, getByText, queryByRole } = render(PagePreview, { page });
     const bars = [...container.querySelectorAll<HTMLElement>(".bar")];
     expect(bars.map((bar) => bar.style.height)).toEqual(["0%", "100%", "50%"]);
-    for (const text of ["27:10", "13:35", "Nov 9–15", "Total", "40:45"]) {
+    for (const text of ["Hours by week", "27:10", "13:35", "Nov 9–15", "Total", "40:45"]) {
       expect(getByText(text)).toBeInTheDocument();
     }
     const total = getByText("Total").closest(".total") as HTMLElement;

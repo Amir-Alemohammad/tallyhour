@@ -275,6 +275,7 @@ export const MOCK_EXPORT = {
   weekTotalLabel: "Total",
   /** More weeks than this print as a table, not a chart. */
   chartMaxBars: 13,
+  chartTitle: "Hours by week",
   sectionTitles: { hours: "Hours", pay: "Pay" },
   signature: ["Employee signature", "Manager approval"],
   schema: 1,

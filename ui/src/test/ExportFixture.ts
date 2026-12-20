@@ -91,7 +91,7 @@ export class ExportFixture {
   /** The weekly report's week table drawn as a chart: three weeks, 27:10 the tallest. */
   static weekChartTable(): PreviewTable {
     return {
-      title: null,
+      title: "Hours by week",
       header: true,
       columns: [ExportFixture.column("Week", false, 70), ExportFixture.column("Hours", true, 30)],
       rows: [ExportFixture.row(["Nov 2–8", "27:10"])],

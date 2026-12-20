@@ -3,11 +3,11 @@ mod support;
 use std::collections::BTreeSet;
 
 use skrifa::{FontRef, MetadataProvider};
-use support::{utc, Fixture, LaidText, PaddedDocument};
+use support::{utc, ChartLabels, Fixture, LaidText, PaddedDocument};
 use tallyhour_core::types::report::{GroupBy, WeeklyMatrix};
 use tallyhour_export::constants::{
-    BODY_SIZE, CELL_PADDING, CHART_BAR_AREA, CHART_BAR_MAX_WIDTH, CHART_LABELS_HEIGHT,
-    CHART_LABEL_GAP, CHART_LABEL_LINE, CONTENT_WIDTH, DUE_BASELINE, DUE_ROW_HEIGHT, DUE_RULE_WIDTH,
+    BODY_SIZE, CELL_PADDING, CHART_BAR_AREA, CHART_BAR_MAX_WIDTH, CHART_LABEL_GAP,
+    CHART_LABEL_LINE, CHART_MAX_BARS, CONTENT_WIDTH, DUE_BASELINE, DUE_ROW_HEIGHT, DUE_RULE_WIDTH,
     DUE_SIZE, MARGIN, PAGE_WIDTH, SMALL_SIZE,
 };
 use tallyhour_export::document::DocumentBuilder;
@@ -469,6 +469,22 @@ fn weekly_pdf_draws_one_bar_per_week() {
 }
 
 #[test]
+fn the_chart_has_a_small_uppercase_title_above_the_bars() {
+    let pages = Fixture::layout(
+        &Fixture::weekly(&WEEK_MINUTES),
+        ReportKind::Weekly,
+        Fixture::defaults(),
+    );
+    let (page, title) = LaidText::find(&pages, "HOURS BY WEEK").unwrap();
+    assert_eq!(
+        (title.size, title.weight, title.ink),
+        (8.0, FontWeight::Bold, Ink::Muted)
+    );
+    assert_eq!(page, 0);
+    assert!(title.y < pages[0].boxes[0].y);
+}
+
+#[test]
 fn bars_sit_on_the_base_line_under_their_value() {
     let pages = Fixture::layout(
         &Fixture::weekly(&WEEK_MINUTES),
@@ -532,6 +548,7 @@ fn fourteen_weeks_print_the_table() {
     );
     assert!(pages.iter().all(|page| page.boxes.is_empty()));
     assert!(LaidText::find(&pages, "WEEK").is_some());
+    assert!(LaidText::find(&pages, "HOURS BY WEEK").is_none());
 }
 
 #[test]
@@ -543,6 +560,11 @@ fn the_chart_never_splits() {
         let pages = PageLayout::lay_out(&document, &fonts);
         let (page, _) = LaidText::find(&pages, "Nov 2–8").unwrap();
         on_later_page |= page > 0;
+        assert_eq!(
+            LaidText::find(&pages, "HOURS BY WEEK").unwrap().0,
+            page,
+            "{rows} rows: title apart from the chart"
+        );
         assert_eq!(pages[page].boxes.len(), 3, "{rows} rows");
         assert_eq!(
             LaidText::find(&pages, "20:00").unwrap().0,
@@ -573,32 +595,22 @@ fn thirteen_week_labels_wrap_without_ellipsis() {
     );
     let fonts = PdfFonts::load().unwrap();
     let base = pages[0].boxes[0].y + pages[0].boxes[0].height;
-    let labels: Vec<_> = pages[0]
-        .texts
-        .iter()
-        .filter(|t| t.y > base && t.y < base + CHART_LABELS_HEIGHT)
-        .collect();
-    assert!(labels.iter().all(|t| !t.text.contains('…')));
+    let labels = ChartLabels::on(&pages[0]);
     let wrapped = labels.iter().filter(|t| t.text.ends_with('–')).count();
     assert!(wrapped > 0, "no label needed to wrap");
-    for line in [
-        base + CHART_LABEL_GAP,
-        base + CHART_LABEL_GAP + CHART_LABEL_LINE,
-    ] {
-        let mut spans: Vec<(f32, f32)> = labels
-            .iter()
-            .filter(|t| (t.y - line).abs() < 0.01)
-            .map(|t| (t.x, t.x + fonts.width(&t.text, t.size, t.weight)))
-            .collect();
-        spans.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for pair in spans.windows(2) {
-            assert!(pair[0].1 <= pair[1].0, "labels overlap: {pair:?}");
-        }
-    }
+    ChartLabels::assert_whole_and_apart(
+        &pages[0],
+        &fonts,
+        [
+            base + CHART_LABEL_GAP,
+            base + CHART_LABEL_GAP + CHART_LABEL_LINE,
+        ],
+        "13 weeks",
+    );
     let first = Fixture::weekly(&minutes);
     let weekly = &first.report.weekly;
     for (index, week) in weekly.columns.iter().enumerate() {
-        let center = 48.0 + CONTENT_WIDTH / 13.0 * (index as f32 + 0.5);
+        let center = MARGIN + CONTENT_WIDTH / CHART_MAX_BARS as f32 * (index as f32 + 0.5);
         let joined: String = labels
             .iter()
             .filter(|t| {
@@ -608,6 +620,29 @@ fn thirteen_week_labels_wrap_without_ellipsis() {
             .map(|t| t.text.as_str())
             .collect();
         assert_eq!(joined.replace(' ', ""), week.label.replace(' ', ""));
+    }
+}
+
+#[test]
+fn thirteen_week_labels_fit_from_every_month() {
+    let fonts = PdfFonts::load().unwrap();
+    for month in 1..=12 {
+        let first = Fixture::first_monday(2026, month);
+        let pages = Fixture::layout(
+            &Fixture::weekly_from(first, &[600; 13]),
+            ReportKind::Weekly,
+            Fixture::defaults(),
+        );
+        let base = pages[0].boxes[0].y + pages[0].boxes[0].height;
+        ChartLabels::assert_whole_and_apart(
+            &pages[0],
+            &fonts,
+            [
+                base + CHART_LABEL_GAP,
+                base + CHART_LABEL_GAP + CHART_LABEL_LINE,
+            ],
+            &format!("13 weeks from {first}"),
+        );
     }
 }
 

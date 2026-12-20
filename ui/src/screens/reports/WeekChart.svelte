@@ -55,7 +55,6 @@
     width: 60%;
     max-width: 28px;
     background: #7d93e8;
-    border-radius: 2px 2px 0 0;
   }
   .value {
     position: absolute;

@@ -1,8 +1,9 @@
-use crate::constants::CHART_LABEL_BREAK;
+use tallyhour_core::constants::LABEL_RANGE_SEPARATOR;
+
 use crate::pdf::{PdfFonts, TextFit};
 use crate::types::TextStyle;
 
-/// Fits a week label into a slot: one line, else two split after the dash, else cut with `…`.
+/// Fits a week label into a slot: one line, else two split after the range separator, else cut with `…`.
 pub struct ChartLabel;
 
 impl ChartLabel {
@@ -11,9 +12,9 @@ impl ChartLabel {
         if width(text) <= max_width {
             return vec![text.to_string()];
         }
-        let parts: Vec<&str> = match text.split_once(CHART_LABEL_BREAK) {
+        let parts: Vec<&str> = match text.split_once(LABEL_RANGE_SEPARATOR) {
             Some((head, tail)) => {
-                let head_end = head.len() + CHART_LABEL_BREAK.len_utf8();
+                let head_end = head.len() + LABEL_RANGE_SEPARATOR.len();
                 vec![&text[..head_end], tail]
             }
             None => vec![text],

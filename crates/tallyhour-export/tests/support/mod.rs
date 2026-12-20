@@ -1,5 +1,6 @@
 #![allow(dead_code, unused_imports)]
 
+mod chart_labels;
 mod fixture;
 mod hand_page;
 mod laid_text;
@@ -9,6 +10,7 @@ mod pdf_operands;
 mod table_text;
 mod xlsx_reader;
 
+pub use chart_labels::ChartLabels;
 pub use fixture::{d, utc, Fixture};
 pub use hand_page::HandPage;
 pub use laid_text::LaidText;

@@ -27,10 +27,7 @@ impl PdfFonts {
     /// Width of `text` in points at `size`: the sum of its advance widths, without kerning.
     /// A char the font lacks measures as glyph 0.
     pub fn width(&self, text: &str, size: f32, weight: FontWeight) -> f32 {
-        let face = match weight {
-            FontWeight::Regular => &self.regular_metrics,
-            FontWeight::Bold => &self.bold_metrics,
-        };
+        let face = self.face(weight);
         let charmap = face.charmap();
         let glyphs = face.glyph_metrics(Size::new(size), LocationRef::default());
         text.chars()
@@ -41,17 +38,20 @@ impl PdfFonts {
 
     /// True when the face of `weight` has a glyph for `ch`.
     pub fn covers(&self, ch: char, weight: FontWeight) -> bool {
-        let face = match weight {
-            FontWeight::Regular => &self.regular_metrics,
-            FontWeight::Bold => &self.bold_metrics,
-        };
-        face.charmap().map(ch).is_some()
+        self.face(weight).charmap().map(ch).is_some()
     }
 
     pub fn font(&self, weight: FontWeight) -> Font {
         match weight {
             FontWeight::Regular => self.regular.clone(),
             FontWeight::Bold => self.bold.clone(),
+        }
+    }
+
+    fn face(&self, weight: FontWeight) -> &FontRef<'static> {
+        match weight {
+            FontWeight::Regular => &self.regular_metrics,
+            FontWeight::Bold => &self.bold_metrics,
         }
     }
 

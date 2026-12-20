@@ -85,8 +85,8 @@ export class MockExport {
     const { columns, totals, total } = view.weekly;
     const rows = columns.map((week, index) => this.row([week, totals[index]]));
     rows.push(this.row([MOCK_EXPORT.weekTotalLabel, total], { strong: true }));
-    const table = this.table(null, MOCK_EXPORT.weekColumns, rows);
     const chart = columns.length <= MOCK_EXPORT.chartMaxBars ? MockWeekChart.of(view.weekly) : null;
+    const table = this.table(chart ? MOCK_EXPORT.chartTitle : null, MOCK_EXPORT.weekColumns, rows);
     return { ...table, header: true, chart };
   }
 

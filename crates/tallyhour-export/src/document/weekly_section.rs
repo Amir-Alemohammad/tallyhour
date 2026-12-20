@@ -1,8 +1,8 @@
 use tallyhour_core::types::report::WeeklyMatrix;
 
 use crate::constants::{
-    CHART_MAX_BARS, COLUMN_HOURS, COLUMN_WEEK, SHEET_WEEKLY, TOTAL_LABEL, WEEK_HOURS_PRINT_WIDTH,
-    WEEK_PRINT_WIDTH,
+    CHART_MAX_BARS, COLUMN_HOURS, COLUMN_WEEK, SHEET_WEEKLY, TOTAL_LABEL, WEEKLY_CHART_PRINT_TITLE,
+    WEEK_HOURS_PRINT_WIDTH, WEEK_PRINT_WIDTH,
 };
 use crate::group_names::GroupNames;
 use crate::types::{
@@ -16,14 +16,17 @@ impl WeeklySection {
     pub fn build(input: &StatementInput) -> Section {
         let weekly = &input.report.weekly;
         let group_column = GroupNames::of(input.report.group_by).column;
+        let print_chart = Self::chart(weekly);
         Section {
             kind: SectionKind::Weekly,
             sheet: SHEET_WEEKLY.to_string(),
-            print_title: None,
+            print_title: print_chart
+                .as_ref()
+                .map(|_| WEEKLY_CHART_PRINT_TITLE.to_string()),
             print_header: true,
             table: Self::matrix(weekly, group_column),
             print_table: Some(Self::week_list(weekly)),
-            print_chart: Self::chart(weekly),
+            print_chart,
         }
     }
 

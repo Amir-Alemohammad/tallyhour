@@ -97,7 +97,17 @@ impl Fixture {
     /// One Monday-to-Sunday week per item of `minutes`, from Mon Nov 2 2026: week `i` holds one
     /// entry of `minutes[i]` minutes, none when that is zero.
     pub fn weekly(minutes: &[i64]) -> Fixture {
-        let first = d(2026, 11, 2);
+        Self::weekly_from(d(2026, 11, 2), minutes)
+    }
+
+    /// The first Monday of `month` in `year`.
+    pub fn first_monday(year: i32, month: u32) -> NaiveDate {
+        let first = d(year, month, 1);
+        first + chrono::Duration::days(i64::from(7 - first.weekday().num_days_from_monday()) % 7)
+    }
+
+    /// Like `weekly`, from the Monday `first`.
+    pub fn weekly_from(first: NaiveDate, minutes: &[i64]) -> Fixture {
         let last = first + chrono::Duration::days(7 * minutes.len() as i64 - 1);
         let entries = minutes
             .iter()

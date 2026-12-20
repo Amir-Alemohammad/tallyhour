@@ -18,7 +18,7 @@ and signatures, all ruled the same way. The user finds it hard to read and wants
 
 ## Goals
 
-- The PDF reads in this order: header, **Hours**, **Pay**, **Salary due**, **Pay settings used**,
+- The PDF reads in this order: header, **Hours**, **Pay**, **Salary due**,
   **Hours by project**, signatures, footer. This matches mockup A.
 - "Salary due" is the first thing the eye finds.
 - The Export dialog's page preview matches the PDF.

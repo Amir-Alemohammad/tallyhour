@@ -533,6 +533,7 @@ fn weekly_section_carries_a_chart() {
     let minutes: Vec<i64> = chart.bars.iter().map(|bar| bar.minutes).collect();
     assert_eq!(minutes, [0, 4115, 4930, 0, 0, 0]);
     assert_eq!(chart.total_minutes, 9045);
+    assert_eq!(weekly.print_title.as_deref(), Some("Hours by week"));
     assert_eq!(chart.tallest(), 4930);
 }
 
@@ -540,6 +541,11 @@ fn weekly_section_carries_a_chart() {
 fn long_periods_have_no_chart() {
     let f = Fixture::weekly(&[60; 14]);
     let doc = DocumentBuilder::build(&f.input(ReportKind::Weekly, Fixture::defaults()));
+    assert!(doc
+        .section(SectionKind::Weekly)
+        .unwrap()
+        .print_title
+        .is_none());
     assert!(doc
         .section(SectionKind::Weekly)
         .unwrap()

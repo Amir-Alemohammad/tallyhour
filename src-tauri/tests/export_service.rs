@@ -175,7 +175,9 @@ fn weekly_preview_is_a_chart() {
     let store = ReportStore::new(&named(monthly()));
     store.entry("a", None, &[], utc(2026, 11, 2, 8, 0), 1630);
     store.entry("b", None, &[], utc(2026, 11, 10, 8, 0), 815);
-    let chart = store.weekly_preview_table("2026-11-30").chart.unwrap();
+    let table = store.weekly_preview_table("2026-11-30");
+    assert_eq!(table.title.as_deref(), Some("Hours by week"));
+    let chart = table.chart.unwrap();
     let values: Vec<&str> = chart.bars.iter().map(|bar| bar.value.as_str()).collect();
     let percents: Vec<u8> = chart.bars.iter().map(|bar| bar.percent).collect();
     assert_eq!(values, ["0:00", "27:10", "13:35", "0:00", "0:00", "0:00"]);
@@ -192,6 +194,7 @@ fn a_long_period_previews_the_week_table() {
     store.entry("a", None, &[], utc(2026, 11, 2, 8, 0), 60);
     let table = store.weekly_preview_table("2027-03-31");
     assert!(table.chart.is_none());
+    assert!(table.title.is_none());
     assert!(table.rows.len() > 14);
 }
 

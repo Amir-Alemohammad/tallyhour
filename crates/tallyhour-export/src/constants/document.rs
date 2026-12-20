@@ -16,5 +16,6 @@ pub const SHEET_SUMMARY: &str = "Summary";
 pub const SETTINGS_PRINT_TITLE: &str = "Pay settings used";
 pub const HOURS_PRINT_TITLE: &str = "Hours";
 pub const PAY_PRINT_TITLE: &str = "Pay";
+pub const WEEKLY_CHART_PRINT_TITLE: &str = "Hours by week";
 pub const SUMMARY_KINDS: [SectionKind; 3] =
     [SectionKind::Hours, SectionKind::Pay, SectionKind::Settings];

@@ -46,5 +46,5 @@ export const EXPORT_TEXT = {
   download: (formatLabel: string) => `Download ${formatLabel}`,
 } as const;
 
-/** The dash inside a week label; the preview chart lets the label wrap after it. */
+/** The dash inside a week label; the preview chart lets the label wrap after it. Mirrors `LABEL_RANGE_SEPARATOR` in tallyhour-core. */
 export const WEEK_RANGE_SEPARATOR = "–";
