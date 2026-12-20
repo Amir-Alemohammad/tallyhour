@@ -1,4 +1,4 @@
-/// The shape of the tray menu. A change of variant means the menu is rebuilt.
+/// The shape of the tray menu. A change of variant moves items in and out of the one menu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TrayMenu {
     Idle,

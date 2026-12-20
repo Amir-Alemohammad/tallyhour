@@ -124,7 +124,7 @@ pub use tag_view::TagView;
 pub use taken::Taken;
 pub use tick::{TickInput, TickOutput};
 pub use tracking_snapshot::TrackingSnapshot;
-pub use tray_menu_parts::{TrayHeaderItems, TrayMenuParts};
+pub use tray_menu_parts::TrayMenuItems;
 pub use tray_model::{TrayChange, TrayMenu, TrayModel};
 pub use tray_presence::TrayPresence;
 pub use week_total::WeekTotal;

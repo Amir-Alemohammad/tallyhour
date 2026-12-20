@@ -17,6 +17,7 @@ mod tauri_tray;
 mod tauri_ui_signal;
 mod tray_glyph;
 mod tray_menu_builder;
+mod tray_menu_shape;
 
 pub use menu_label::MenuLabel;
 pub use outage_log::OutageLog;
@@ -27,3 +28,4 @@ pub use tauri_tray::TauriTray;
 pub use tauri_ui_signal::TauriUiSignal;
 pub use tray_glyph::TrayGlyph;
 pub use tray_menu_builder::TrayMenuBuilder;
+pub use tray_menu_shape::TrayMenuShape;
