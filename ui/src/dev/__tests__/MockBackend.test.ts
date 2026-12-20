@@ -132,7 +132,7 @@ describe("MockBackend", () => {
       "Export spec for salary report",
     );
     const stopped = b.handle("stop_timer", {}) as EntryView;
-    expect(stopped.duration_label).toBe("1:24");
+    expect(stopped.duration_label).toBe("1:24:00");
     const recent = b.handle("list_recent", { days: 14 }) as RecentEntries;
     expect(recent.days[0].label.startsWith("Today · ")).toBe(true);
   });

@@ -33,7 +33,7 @@ export class TrackerStore {
   readonly mode: Readable<EntryMode> = { subscribe: this.entryMode.subscribe };
   readonly manual: Readable<SpanInput>;
   readonly recent: Readable<RecentEntries | null> = { subscribe: this.recentEntries.subscribe };
-  readonly weekMinutes: Readable<number> = { subscribe: this.week.subscribe };
+  readonly weekSeconds: Readable<number> = { subscribe: this.week.subscribe };
   readonly editing: Readable<EntryView | null> = { subscribe: this.editedEntry.subscribe };
   readonly adding: Readable<EntryFormState | null> = { subscribe: this.addedEntry.subscribe };
 
@@ -263,6 +263,6 @@ export class TrackerStore {
     ]);
     this.dayCount = recent.day_count;
     this.recentEntries.set(recent);
-    this.week.set(week.minutes);
+    this.week.set(week.seconds);
   }
 }

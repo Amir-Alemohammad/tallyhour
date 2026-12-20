@@ -1,22 +1,22 @@
 import { AppClock } from "./AppClock";
 import { DateText } from "./DateText";
-import { LiveMinutes } from "./LiveMinutes";
+import { MS_PER_SECOND } from "../constants/time";
 
 /** Live preview of the "This week" total; Rust stays the authority for stored entries. */
 export class WeekTotal {
   /**
-   * Stored week minutes plus the running entry's minutes, rounded half up like Rust's per-entry
-   * rounding. An entry belongs to the date it starts on in the work zone, so a timer that started
+   * Stored week seconds plus the running entry's whole seconds, floored like Rust's per-entry
+   * seconds. An entry belongs to the date it starts on in the work zone, so a timer that started
    * before this week's Monday adds nothing.
    */
-  static live(weekMinutes: number, runningStartMs: number | null, nowMs: number): number {
+  static live(weekSeconds: number, runningStartMs: number | null, nowMs: number): number {
     if (
       runningStartMs === null ||
       AppClock.current().isoDate(runningStartMs) < WeekTotal.monday(nowMs)
     ) {
-      return weekMinutes;
+      return weekSeconds;
     }
-    return weekMinutes + LiveMinutes.since(runningStartMs, nowMs);
+    return weekSeconds + Math.floor(Math.max(0, nowMs - runningStartMs) / MS_PER_SECOND);
   }
 
   /** ISO date of the Monday of the week containing `nowMs`, in the work zone. */

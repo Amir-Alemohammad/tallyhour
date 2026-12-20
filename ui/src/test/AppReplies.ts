@@ -27,7 +27,7 @@ export class AppReplies {
       pending_idle: null,
       resolve_idle: FakeTrackerApi.view(),
       list_recent: { days: [], day_count: 0, has_more: false },
-      week_total: { minutes: 0 },
+      week_total: { seconds: 0 },
       get_projects_page: FakeProjectsApi.page(),
       set_project_archived: { ...FakeProjectsApi.row(), archived: true },
       delete_tag: true,

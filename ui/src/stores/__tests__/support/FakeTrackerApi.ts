@@ -22,7 +22,7 @@ export class FakeTrackerApi implements TrackerApi {
     day_count: days,
     has_more: false,
   }));
-  weekTotal = vi.fn<TrackerApi["weekTotal"]>().mockResolvedValue({ minutes: 0 });
+  weekTotal = vi.fn<TrackerApi["weekTotal"]>().mockResolvedValue({ seconds: 0 });
 
   static view(patch: Partial<EntryView> = {}): EntryView {
     return {

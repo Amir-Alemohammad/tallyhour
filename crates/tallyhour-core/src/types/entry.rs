@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::ids::{EntryId, ProjectId, TagId};
+use crate::constants::MILLIS_PER_SECOND;
 use crate::duration::DurationFormat;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -30,5 +31,11 @@ impl TimeEntry {
     pub fn minutes(&self) -> Option<i64> {
         self.end_utc_ms
             .map(|end| DurationFormat::minutes_of(end - self.start_utc_ms))
+    }
+
+    /// Whole seconds, floored. `None` while the entry is running.
+    pub fn seconds(&self) -> Option<i64> {
+        self.end_utc_ms
+            .map(|end| (end - self.start_utc_ms).max(0) / MILLIS_PER_SECOND)
     }
 }

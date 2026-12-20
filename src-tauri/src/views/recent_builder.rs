@@ -52,13 +52,14 @@ impl RecentEntriesBuilder {
         today: NaiveDate,
     ) -> DayGroupView {
         day.sort_by_key(|entry| std::cmp::Reverse(entry.start_utc_ms));
+        let total_seconds: i64 = day.iter().filter_map(|e| e.seconds()).sum();
         let entries: Vec<EntryView> = day.into_iter().map(|e| mapper.map(e)).collect();
         let total_minutes = entries.iter().filter_map(|e| e.minutes).sum();
         DayGroupView {
             date: date.format(DATE_FORMAT).to_string(),
             label: Self::label(date, today),
             total_minutes,
-            total_label: DurationFormat::hm(total_minutes),
+            total_label: DurationFormat::hms_from_seconds(total_seconds),
             entries,
         }
     }

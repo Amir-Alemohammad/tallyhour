@@ -106,7 +106,7 @@ fn detail_pages_newest_first_with_rounded_durations() {
             nov2.entry.duration_label.as_str(),
             nov2.tags.as_str()
         ),
-        ("8:00", "7:53", "backend, team")
+        ("8:00", "7:53:00", "backend, team")
     );
 }
 

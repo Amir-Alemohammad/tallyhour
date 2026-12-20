@@ -17,6 +17,11 @@ export class DurationText {
     return `${hours}:${minutes}:${DurationText.pad(totalSeconds % SECONDS_PER_MINUTE)}`;
   }
 
+  /** Whole seconds as a clock `H:MM:SS`; negatives clamp to `0:00:00`. */
+  static hmsOfSeconds(seconds: number): string {
+    return DurationText.hms(seconds * MS_PER_SECOND);
+  }
+
   private static pad(value: number): string {
     return String(value).padStart(2, "0");
   }

@@ -32,7 +32,12 @@ impl DurationFormat {
     /// Formats milliseconds as a running clock `H:MM:SS`, seconds floored.
     /// Negative values clamp to zero.
     pub fn hms(ms: i64) -> String {
-        let total_seconds = ms.max(0) / MILLIS_PER_SECOND;
+        Self::hms_from_seconds(ms.max(0) / MILLIS_PER_SECOND)
+    }
+
+    /// Formats whole seconds as a clock `H:MM:SS`. Negative values clamp to zero.
+    pub fn hms_from_seconds(seconds: i64) -> String {
+        let total_seconds = seconds.max(0);
         let parts = Self::parts(total_seconds / SECONDS_PER_MINUTE);
         format!(
             "{}:{:02}:{:02}",

@@ -1,5 +1,5 @@
 import { MOCK_INVALID_SPAN } from "../constants/mock";
-import { MS_PER_MINUTE } from "../constants/time";
+import { MS_PER_MINUTE, MS_PER_SECOND } from "../constants/time";
 import { DateText } from "../services/DateText";
 import { TimeText } from "../services/TimeText";
 import type { SpanInput } from "../types/generated/SpanInput";
@@ -15,6 +15,11 @@ export class MockSpan {
     const [hours, mins] = span.from.split(":").map(Number);
     const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hours, mins).getTime();
     return [start, start + minutes * MS_PER_MINUTE];
+  }
+
+  /** Whole seconds, floored, like the Rust `TimeEntry::seconds`. */
+  static seconds(startMs: number, endMs: number): number {
+    return Math.floor(Math.max(0, endMs - startMs) / MS_PER_SECOND);
   }
 
   static minutes(startMs: number, endMs: number): number {

@@ -18,11 +18,11 @@
   }: { tracker: TrackerStore; catalog: CatalogStore; ticker: Ticker; zone: ZoneStore } = $props();
 
   const running = $derived(tracker.running);
-  const weekMinutes = $derived(tracker.weekMinutes);
+  const weekSeconds = $derived(tracker.weekSeconds);
   const now = $derived(ticker.now);
   const zoneView = $derived(zone.view);
 
-  const total = $derived(WeekTotal.live($weekMinutes, $running?.start_utc_ms ?? null, $now));
+  const total = $derived(WeekTotal.live($weekSeconds, $running?.start_utc_ms ?? null, $now));
 </script>
 
 <div class="head">
@@ -32,7 +32,7 @@
   {/if}
   <div class="lbl">
     This week
-    <span class="mono total">{DurationText.hm(total)}</span>
+    <span class="mono total">{DurationText.hmsOfSeconds(total)}</span>
   </div>
 </div>
 <TimerBar {tracker} {catalog} {ticker} />

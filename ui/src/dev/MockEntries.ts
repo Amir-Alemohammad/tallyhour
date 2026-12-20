@@ -62,13 +62,13 @@ export class MockEntries {
     };
   }
 
-  /** Minutes of finished entries starting this week; the UI adds the running time. */
+  /** Seconds of finished entries starting this week; the UI adds the running time. */
   weekTotal(): WeekTotalView {
     const mondayMs = MockCalendar.mondayOf(new Date(this.now())).getTime();
-    const minutes = this.db
+    const seconds = this.db
       .finished()
       .filter((e) => e.start_utc_ms >= mondayMs)
-      .reduce((sum, e) => sum + MockSpan.minutes(e.start_utc_ms, e.end_utc_ms!), 0);
-    return { minutes };
+      .reduce((sum, e) => sum + MockSpan.seconds(e.start_utc_ms, e.end_utc_ms!), 0);
+    return { seconds };
   }
 }

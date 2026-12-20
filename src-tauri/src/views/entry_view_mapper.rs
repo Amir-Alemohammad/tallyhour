@@ -29,7 +29,7 @@ impl<'a> EntryViewMapper<'a> {
             }
             None => (LocalSpan::of_start(entry.start_utc_ms, self.zone), None),
         };
-        let (range_label, duration_label) = Self::labels(&span, minutes);
+        let (range_label, duration_label) = Self::labels(&span, entry.seconds());
         EntryView {
             id: entry.id.0,
             description: entry.description.clone(),
@@ -51,15 +51,15 @@ impl<'a> EntryViewMapper<'a> {
     }
 
     /// Empty labels while the entry is running.
-    fn labels(span: &LocalSpan, minutes: Option<i64>) -> (String, String) {
-        match minutes {
-            Some(minutes) => (
+    fn labels(span: &LocalSpan, seconds: Option<i64>) -> (String, String) {
+        match seconds {
+            Some(seconds) => (
                 format!(
                     "{}{TIME_RANGE_SEPARATOR}{}",
                     span.from_text(),
                     span.to_text()
                 ),
-                DurationFormat::hm(minutes),
+                DurationFormat::hms_from_seconds(seconds),
             ),
             None => (String::new(), String::new()),
         }

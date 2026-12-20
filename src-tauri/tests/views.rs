@@ -22,7 +22,7 @@ fn maps_labels_in_local_zone() {
     );
     assert_eq!(
         (v.range_label.as_str(), v.duration_label.as_str(), v.minutes),
-        ("09:00 – 11:00", "2:00", Some(120))
+        ("09:00 – 11:00", "2:00:00", Some(120))
     );
     assert_eq!(
         (v.project_name.as_str(), v.project_color.as_str()),
@@ -97,9 +97,9 @@ fn groups_by_local_start_date_newest_first() {
     );
     assert_eq!(
         (r.days[0].total_minutes, r.days[0].total_label.as_str()),
-        (120, "2:00")
+        (120, "2:00:00")
     );
-    assert_eq!(r.days[1].total_label, "1:15");
+    assert_eq!(r.days[1].total_label, "1:15:00");
 }
 
 #[test]
@@ -160,4 +160,29 @@ fn draft_trims_the_description() {
     let draft = fields.draft(1000, Some(2000));
     assert_eq!(draft.description, "Spec review");
     assert_eq!((draft.start_utc_ms, draft.end_utc_ms), (1000, Some(2000)));
+}
+
+#[test]
+fn labels_an_entry_and_a_day_total_with_seconds() {
+    let zone = FixedOffsetZone::new(0);
+    let lookup = CatalogLookup::new(projects(), tags());
+    let mapper = EntryViewMapper::new(&lookup, &zone);
+    let long = entry(
+        1,
+        utc(2026, 12, 11, 10, 27),
+        Some(utc(2026, 12, 11, 14, 31) + 12_000),
+        None,
+        &[],
+    );
+    assert_eq!(mapper.map(&long).duration_label, "4:04:12");
+    let second = entry(
+        2,
+        utc(2026, 12, 11, 15, 0),
+        Some(utc(2026, 12, 11, 15, 0) + 50_000),
+        None,
+        &[],
+    );
+    let r =
+        RecentEntriesBuilder::build(&[long, second], &mapper, &zone, d(2026, 12, 11), 14, false);
+    assert_eq!(r.days[0].total_label, "4:05:02");
 }

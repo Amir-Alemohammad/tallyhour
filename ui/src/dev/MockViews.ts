@@ -31,6 +31,8 @@ export class MockViews {
     const to = entry.end_utc_ms === null ? null : zone.clock(entry.end_utc_ms);
     const minutes =
       entry.end_utc_ms === null ? null : MockSpan.minutes(entry.start_utc_ms, entry.end_utc_ms);
+    const seconds =
+      entry.end_utc_ms === null ? null : MockSpan.seconds(entry.start_utc_ms, entry.end_utc_ms);
     return {
       ...entry,
       tag_ids: [...entry.tag_ids].sort((a, b) => a - b),
@@ -42,7 +44,7 @@ export class MockViews {
       to,
       minutes,
       range_label: to === null ? "" : `${from}${MOCK_RANGE_SEPARATOR}${to}`,
-      duration_label: minutes === null ? "" : DurationText.hm(minutes),
+      duration_label: seconds === null ? "" : DurationText.hmsOfSeconds(seconds),
     };
   }
 
@@ -58,6 +60,11 @@ export class MockViews {
 
   private group(date: string, entries: EntryView[], today: Date): DayGroupView {
     const total = entries.reduce((sum, e) => sum + (e.minutes ?? 0), 0);
+    const totalSeconds = entries.reduce(
+      (sum, e) =>
+        sum + (e.end_utc_ms === null ? 0 : MockSpan.seconds(e.start_utc_ms, e.end_utc_ms)),
+      0,
+    );
     const day = DateText.parse(date)!;
     // Passing the day itself as "today" keeps the year off, like the Rust label.
     const label = DateText.dayLabel(day, day);
@@ -66,7 +73,7 @@ export class MockViews {
       date,
       label: isToday ? `${MOCK_TODAY_PREFIX}${label}` : label,
       total_minutes: total,
-      total_label: DurationText.hm(total),
+      total_label: DurationText.hmsOfSeconds(totalSeconds),
       entries,
     };
   }

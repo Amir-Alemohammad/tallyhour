@@ -63,7 +63,7 @@ describe("TrackerStore", () => {
         end_utc_ms: null,
       }),
     );
-    api.weekTotal.mockResolvedValue({ minutes: 90 });
+    api.weekTotal.mockResolvedValue({ seconds: 5400 });
     await store.load();
     expect(get(store.draft)).toEqual({
       description: "Export spec",
@@ -72,7 +72,7 @@ describe("TrackerStore", () => {
       billable: true,
     });
     expect(get(store.running)).not.toBeNull();
-    expect(get(store.weekMinutes)).toBe(90);
+    expect(get(store.weekSeconds)).toBe(5400);
     expect(api.listRecent).toHaveBeenCalledWith(14);
   });
 

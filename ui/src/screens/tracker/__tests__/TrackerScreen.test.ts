@@ -39,7 +39,7 @@ describe("TrackerScreen", () => {
     });
     catalogApi.listTags.mockResolvedValue([{ id: 3, name: "backend" }]);
     trackerApi.getRunning.mockResolvedValue(null);
-    trackerApi.weekTotal.mockResolvedValue({ minutes: 0 });
+    trackerApi.weekTotal.mockResolvedValue({ seconds: 0 });
   });
   afterEach(() => vi.useRealTimers());
 
@@ -58,8 +58,9 @@ describe("TrackerScreen", () => {
   });
 
   it("idle bar shows 0:00:00 and starts with Enter", async () => {
-    const { getByRole, getByText } = renderScreen();
-    expect(getByText("0:00:00")).toBeInTheDocument();
+    const { getByRole, getAllByText } = renderScreen();
+    // The idle timer and the empty "This week" total both read 0:00:00.
+    expect(getAllByText("0:00:00")).toHaveLength(2);
     await user.type(getByRole("textbox", { name: "What are you working on?" }), "Spec{Enter}");
     expect(trackerApi.startTimer).toHaveBeenCalledWith(
       expect.objectContaining({ description: "Spec" }),
@@ -70,29 +71,30 @@ describe("TrackerScreen", () => {
     trackerApi.getRunning.mockResolvedValue(
       view({ start_utc_ms: Date.now() - 5_045_000, end_utc_ms: null }),
     );
-    const { findByText, getByRole } = renderScreen();
-    expect(await findByText("1:24:05")).toBeInTheDocument();
+    const { findAllByText, getByRole } = renderScreen();
+    // The running timer and the "This week" total (running time only) both read 1:24:05.
+    expect(await findAllByText("1:24:05")).toHaveLength(2);
     expect(getByRole("button", { name: "Stop" })).toBeInTheDocument();
     expect(getByRole("button", { name: "Discard running entry" })).toBeInTheDocument();
   });
 
   it("This week adds the running minutes live", async () => {
-    trackerApi.weekTotal.mockResolvedValue({ minutes: 1820 });
+    trackerApi.weekTotal.mockResolvedValue({ seconds: 1820 * 60 });
     trackerApi.getRunning.mockResolvedValue(
       view({ start_utc_ms: Date.now() - 84 * 60_000, end_utc_ms: null }),
     );
     const { findByText } = renderScreen();
-    expect(await findByText("31:44")).toBeInTheDocument();
+    expect(await findByText("31:44:00")).toBeInTheDocument();
   });
 
   it("This week ignores a timer started before Monday (it belongs to last week)", async () => {
-    trackerApi.weekTotal.mockResolvedValue({ minutes: 600 });
+    trackerApi.weekTotal.mockResolvedValue({ seconds: 600 * 60 });
     vi.setSystemTime(new Date("2026-12-07T01:30:00"));
     trackerApi.getRunning.mockResolvedValue(
       view({ start_utc_ms: new Date("2026-12-06T22:00:00").getTime(), end_utc_ms: null }),
     );
     const { findByText } = renderScreen();
-    expect(await findByText("10:00")).toBeInTheDocument();
+    expect(await findByText("10:00:00")).toBeInTheDocument();
   });
 
   it("project popover offers create only without an exact match and selects the new project", async () => {

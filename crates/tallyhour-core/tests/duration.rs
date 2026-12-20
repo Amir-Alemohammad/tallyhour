@@ -37,3 +37,11 @@ fn formats_a_running_clock_and_rounds_minutes_half_up() {
     assert_eq!(DurationFormat::minutes_of(29_999), 0);
     assert_eq!(DurationFormat::minutes_of(30_000), 1);
 }
+
+#[test]
+fn formats_whole_seconds_as_a_clock() {
+    assert_eq!(DurationFormat::hms_from_seconds(0), "0:00:00");
+    assert_eq!(DurationFormat::hms_from_seconds(14_652), "4:04:12");
+    assert_eq!(DurationFormat::hms_from_seconds(137_645), "38:14:05");
+    assert_eq!(DurationFormat::hms_from_seconds(-3), "0:00:00");
+}

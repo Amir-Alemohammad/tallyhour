@@ -145,7 +145,7 @@ fn week_total_and_recent_window() {
     TimerService::new(&db, &zone)
         .start(&fields("Run"), utc(2026, 12, 11, 11, 0))
         .unwrap();
-    assert_eq!(svc.week_total(d(2026, 12, 11)).unwrap().minutes, 210);
+    assert_eq!(svc.week_total(d(2026, 12, 11)).unwrap().seconds, 210 * 60);
     let r14 = svc.recent(d(2026, 12, 11), 14).unwrap();
     assert_eq!((r14.days.len(), r14.has_more), (3, true));
     let r28 = svc.recent(d(2026, 12, 11), 28).unwrap();
@@ -175,17 +175,17 @@ fn week_total_splits_weeks_at_local_midnight_in_utc_plus_3_30() {
         .unwrap(); // 20:00 UTC Sunday: this week
     svc.create(&fields("Mon early"), &span("2026-12-14", "00:30", "01:00"))
         .unwrap(); // 21:00 UTC Sunday, but local Monday: next week
-    assert_eq!(svc.week_total(d(2026, 12, 13)).unwrap().minutes, 15);
-    assert_eq!(svc.week_total(d(2026, 12, 14)).unwrap().minutes, 30);
+    assert_eq!(svc.week_total(d(2026, 12, 13)).unwrap().seconds, 15 * 60);
+    assert_eq!(svc.week_total(d(2026, 12, 14)).unwrap().seconds, 30 * 60);
 }
 
 #[test]
-fn week_total_rounds_each_entry_half_up() {
+fn week_total_sums_whole_seconds() {
     let db = migrated();
     let zone = FixedOffsetZone::new(0);
     let svc = EntryService::new(&db, &zone);
     for start in [utc(2026, 12, 8, 9, 0), utc(2026, 12, 8, 10, 0)] {
         svc.restore(&fields("Half"), start, start + 30_000).unwrap();
     }
-    assert_eq!(svc.week_total(d(2026, 12, 11)).unwrap().minutes, 2);
+    assert_eq!(svc.week_total(d(2026, 12, 11)).unwrap().seconds, 60);
 }

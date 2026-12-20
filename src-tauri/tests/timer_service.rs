@@ -71,7 +71,7 @@ fn stop_discard_and_unknown_continue() {
             .unwrap()
             .unwrap()
             .duration_label,
-        "1:24"
+        "1:24:00"
     );
     svc.start(&fields("Oops"), utc(2026, 12, 11, 11, 0))
         .unwrap();

@@ -97,16 +97,16 @@ impl<'a> EntryService<'a> {
         ))
     }
 
-    /// Minutes of finished entries starting this week; the UI adds the running time.
+    /// Seconds of finished entries starting this week; the UI adds the running time.
     pub fn week_total(&self, today: NaiveDate) -> Result<WeekTotal, AppError> {
         let monday = WorkCalendar::monday_of(today);
         let sunday = monday + Days::new(6);
         let period = Period::new(monday, sunday)?;
-        let minutes = EntriesInPeriod::finished(self.db, self.zone, &period)?
+        let seconds = EntriesInPeriod::finished(self.db, self.zone, &period)?
             .iter()
-            .filter_map(TimeEntry::minutes)
+            .filter_map(TimeEntry::seconds)
             .sum();
-        Ok(WeekTotal { minutes })
+        Ok(WeekTotal { seconds })
     }
 
     fn resolve(&self, span: &SpanInput) -> Result<(i64, i64), AppError> {

@@ -4,5 +4,5 @@ use ts_rs::TS;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct WeekTotal {
-    pub minutes: i64,
+    pub seconds: i64,
 }
