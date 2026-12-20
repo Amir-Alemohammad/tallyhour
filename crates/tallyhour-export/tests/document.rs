@@ -458,18 +458,12 @@ fn statement_splits_into_hours_then_pay() {
         (hours.print_title.as_deref(), pay.print_title.as_deref()),
         (Some("Hours"), Some("Pay"))
     );
-    let labels = |section: &tallyhour_export::types::Section| -> Vec<String> {
-        TableText::display(&section.table)
-            .into_iter()
-            .map(|row| row[0].clone())
-            .collect()
-    };
     assert_eq!(
-        labels(hours),
+        TableText::labels(hours),
         ["Required hours", "Worked hours", "Extra hours"]
     );
     assert_eq!(
-        labels(pay),
+        TableText::labels(pay),
         [
             "Effective hourly rate",
             "Salary for hours worked (up to required)",

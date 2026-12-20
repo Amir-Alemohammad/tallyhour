@@ -23,6 +23,7 @@ impl XlsxReader {
         let rest = Self::cell_xml(&xml, sheet, at);
         let tag = &rest[..rest.find('>').unwrap()];
         let shared_string = tag.contains("t=\"s\"");
+        // A blank cell is self-closing (`<c r="B7" s="3"/>`), so it has no `<v>` of its own.
         let raw = if tag.ends_with('/') {
             String::new()
         } else {

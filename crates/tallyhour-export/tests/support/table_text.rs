@@ -1,5 +1,5 @@
 use tallyhour_export::cell_text::CellText;
-use tallyhour_export::types::{Row, Table};
+use tallyhour_export::types::{Row, Section, Table};
 
 /// Tables and rows as the display text of their cells.
 pub struct TableText;
@@ -20,6 +20,16 @@ impl TableText {
             .rows
             .iter()
             .map(|row| row.cells.iter().map(CellText::plain).collect())
+            .collect()
+    }
+
+    /// The first cell of every row: the labels of an item table.
+    pub fn labels(section: &Section) -> Vec<String> {
+        section
+            .table
+            .rows
+            .iter()
+            .map(|row| CellText::display(&row.cells[0]))
             .collect()
     }
 
