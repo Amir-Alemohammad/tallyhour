@@ -76,7 +76,9 @@ pub use detail_page::{DetailPage, DetailRowView};
 pub use entry_fields::EntryFields;
 pub use entry_key::EntryKey;
 pub use entry_view::EntryView;
-pub use export_preview::{ExportPreview, PagePreview, PreviewColumn, PreviewRow, PreviewTable};
+pub use export_preview::{
+    ExportPreview, PagePreview, PreviewBar, PreviewChart, PreviewColumn, PreviewRow, PreviewTable,
+};
 pub use export_request::ExportRequest;
 pub use export_saved::ExportSaved;
 pub use field_error::FieldError;

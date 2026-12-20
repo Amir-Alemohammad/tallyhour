@@ -170,6 +170,45 @@ fn preview_caps_entries_at_fourteen() {
     );
 }
 
+fn weekly_table(store: &ReportStore, end: &str) -> tallyhour_lib::types::PreviewTable {
+    let request = export_request("2026-11-01", end, ExportFormat::Pdf, ReportKind::Weekly);
+    let page = store.exports().preview(&request).unwrap().page.unwrap();
+    page.tables
+        .into_iter()
+        .find(|table| {
+            table
+                .columns
+                .first()
+                .is_some_and(|column| column.header == "Week")
+        })
+        .unwrap()
+}
+
+#[test]
+fn weekly_preview_is_a_chart() {
+    let store = ReportStore::new(&named(monthly()));
+    store.entry("a", None, &[], utc(2026, 11, 2, 8, 0), 1630);
+    store.entry("b", None, &[], utc(2026, 11, 10, 8, 0), 815);
+    let chart = weekly_table(&store, "2026-11-30").chart.unwrap();
+    let values: Vec<&str> = chart.bars.iter().map(|bar| bar.value.as_str()).collect();
+    let percents: Vec<u8> = chart.bars.iter().map(|bar| bar.percent).collect();
+    assert_eq!(values, ["0:00", "27:10", "13:35", "0:00", "0:00", "0:00"]);
+    assert_eq!(percents, [0, 100, 50, 0, 0, 0]);
+    assert_eq!(
+        (chart.total_label.as_str(), chart.total.as_str()),
+        ("Total", "40:45")
+    );
+}
+
+#[test]
+fn a_long_period_previews_the_week_table() {
+    let store = ReportStore::new(&named(monthly()));
+    store.entry("a", None, &[], utc(2026, 11, 2, 8, 0), 60);
+    let table = weekly_table(&store, "2027-03-31");
+    assert!(table.chart.is_none());
+    assert!(table.rows.len() > 14);
+}
+
 #[test]
 fn write_to_saves_the_bytes_or_reports_io() {
     let store = ReportStore::new(&named(monthly()));

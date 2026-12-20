@@ -45,3 +45,6 @@ export const EXPORT_TEXT = {
   /** Plan copy: the mockup says `Save PDF` for the PDF; all four formats read `Download {format}`. */
   download: (formatLabel: string) => `Download ${formatLabel}`,
 } as const;
+
+/** The dash inside a week label; the preview chart lets the label wrap after it. */
+export const WEEK_RANGE_SEPARATOR = "–";

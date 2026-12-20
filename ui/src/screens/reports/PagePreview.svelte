@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PagePreview as PagePreviewModel } from "../../types/generated/PagePreview";
+  import WeekChart from "./WeekChart.svelte";
 
   let { page }: { page: PagePreviewModel } = $props();
 </script>
@@ -20,39 +21,43 @@
   {#each page.tables as table, index (index)}
     <div class="block">
       {#if table.title}<div class="caption">{table.title}</div>{/if}
-      <table class="pt" class:headless={!table.header}>
-        <colgroup>
-          {#each table.columns as column, columnIndex (columnIndex)}
-            <col style:width="{column.width}%" />
-          {/each}
-        </colgroup>
-        {#if table.header}
-          <thead>
-            <tr>
-              {#each table.columns as column, columnIndex (columnIndex)}
-                <th scope="col" class:right={column.right}>
-                  {column.header}
-                </th>
-              {/each}
-            </tr>
-          </thead>
-        {/if}
-        <tbody>
-          {#each table.rows as row, rowIndex (rowIndex)}
-            <tr class:strong={row.strong} class:due={row.due}>
-              {#each row.cells as cell, cellIndex (cellIndex)}
-                <td
-                  class:right={table.columns[cellIndex]?.right}
-                  class:extra={row.tones[cellIndex] === "extra"}
-                  class:missing={row.tones[cellIndex] === "missing"}
-                >
-                  {cell}
-                </td>
-              {/each}
-            </tr>
-          {/each}
-        </tbody>
-      </table>
+      {#if table.chart}
+        <WeekChart chart={table.chart} />
+      {:else}
+        <table class="pt" class:headless={!table.header}>
+          <colgroup>
+            {#each table.columns as column, columnIndex (columnIndex)}
+              <col style:width="{column.width}%" />
+            {/each}
+          </colgroup>
+          {#if table.header}
+            <thead>
+              <tr>
+                {#each table.columns as column, columnIndex (columnIndex)}
+                  <th scope="col" class:right={column.right}>
+                    {column.header}
+                  </th>
+                {/each}
+              </tr>
+            </thead>
+          {/if}
+          <tbody>
+            {#each table.rows as row, rowIndex (rowIndex)}
+              <tr class:strong={row.strong} class:due={row.due}>
+                {#each row.cells as cell, cellIndex (cellIndex)}
+                  <td
+                    class:right={table.columns[cellIndex]?.right}
+                    class:extra={row.tones[cellIndex] === "extra"}
+                    class:missing={row.tones[cellIndex] === "missing"}
+                  >
+                    {cell}
+                  </td>
+                {/each}
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
       {#if table.note}<div class="note">{table.note}</div>{/if}
     </div>
   {/each}

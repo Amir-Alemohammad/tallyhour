@@ -4,6 +4,7 @@ import type { ExportRequest } from "../types/generated/ExportRequest";
 import type { PagePreview as PagePreviewModel } from "../types/generated/PagePreview";
 import type { PreviewColumn } from "../types/generated/PreviewColumn";
 import type { PreviewRow } from "../types/generated/PreviewRow";
+import type { PreviewTable } from "../types/generated/PreviewTable";
 
 /** The spec's November example as an export preview, shared by the export UI tests. */
 export class ExportFixture {
@@ -58,17 +59,18 @@ export class ExportFixture {
     ]);
   }
 
-  private static items(title: string, rows: PreviewRow[]) {
+  private static items(title: string, rows: PreviewRow[]): PreviewTable {
     return {
       title,
       header: false,
       columns: [ExportFixture.column("Item", false, 70), ExportFixture.column("Value", true, 30)],
       rows,
       note: null,
+      chart: null,
     };
   }
 
-  private static projects() {
+  private static projects(): PreviewTable {
     return {
       title: "Hours by project",
       header: true,
@@ -82,6 +84,27 @@ export class ExportFixture {
         ExportFixture.row(["Platform API", "68:35", "45.5 %"]),
       ],
       note: null,
+      chart: null,
+    };
+  }
+
+  /** The weekly report's week table drawn as a chart: three weeks, 27:10 the tallest. */
+  static weekChartTable(): PreviewTable {
+    return {
+      title: null,
+      header: true,
+      columns: [ExportFixture.column("Week", false, 70), ExportFixture.column("Hours", true, 30)],
+      rows: [ExportFixture.row(["Nov 2–8", "27:10"])],
+      note: null,
+      chart: {
+        bars: [
+          { label: "Nov 2–8", value: "0:00", percent: 0 },
+          { label: "Nov 9–15", value: "27:10", percent: 100 },
+          { label: "Nov 16–22", value: "13:35", percent: 50 },
+        ],
+        total_label: "Total",
+        total: "40:45",
+      },
     };
   }
 

@@ -8,6 +8,7 @@ use tallyhour_export::types::{
 
 use crate::constants::{PREVIEW_ENTRY_ROWS, PREVIEW_MORE_PREFIX, PREVIEW_MORE_SUFFIX};
 use crate::types::{PagePreview, PreviewColumn, PreviewRow, PreviewTable};
+use crate::views::PreviewChartMapper;
 
 /// Lays out the first page of the PDF for the dialog. It only formats: every cell is the text
 /// the PDF prints.
@@ -67,6 +68,7 @@ impl ExportPreviewMapper {
             rows: rows.iter().copied().map(Self::row).collect(),
             note: (hidden > 0)
                 .then(|| format!("{PREVIEW_MORE_PREFIX}{hidden}{PREVIEW_MORE_SUFFIX}")),
+            chart: section.print_chart.as_ref().map(PreviewChartMapper::chart),
         }
     }
 

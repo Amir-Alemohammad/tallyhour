@@ -22,6 +22,26 @@ pub struct PreviewRow {
     pub tones: Vec<CellTone>,
 }
 
+/// One week of the weekly chart.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PreviewBar {
+    pub label: String,
+    /// The week's hours as the PDF prints them.
+    pub value: String,
+    /// Height in percent of the tallest week; 0 for a week without hours.
+    pub percent: u8,
+}
+
+/// The weekly report's weeks drawn as bars, with the period total under them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PreviewChart {
+    pub bars: Vec<PreviewBar>,
+    pub total_label: String,
+    pub total: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct PreviewTable {
@@ -30,6 +50,8 @@ pub struct PreviewTable {
     pub columns: Vec<PreviewColumn>,
     pub rows: Vec<PreviewRow>,
     pub note: Option<String>,
+    /// When set, the table is drawn as this chart and its rows are not.
+    pub chart: Option<PreviewChart>,
 }
 
 /// The first page of a PDF as the dialog draws it.

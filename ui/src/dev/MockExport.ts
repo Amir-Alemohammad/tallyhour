@@ -17,6 +17,7 @@ import type { MockDb } from "./MockDb";
 import { MockPeriods } from "./MockPeriods";
 import { MockExportCopy } from "./MockExportCopy";
 import type { MockReport } from "./MockReport";
+import { MockWeekChart } from "./MockWeekChart";
 
 /**
  * The export dialog's preview and save over the mock report: sanctioned Rust-authoritative
@@ -62,6 +63,7 @@ export class MockExport {
     const wants = (key: ExportOptionKey) =>
       MOCK_EXPORT.locked[request.kind] === key || request.options[key];
     const tables = [
+      request.kind === "weekly" ? this.weeks(view) : null,
       wants("salary") ? this.hours(view) : null,
       wants("salary") ? this.pay(view) : null,
       wants("groups") ? this.groups(view, request) : null,
@@ -77,6 +79,15 @@ export class MockExport {
       signature: request.options.signature ? [...MOCK_EXPORT.signature] : [],
       footer: MockExportCopy.footer(view.hourly_rate),
     };
+  }
+
+  private weeks(view: ReportView): PreviewTable {
+    const { columns, totals, total } = view.weekly;
+    const rows = columns.map((week, index) => this.row([week, totals[index]]));
+    rows.push(this.row([MOCK_EXPORT.weekTotalLabel, total], { strong: true }));
+    const table = this.table(null, MOCK_EXPORT.weekColumns, rows);
+    const chart = columns.length <= MOCK_EXPORT.chartMaxBars ? MockWeekChart.of(view.weekly) : null;
+    return { ...table, header: true, chart };
   }
 
   private hours(view: ReportView): PreviewTable {
@@ -141,6 +152,7 @@ export class MockExport {
       columns: headers.map((header, index) => ({ header, right: index > 0, width })),
       rows,
       note: null,
+      chart: null,
     };
   }
 

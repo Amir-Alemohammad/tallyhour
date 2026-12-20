@@ -271,6 +271,10 @@ export const MOCK_EXPORT = {
   ],
   entryColumns: ["Date", "Description", "Project", "Duration"],
   statementColumns: ["Item", "Value"],
+  weekColumns: ["Week", "Hours"],
+  weekTotalLabel: "Total",
+  /** More weeks than this print as a table, not a chart. */
+  chartMaxBars: 13,
   sectionTitles: { hours: "Hours", pay: "Pay" },
   signature: ["Employee signature", "Manager approval"],
   schema: 1,

@@ -20,6 +20,7 @@ describe("PagePreview", () => {
             ExportFixture.row(["Total", "8:00"], { strong: true }),
           ],
           note: "… and 3 more entries",
+          chart: null,
         },
       ],
     };
@@ -50,6 +51,7 @@ describe("PagePreview", () => {
             ExportFixture.row(["Salary due", "$10"], { due: true }),
           ],
           note: null,
+          chart: null,
         },
       ],
     };
@@ -84,5 +86,18 @@ describe("PagePreview", () => {
     ]);
     expect(first.querySelector("thead")).toBeNull();
     expect(queryAllByRole("columnheader").length).toBe(3);
+  });
+
+  it("draws a table that has a chart as bars with the total line and no rows", () => {
+    const page = { ...ExportFixture.page(), tables: [ExportFixture.weekChartTable()] };
+    const { container, getByText, queryByRole } = render(PagePreview, { page });
+    const bars = [...container.querySelectorAll<HTMLElement>(".bar")];
+    expect(bars.map((bar) => bar.style.height)).toEqual(["0%", "100%", "50%"]);
+    for (const text of ["27:10", "13:35", "Nov 9–15", "Total", "40:45"]) {
+      expect(getByText(text)).toBeInTheDocument();
+    }
+    expect(getByText("Total").closest(".total")).toHaveClass("total");
+    expect(container.querySelector("table")).toBeNull();
+    expect(queryByRole("cell")).toBeNull();
   });
 });
