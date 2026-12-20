@@ -1,14 +1,14 @@
 :root {
-  --bg:#0B0F17; --panel:#111827; --raise:#1A2233; --line:#243047; --text:#E6EAF2; --muted:#8A96AD;
-  --accent:#6E8BFF; --accentInk:#0A1030; --soft:rgba(110,139,255,.14);
-  --ok:#34C38F; --okSoft:rgba(52,195,143,.12); --warn:#F2A541; --danger:#F26D6D;
+  --bg:#0C1621; --panel:#172233; --raise:#1E2A3C; --line:#263143; --text:#DAEBFE; --muted:#8A9CB8;
+  --accent:#6A8AFF; --accentInk:#0A1026; --soft:rgba(66,107,255,.16);
+  --ok:#26C152; --okSoft:rgba(38,193,82,.12); --warn:#FF9800; --danger:#FF6A5C;
   color-scheme: dark;
 
   --stop:#E5484D; --stopInk:#FFFFFF;
-  --overlay:rgba(4,7,15,.66);
-  --shadowPop:0 16px 40px rgba(0,0,0,.35);
-  --shadowDialog:0 30px 80px rgba(0,0,0,.5);
-  --shadowToast:0 10px 30px rgba(0,0,0,.35);
+  --overlay:rgba(14,19,27,.62);
+  --shadowPop:0 16px 40px rgba(0,0,0,.28);
+  --shadowDialog:0 30px 80px rgba(0,0,0,.4);
+  --shadowToast:0 10px 30px rgba(0,0,0,.28);
   --fontBody:Inter,system-ui,sans-serif;
   --fontMono:'JetBrains Mono',ui-monospace,monospace;
   --fontHead:'Space Grotesk',Inter,sans-serif;
