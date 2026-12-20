@@ -68,3 +68,20 @@
 - [ ] **Step 3: Implement** with `pnpm types`; bars `#7d93e8`, labels 8px muted `#4d565c`, base line `#eef0f2`, chart area about 110px tall, total line bold like the `.pt` total row. Update mocks so the dev Weekly preview shows a chart.
 - [ ] **Step 4: Run export_service, the UI test files touched and every `ui/src/screens/reports/__tests__/*` file alone (exit codes), `pnpm types:check`, `pnpm lint`, clippy, fmt.**
 - [ ] **Step 5: Commit** `feat(ui): weekly preview shows the bar chart`
+
+### Task 3: Minus sign prints in the PDF
+
+Found while checking the chart: missing hours print as `□2:50`. The bundled `NotoSans-Regular.ttf` and `NotoSans-Bold.ttf` have no U+2212 (`SIGN_MISSING` in `tallyhour-core`), so krilla draws a missing-glyph box. This is already on `main`.
+
+**Files:**
+- Modify: the PDF text path in `crates/tallyhour-export/src/pdf/` (one place every placed text goes through, e.g. `PageFlow::text`, or a new `PdfText` class in its own file), `src/constants/pdf.rs`
+- Test: `crates/tallyhour-export/tests/pdf_layout.rs`
+
+**Interfaces:**
+- Produces: PDF text replaces each character the PDF fonts do not cover with a printable stand-in from one constant table: `PDF_GLYPH_STAND_INS: [(char, char); N]` holding at least `('\u{2212}', '-')`. JSON, CSV, Excel and the app UI keep U+2212.
+
+- [ ] **Step 1: Tests**: `a_missing_month_prints_a_minus_the_font_has`: a missing-hours Salary PDF places the difference text as `-…` (ASCII hyphen-minus), and every placed character on every page is covered by `PdfFonts` (add a coverage query to `PdfFonts` if needed). Update the existing missing-ink test if it matches on U+2212.
+- [ ] **Step 2: Run; expect failure.**
+- [ ] **Step 3: Implement** the substitution where text is placed, before width measuring and fitting, so right alignment uses the stand-in's width.
+- [ ] **Step 4: Run `pdf_layout`, `pdf_writer`, `document` alone; clippy; fmt.**
+- [ ] **Step 5: Commit** `fix(export): print missing hours with a minus the PDF font has`
