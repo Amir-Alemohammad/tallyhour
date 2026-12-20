@@ -25,11 +25,15 @@
   <div class="brand">
     <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
       <rect x="1" y="1" width="26" height="26" rx="8" fill="var(--accent)"></rect>
+      <!-- The app icon's clock, drawn small; white on the accent tile like the icon. -->
+      <circle cx="14" cy="14" r="7.4" fill="none" stroke="#ffffff" stroke-width="1.8"></circle>
       <path
-        d="M9 8v12M14 8v12M19 8v12M7 17l14-6"
-        stroke="var(--accentInk)"
-        stroke-width="2.2"
+        d="M14 9.4V14l-3 2"
+        fill="none"
+        stroke="#ffffff"
+        stroke-width="1.8"
         stroke-linecap="round"
+        stroke-linejoin="round"
       ></path>
     </svg>
     <span class="h wordmark">Tallyhour</span>
