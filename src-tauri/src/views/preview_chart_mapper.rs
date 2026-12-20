@@ -30,6 +30,7 @@ impl PreviewChartMapper {
             return 0;
         }
         let share = (minutes * 100 + tallest / 2) / tallest;
+        // Keeps a bad minutes value (negative) inside the 0..=100 bar range.
         share.clamp(0, 100) as u8
     }
 }

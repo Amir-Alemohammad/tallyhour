@@ -96,7 +96,16 @@ describe("PagePreview", () => {
     for (const text of ["27:10", "13:35", "Nov 9–15", "Total", "40:45"]) {
       expect(getByText(text)).toBeInTheDocument();
     }
-    expect(getByText("Total").closest(".total")).toHaveClass("total");
+    const total = getByText("Total").closest(".total") as HTMLElement;
+    expect(total).toHaveTextContent(/^Total\s*40:45$/);
+    const slots = [...container.querySelectorAll<HTMLElement>(".slot")];
+    const labels = [...container.querySelectorAll<HTMLElement>(".week")];
+    expect(slots.map((slot) => slot.textContent?.trim())).toEqual(["0:00", "27:10", "13:35"]);
+    expect(labels.map((label) => label.textContent?.replace(/\s+/g, ""))).toEqual([
+      "Nov2–8",
+      "Nov9–15",
+      "Nov16–22",
+    ]);
     expect(container.querySelector("table")).toBeNull();
     expect(queryByRole("cell")).toBeNull();
   });

@@ -15,11 +15,11 @@ use tallyhour_export::types::{ExportFormat, ExportOptions, ReportKind};
 use tallyhour_lib::app::LiveZone;
 use tallyhour_lib::errors::AppError;
 use tallyhour_lib::services::{EntryService, ExportService, ReportService, TimerService};
-use tallyhour_lib::types::CalendarWeekView;
 use tallyhour_lib::types::{
     BillableChoice, BlockSpan, ColumnSlot, ExportRequest, ExportSaved, Now, ReportFilterInput,
     ReportQuery,
 };
+use tallyhour_lib::types::{CalendarWeekView, PreviewTable};
 use tallyhour_lib::views::{CalendarWeekMapper, CalendarWindow, CatalogLookup, EntryViewMapper};
 use tallyhour_store::database::Database;
 use tallyhour_store::repos::entries::EntryRepo;
@@ -434,6 +434,21 @@ impl ReportStore {
     /// The report service reading in `zone` instead of the store's fixed one.
     pub fn service_in<'a>(&'a self, zone: &'a dyn LocalZone) -> ReportService<'a> {
         ReportService::new(&self.db, zone)
+    }
+
+    /// The week table of the Weekly PDF preview for November 2026 up to `end`.
+    pub fn weekly_preview_table(&self, end: &str) -> PreviewTable {
+        let request = export_request("2026-11-01", end, ExportFormat::Pdf, ReportKind::Weekly);
+        let page = self.exports().preview(&request).unwrap().page.unwrap();
+        page.tables
+            .into_iter()
+            .find(|table| {
+                table
+                    .columns
+                    .first()
+                    .is_some_and(|column| column.header == "Week")
+            })
+            .unwrap()
     }
 
     pub fn exports(&self) -> ExportService<'_> {

@@ -3,9 +3,6 @@
   import type { PreviewChart } from "../../types/generated/PreviewChart";
 
   let { chart }: { chart: PreviewChart } = $props();
-
-  /** A week label in two parts so it may wrap after the dash, as the PDF's does. */
-  const parts = (label: string): string[] => label.split(WEEK_RANGE_SEPARATOR);
 </script>
 
 <div class="chart">
@@ -20,8 +17,9 @@
   </div>
   <div class="labels">
     {#each chart.bars as bar, index (index)}
+      <!-- Split at the dash so the label may wrap after it, as the PDF's does. -->
       <span class="week">
-        {#each parts(bar.label) as part, partIndex (partIndex)}
+        {#each bar.label.split(WEEK_RANGE_SEPARATOR) as part, partIndex (partIndex)}
           {#if partIndex > 0}{WEEK_RANGE_SEPARATOR}<wbr />{/if}{part}
         {/each}
       </span>
