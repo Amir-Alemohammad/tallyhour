@@ -20,13 +20,12 @@ impl Probe {
         self.px[(y * self.side + x) * 4 + 3]
     }
 
-    /// Alpha of the pixel under a viewBox point; the marks span x 192.5..831.5 and y
-    /// 232.5..791.5, scaled to fill the width with a 1 px margin and centered vertically.
+    /// Alpha of the pixel under a viewBox point; the clock's outer edge spans 190..834 on both
+    /// axes, scaled to fill the width with a 1 px margin.
     fn alpha_at(&self, view_x: f64, view_y: f64) -> u8 {
-        let scale = (self.side as f64 - 2.0) / 639.0;
-        let top = (self.side as f64 - 559.0 * scale) / 2.0;
-        let x = 1.0 + (view_x - 192.5) * scale;
-        let y = top + (view_y - 232.5) * scale;
+        let scale = (self.side as f64 - 2.0) / 644.0;
+        let x = 1.0 + (view_x - 190.0) * scale;
+        let y = 1.0 + (view_y - 190.0) * scale;
         self.alpha(x as usize, y as usize)
     }
 }
@@ -40,20 +39,36 @@ fn the_corners_are_transparent() {
 }
 
 #[test]
-fn the_three_vertical_strokes_are_present() {
+fn the_inside_of_the_ring_away_from_the_hands_is_transparent() {
     let glyph = Probe::of(32);
-    for x in [315.0, 512.0, 709.0] {
-        assert_eq!(glyph.alpha_at(x, 512.0), 255, "stroke at {x}");
+    for (x, y) in [
+        (700.0, 400.0),
+        (330.0, 400.0),
+        (700.0, 650.0),
+        (330.0, 640.0),
+    ] {
+        assert_eq!(glyph.alpha_at(x, y), 0, "inside at {x},{y}");
     }
-    assert_eq!(glyph.alpha_at(413.0, 300.0), 0); // between strokes, above the diagonal
 }
 
 #[test]
-fn the_diagonal_is_present() {
+fn the_ring_is_present_at_the_compass_points() {
     let glyph = Probe::of(32);
-    assert_eq!(glyph.alpha_at(374.0, 571.0), 255);
-    assert_eq!(glyph.alpha_at(650.0, 453.0), 255);
-    assert_eq!(glyph.alpha_at(374.0, 300.0), 0); // above the diagonal, between strokes
+    for (name, x, y) in [
+        ("N", 512.0, 222.0),
+        ("E", 802.0, 512.0),
+        ("S", 512.0, 802.0),
+        ("W", 222.0, 512.0),
+    ] {
+        assert_eq!(glyph.alpha_at(x, y), 255, "ring at {name}");
+    }
+}
+
+#[test]
+fn both_hands_are_present() {
+    let glyph = Probe::of(32);
+    assert_eq!(glyph.alpha_at(512.0, 420.0), 255); // the long hand
+    assert_eq!(glyph.alpha_at(454.0, 551.0), 255); // the short hand
 }
 
 #[test]
@@ -74,13 +89,18 @@ fn every_visible_pixel_carries_the_color() {
 }
 
 #[test]
-fn the_marks_keep_their_shape_at_smaller_sizes() {
+fn the_clock_keeps_its_shape_at_smaller_sizes() {
     for size in [16, 22] {
         let glyph = Probe::of(size);
-        for x in [315.0, 512.0, 709.0] {
-            assert!(glyph.alpha_at(x, 512.0) >= 128, "stroke at {x}, {size} px");
+        for (x, y) in [
+            (512.0, 222.0),
+            (802.0, 512.0),
+            (512.0, 802.0),
+            (222.0, 512.0),
+        ] {
+            assert!(glyph.alpha_at(x, y) >= 128, "ring at {x},{y}, {size} px");
         }
-        assert!(glyph.alpha_at(374.0, 571.0) >= 128, "diagonal, {size} px");
+        assert!(glyph.alpha_at(512.0, 420.0) >= 128, "long hand, {size} px");
         assert_eq!(glyph.alpha(0, 0), 0);
     }
 }

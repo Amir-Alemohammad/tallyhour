@@ -209,19 +209,20 @@ pub const TRAY_GLYPH_SIZE: u32 = 32;
 pub const TRAY_GLYPH_RGB_LINUX: [u8; 3] = [0xF2, 0xF4, 0xF5];
 /// Glyph color on macOS; the menu bar recolors it, as it is a template image.
 pub const TRAY_GLYPH_RGB_MACOS: [u8; 3] = [0, 0, 0];
-/// The app icon's marks as segments `[x1, y1, x2, y2]` on its 1024 viewBox: three vertical
-/// strokes, then the diagonal.
-pub const TRAY_GLYPH_MARKS: [[f64; 4]; 4] = [
-    [315.0, 276.0, 315.0, 748.0],
-    [512.0, 276.0, 512.0, 748.0],
-    [709.0, 276.0, 709.0, 748.0],
-    [236.0, 630.0, 788.0, 394.0],
-];
-/// Half the stroke width of the marks on the 1024 viewBox; the caps are round.
-pub const TRAY_GLYPH_MARK_RADIUS: f64 = 43.5;
-/// The marks' bounding box on the viewBox as `[left, top, right, bottom]`, strokes included.
-pub const TRAY_GLYPH_MARKS_BOUNDS: [f64; 4] = [192.5, 232.5, 831.5, 791.5];
-/// Free pixels left around the marks on each side.
+/// The app icon's clock ring on its 1024 viewBox: the centre `[x, y]`, the radius of its
+/// centre line and half its stroke width.
+pub const TRAY_GLYPH_RING_CENTER: [f64; 2] = [512.0, 512.0];
+pub const TRAY_GLYPH_RING_RADIUS: f64 = 290.0;
+pub const TRAY_GLYPH_STROKE_RADIUS: f64 = 32.0;
+/// The clock hands as segments `[x1, y1, x2, y2]` on the viewBox: the long one, then the
+/// short one; the caps are round.
+pub const TRAY_GLYPH_HANDS: [[f64; 4]; 2] =
+    [[512.0, 330.0, 512.0, 512.0], [512.0, 512.0, 396.0, 590.0]];
+/// The clock's outer edge on the viewBox, the ring's stroke included: the left and top edge,
+/// and the width of the square.
+pub const TRAY_GLYPH_EDGE: f64 = 190.0;
+pub const TRAY_GLYPH_EXTENT: f64 = 644.0;
+/// Free pixels left around the clock on each side.
 pub const TRAY_GLYPH_MARGIN: f64 = 1.0;
 /// Each pixel is sampled `TRAY_GLYPH_SUPERSAMPLE` × `TRAY_GLYPH_SUPERSAMPLE` times.
 pub const TRAY_GLYPH_SUPERSAMPLE: usize = 4;

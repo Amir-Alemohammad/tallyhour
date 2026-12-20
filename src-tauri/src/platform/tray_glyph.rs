@@ -1,17 +1,21 @@
 use crate::constants::{
-    RGBA_BYTES, TRAY_GLYPH_MARGIN, TRAY_GLYPH_MARKS, TRAY_GLYPH_MARKS_BOUNDS,
-    TRAY_GLYPH_MARK_RADIUS, TRAY_GLYPH_OPAQUE, TRAY_GLYPH_RGB_LINUX, TRAY_GLYPH_RGB_MACOS,
-    TRAY_GLYPH_SUPERSAMPLE,
+    RGBA_BYTES, TRAY_GLYPH_EDGE, TRAY_GLYPH_EXTENT, TRAY_GLYPH_HANDS, TRAY_GLYPH_MARGIN,
+    TRAY_GLYPH_OPAQUE, TRAY_GLYPH_RGB_LINUX, TRAY_GLYPH_RGB_MACOS, TRAY_GLYPH_RING_CENTER,
+    TRAY_GLYPH_RING_RADIUS, TRAY_GLYPH_STROKE_RADIUS, TRAY_GLYPH_SUPERSAMPLE,
 };
 
-/// Draws the tray icon: the app icon's tally marks (three strokes and a diagonal, round caps)
-/// in one color on a transparent square. Each pixel's alpha is the share of its 4 × 4
-/// sub-samples that fall inside a mark.
+/// Draws the tray icon: the app icon's clock (a ring and two round-capped hands) in one color
+/// on a transparent square. Each pixel's alpha is the share of its 4 × 4 sub-samples that
+/// fall inside the clock.
 pub struct TrayGlyph {
-    /// The marks in pixel space, as `[x1, y1, x2, y2]`.
-    marks: Vec<[f64; 4]>,
+    /// The ring's centre in pixel space.
+    center: [f64; 2],
+    /// Radius of the ring's centre line, in pixels.
+    ring_radius: f64,
+    /// The hands in pixel space, as `[x1, y1, x2, y2]`.
+    hands: Vec<[f64; 4]>,
     /// Half the stroke width, in pixels.
-    radius: f64,
+    stroke_radius: f64,
 }
 
 impl TrayGlyph {
@@ -38,26 +42,19 @@ impl TrayGlyph {
         }
     }
 
-    /// The marks scaled to fill the width less the margin, centered vertically.
+    /// The clock scaled to fill the width less the margin.
     fn of(size: u32) -> TrayGlyph {
-        let [left, top, right, bottom] = TRAY_GLYPH_MARKS_BOUNDS;
-        let size = f64::from(size);
-        let scale = (size - 2.0 * TRAY_GLYPH_MARGIN) / (right - left);
-        let offset_x = TRAY_GLYPH_MARGIN - left * scale;
-        let offset_y = (size - (bottom - top) * scale) / 2.0 - top * scale;
+        let scale = (f64::from(size) - 2.0 * TRAY_GLYPH_MARGIN) / TRAY_GLYPH_EXTENT;
+        let offset = TRAY_GLYPH_MARGIN - TRAY_GLYPH_EDGE * scale;
+        let [center_x, center_y] = TRAY_GLYPH_RING_CENTER;
         TrayGlyph {
-            marks: TRAY_GLYPH_MARKS
+            center: [center_x * scale + offset, center_y * scale + offset],
+            ring_radius: TRAY_GLYPH_RING_RADIUS * scale,
+            hands: TRAY_GLYPH_HANDS
                 .iter()
-                .map(|[x1, y1, x2, y2]| {
-                    [
-                        x1 * scale + offset_x,
-                        y1 * scale + offset_y,
-                        x2 * scale + offset_x,
-                        y2 * scale + offset_y,
-                    ]
-                })
+                .map(|hand| hand.map(|coordinate| coordinate * scale + offset))
                 .collect(),
-            radius: TRAY_GLYPH_MARK_RADIUS * scale,
+            stroke_radius: TRAY_GLYPH_STROKE_RADIUS * scale,
         }
     }
 
@@ -74,9 +71,17 @@ impl TrayGlyph {
     }
 
     fn covers(&self, x: f64, y: f64) -> bool {
-        self.marks
-            .iter()
-            .any(|mark| Self::distance_to_segment(mark, x, y) <= self.radius)
+        self.on_ring(x, y)
+            || self
+                .hands
+                .iter()
+                .any(|hand| Self::distance_to_segment(hand, x, y) <= self.stroke_radius)
+    }
+
+    /// The annulus: within half a stroke of the ring's centre line.
+    fn on_ring(&self, x: f64, y: f64) -> bool {
+        let [center_x, center_y] = self.center;
+        ((x - center_x).hypot(y - center_y) - self.ring_radius).abs() <= self.stroke_radius
     }
 
     /// Distance from a point to a segment: the capsule test of a stroke with round caps.
