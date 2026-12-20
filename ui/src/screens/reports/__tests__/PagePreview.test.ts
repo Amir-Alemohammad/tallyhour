@@ -91,7 +91,7 @@ describe("PagePreview", () => {
   it("draws a table that has a chart as bars with the total line and no rows", () => {
     const page = { ...ExportFixture.page(), tables: [ExportFixture.weekChartTable()] };
     const { container, getByText, queryByRole } = render(PagePreview, { page });
-    const bars = [...container.querySelectorAll<HTMLElement>(".bar")];
+    const bars = [...container.querySelectorAll<HTMLElement>(".week-bar")];
     expect(bars.map((bar) => bar.style.height)).toEqual(["0%", "100%", "50%"]);
     for (const text of ["Hours by week", "27:10", "13:35", "Nov 9–15", "Total", "40:45"]) {
       expect(getByText(text)).toBeInTheDocument();

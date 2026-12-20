@@ -9,7 +9,7 @@
   <div class="bars">
     {#each chart.bars as bar, index (index)}
       <div class="slot">
-        <div class="bar" style:height="{bar.percent}%">
+        <div class="week-bar" style:height="{bar.percent}%">
           <span class="value">{bar.value}</span>
         </div>
       </div>
@@ -50,7 +50,8 @@
     justify-content: flex-end;
     align-items: center;
   }
-  .bar {
+  /* Not `.bar`: the global progress-bar rule in controls.css would clip the value label. */
+  .week-bar {
     position: relative;
     width: 60%;
     max-width: 28px;
