@@ -10,11 +10,7 @@
     {#each chart.bars as bar, index (index)}
       <div class="slot">
         <div class="week-bar" style:height="{bar.percent}%">
-          <span class="value">
-            {#each bar.value.split(" ") as part, partIndex (partIndex)}
-              <span class="part">{part}</span>
-            {/each}
-          </span>
+          <span class="value">{bar.value}</span>
         </div>
       </div>
     {/each}
@@ -53,7 +49,7 @@
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
-    /* Lets the value size itself to the slot: it wraps at its space only when it would overflow. */
+    /* Sizes the value to the slot: it wraps at its space only when it would overflow. */
     container-type: inline-size;
   }
   /* Not `.bar`: the global progress-bar rule in controls.css would clip the value label. */
@@ -73,10 +69,6 @@
     text-align: center;
     font-size: 8px;
     color: #4d565c;
-  }
-  /* The space between hours and minutes: the one place the value may wrap. */
-  .part + .part::before {
-    content: " ";
   }
   .labels {
     display: flex;

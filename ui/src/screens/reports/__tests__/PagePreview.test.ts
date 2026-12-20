@@ -93,14 +93,14 @@ describe("PagePreview", () => {
     const { container, getByText, queryByRole } = render(PagePreview, { page });
     const bars = [...container.querySelectorAll<HTMLElement>(".week-bar")];
     expect(bars.map((bar) => bar.style.height)).toEqual(["0%", "100%", "50%"]);
-    for (const text of ["Hours by week", "Nov 9–15", "Total", "40h 45m"]) {
+    for (const text of ["Hours by week", "27h 10m", "13h 35m", "Nov 9–15", "Total", "40h 45m"]) {
       expect(getByText(text)).toBeInTheDocument();
     }
     const total = getByText("Total").closest(".total") as HTMLElement;
     expect(total).toHaveTextContent(/^Total\s*40h 45m$/);
     const slots = [...container.querySelectorAll<HTMLElement>(".slot")];
     const labels = [...container.querySelectorAll<HTMLElement>(".week")];
-    expect(slots.map((slot) => slot.textContent?.trim())).toEqual(["0h00m", "27h10m", "13h35m"]);
+    expect(slots.map((slot) => slot.textContent?.trim())).toEqual(["0h 00m", "27h 10m", "13h 35m"]);
     expect(labels.map((label) => label.textContent?.replace(/\s+/g, ""))).toEqual([
       "Nov2–8",
       "Nov9–15",
@@ -108,18 +108,5 @@ describe("PagePreview", () => {
     ]);
     expect(container.querySelector("table")).toBeNull();
     expect(queryByRole("cell")).toBeNull();
-  });
-
-  it("draws each bar's value as its hours and its minutes, so it can wrap between them", () => {
-    const page = { ...ExportFixture.page(), tables: [ExportFixture.weekChartTable()] };
-    const { container } = render(PagePreview, { page });
-    const values = [...container.querySelectorAll<HTMLElement>(".value")];
-    expect(
-      values.map((value) => [...value.querySelectorAll(".part")].map((part) => part.textContent)),
-    ).toEqual([
-      ["0h", "00m"],
-      ["27h", "10m"],
-      ["13h", "35m"],
-    ]);
   });
 });
