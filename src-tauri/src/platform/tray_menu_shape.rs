@@ -40,8 +40,8 @@ impl<R: Runtime> TrayMenuShape<R> {
                 description,
                 detail,
             } => {
+                self.set_header_text(description, detail)?;
                 self.switch(true)?;
-                self.set_header(description, detail)?;
             }
         }
         Ok(())
@@ -50,12 +50,16 @@ impl<R: Runtime> TrayMenuShape<R> {
     /// Changes the header lines, only while the tracking shape is shown.
     pub fn set_header(&self, description: &str, detail: &str) -> tauri::Result<()> {
         if *self.lock() {
-            self.items
-                .description
-                .set_text(MenuLabel::literal(description))?;
-            self.items.detail.set_text(MenuLabel::literal(detail))?;
+            self.set_header_text(description, detail)?;
         }
         Ok(())
+    }
+
+    fn set_header_text(&self, description: &str, detail: &str) -> tauri::Result<()> {
+        self.items
+            .description
+            .set_text(MenuLabel::literal(description))?;
+        self.items.detail.set_text(MenuLabel::literal(detail))
     }
 
     fn switch(&self, tracking: bool) -> tauri::Result<()> {
@@ -63,19 +67,14 @@ impl<R: Runtime> TrayMenuShape<R> {
         if *shown == tracking {
             return Ok(());
         }
-        let (leaving, entering) = if tracking {
-            (
-                Self::idle_items(&self.items),
-                Self::tracking_items(&self.items),
-            )
+        let entering = if tracking {
+            Self::tracking_items(&self.items)
         } else {
-            (
-                Self::tracking_items(&self.items),
-                Self::idle_items(&self.items),
-            )
+            Self::idle_items(&self.items)
         };
-        for item in leaving {
-            self.menu.remove(item)?;
+        // Emptied first, whatever it holds, so a failure partway cannot wedge later switches.
+        for held in self.menu.items()? {
+            self.menu.remove(&held)?;
         }
         self.menu.append_items(&entering)?;
         *shown = tracking;
@@ -106,6 +105,9 @@ impl<R: Runtime> TrayMenuShape<R> {
         ]
     }
 
+    /// `apply` is only called from the tracking thread (the main thread never takes this lock),
+    /// so holding it across main-thread round trips cannot deadlock.
+    ///
     /// A poisoned lock still holds a usable flag, so it is taken over.
     fn lock(&self) -> std::sync::MutexGuard<'_, bool> {
         self.tracking

@@ -2,8 +2,9 @@ use tauri::menu::{MenuItem, PredefinedMenuItem};
 use tauri::{AppHandle, Runtime};
 
 use crate::constants::{
-    TRAY_ITEM_DESCRIPTION, TRAY_ITEM_DETAIL, TRAY_ITEM_OPEN, TRAY_ITEM_QUIT, TRAY_ITEM_START,
-    TRAY_ITEM_STOP, TRAY_TEXT_OPEN, TRAY_TEXT_QUIT, TRAY_TEXT_START, TRAY_TEXT_STOP,
+    TRAY_HEADER_PLACEHOLDER, TRAY_ITEM_DESCRIPTION, TRAY_ITEM_DETAIL, TRAY_ITEM_OPEN,
+    TRAY_ITEM_QUIT, TRAY_ITEM_START, TRAY_ITEM_STOP, TRAY_TEXT_OPEN, TRAY_TEXT_QUIT,
+    TRAY_TEXT_START, TRAY_TEXT_STOP,
 };
 use crate::types::TrayMenuItems;
 
@@ -29,6 +30,6 @@ impl TrayMenuBuilder {
     }
 
     fn header_line<R: Runtime>(app: &AppHandle<R>, id: &str) -> tauri::Result<MenuItem<R>> {
-        MenuItem::with_id(app, id, "", false, None::<&str>)
+        MenuItem::with_id(app, id, TRAY_HEADER_PLACEHOLDER, false, None::<&str>)
     }
 }

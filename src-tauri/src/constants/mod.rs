@@ -189,6 +189,8 @@ pub const MAX_WEEK_OFFSET: i32 = 10_000;
 
 // Tray
 pub const TRAY_ID: &str = "main";
+/// Text of a tray header line until the tracking shape sets it.
+pub const TRAY_HEADER_PLACEHOLDER: &str = "";
 pub const TRAY_ITEM_START: &str = "tray-start";
 pub const TRAY_ITEM_STOP: &str = "tray-stop";
 pub const TRAY_ITEM_OPEN: &str = "tray-open";

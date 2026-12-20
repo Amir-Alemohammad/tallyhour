@@ -15,7 +15,8 @@ use crate::types::{Cell, Row, RowStyle};
 pub struct CellText;
 
 impl CellText {
-    /// For the PDF and previews: empty text reads `—`, money is grouped with its symbol.
+    /// For the text preview and as the fallback of `printed_cell`: empty text reads `—`, money is
+    /// grouped with its symbol, durations read `h:mm`.
     pub fn display(cell: &Cell) -> String {
         match cell {
             Cell::Text(text) if text.is_empty() => EMPTY_TEXT.to_string(),
@@ -28,12 +29,20 @@ impl CellText {
     /// A cell of a printed row (PDF and the Export preview): an empty cell of a total row only
     /// pads it and prints blank; every other cell prints as `printed_cell`.
     pub fn printed(row: &Row, cell: &Cell) -> String {
-        Self::unless_padding(row, cell).unwrap_or_else(|| Self::printed_cell(cell))
+        if Self::is_padding(row, cell) {
+            String::new()
+        } else {
+            Self::printed_cell(cell)
+        }
     }
 
     /// A cell of a worksheet row in the text preview: padding blank, durations as `h:mm`.
     pub fn listed(row: &Row, cell: &Cell) -> String {
-        Self::unless_padding(row, cell).unwrap_or_else(|| Self::display(cell))
+        if Self::is_padding(row, cell) {
+            String::new()
+        } else {
+            Self::display(cell)
+        }
     }
 
     /// A lone cell as printed: durations read `34h 00m` so they cannot pass for a clock time.
@@ -81,14 +90,9 @@ impl CellText {
         Some(text)
     }
 
-    /// `Some("")` for the empty filler cell of a total row, else `None`.
-    fn unless_padding(row: &Row, cell: &Cell) -> Option<String> {
-        match cell {
-            Cell::Text(text) if text.is_empty() && row.style == RowStyle::Total => {
-                Some(String::new())
-            }
-            _ => None,
-        }
+    /// Whether this is the empty filler cell of a total row.
+    fn is_padding(row: &Row, cell: &Cell) -> bool {
+        matches!(cell, Cell::Text(text) if text.is_empty()) && row.style == RowStyle::Total
     }
 
     fn signed(minutes: i64) -> String {

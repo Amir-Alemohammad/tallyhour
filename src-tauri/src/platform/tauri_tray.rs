@@ -34,6 +34,7 @@ impl<R: Runtime> TauriTray<R> {
             .build(app)?;
         Ok(TauriTray { tray, menu })
     }
+
     /// The tray for the tracking runner, or a tray that shows nothing when it cannot be
     /// created: the app still runs, from its window. The presence says which of the two it is.
     pub fn view(app: &AppHandle<R>) -> (Box<dyn TrayView + Send>, TrayPresence) {

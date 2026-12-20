@@ -384,3 +384,6 @@ export const MOCK_ZONES: readonly string[] = [
   "America/Los_Angeles",
   "UTC",
 ];
+
+/** A clock-style duration as the mock backend formats it: optional sign, hours, `:`, two-digit minutes. */
+export const MOCK_CLOCK_DURATION = /^([+−-]?)(\d+):(\d{2})$/;
