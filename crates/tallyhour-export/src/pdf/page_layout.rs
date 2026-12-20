@@ -83,11 +83,7 @@ impl PageLayout {
         if let Some(title) = &section.print_title {
             flow.ensure(SECTION_TITLE_HEIGHT + Self::first_lines(section));
             let baseline = flow.y() + SMALL_SIZE;
-            let style = TextStyle {
-                size: SMALL_SIZE,
-                weight: FontWeight::Bold,
-                ink: Ink::Muted,
-            };
+            let style = TextStyle::label();
             let fitted = TextFit::fit(
                 flow.fonts(),
                 &title.to_uppercase(),

@@ -1,7 +1,7 @@
 use crate::cell_text::CellText;
 use crate::constants::{
     BODY_SIZE, CELL_PADDING, CONTENT_WIDTH, DUE_BASELINE, DUE_ROW_HEIGHT, DUE_RULE_WIDTH, DUE_SIZE,
-    HEADER_KEEP_HEIGHT, MARGIN, PAGE_WIDTH, PERCENT, ROW_BASELINE, ROW_HEIGHT, SMALL_SIZE,
+    HEADER_KEEP_HEIGHT, MARGIN, PAGE_WIDTH, PERCENT, ROW_BASELINE, ROW_HEIGHT,
 };
 use crate::pdf::{PageFlow, TextFit};
 use crate::types::{Align, CellTone, Column, FontWeight, Ink, Row, RowStyle, Table, TextStyle};
@@ -58,11 +58,7 @@ impl TableLayout {
     /// The column headers, small uppercase Muted with a rule below, kept on a page with the first row.
     fn header(flow: &mut PageFlow, columns: &[Column], spans: &[(f32, f32)]) {
         flow.ensure(HEADER_KEEP_HEIGHT);
-        let style = TextStyle {
-            size: SMALL_SIZE,
-            weight: FontWeight::Bold,
-            ink: Ink::Muted,
-        };
+        let style = TextStyle::label();
         for (column, span) in columns.iter().zip(spans) {
             let text = column.header.to_uppercase();
             Self::cell(flow, &text, style, *span, column.align, ROW_BASELINE);

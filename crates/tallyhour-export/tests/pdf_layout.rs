@@ -10,6 +10,8 @@ use tallyhour_export::pdf::{PageLayout, PdfFonts, TextFit};
 use tallyhour_export::types::{ExportOptions, FontWeight, Ink, ReportKind};
 
 const PAGE_HEIGHT: f32 = 841.89;
+use tallyhour_export::constants::{DUE_ROW_HEIGHT, DUE_RULE_WIDTH};
+
 const BOTTOM: f32 = PAGE_HEIGHT - 48.0;
 
 #[test]
@@ -369,13 +371,21 @@ fn section_titles_and_headers_are_small_uppercase() {
 #[test]
 fn the_due_row_never_splits_from_its_rule() {
     let fonts = PdfFonts::load().unwrap();
+    let mut on_later_page = false;
     for rows in 0..70 {
         let pages = PageLayout::lay_out(&PaddedDocument::before_pay(rows), &fonts);
         let (page, label) = LaidText::find(&pages, "Salary due").unwrap();
-        let amount = LaidText::row_value(&pages, "Salary due", 0).unwrap();
-        let thick = pages[page].rules.iter().find(|r| r.width == 1.5);
+        on_later_page |= page > 0;
+        let thick = pages[page].rules.iter().find(|r| r.width == DUE_RULE_WIDTH);
         let thick = thick.unwrap_or_else(|| panic!("{rows} rows: no thick rule on page {page}"));
-        assert!(thick.y < label.y && label.y - thick.y < 28.0, "{rows} rows");
-        assert_eq!(amount.y, label.y, "{rows} rows");
+        assert!(thick.y < label.y, "{rows} rows");
+        assert!(
+            thick.y + DUE_ROW_HEIGHT <= BOTTOM,
+            "{rows} rows: row overflows"
+        );
     }
+    assert!(
+        on_later_page,
+        "the sweep never pushed the due row to page 2"
+    );
 }

@@ -1,3 +1,4 @@
+use tallyhour_export::constants::ROW_HEIGHT;
 use tallyhour_export::types::{LaidPage, PlacedText};
 
 /// Finds placed text on laid-out pages.
@@ -15,14 +16,14 @@ impl LaidText {
     }
 
     /// The right-most text on the row `rows_down` rows below the one labelled `label`,
-    /// where a row is 18 points tall.
+    /// as tall as `ROW_HEIGHT`.
     pub fn row_value<'a>(
         pages: &'a [LaidPage],
         label: &str,
         rows_down: usize,
     ) -> Option<&'a PlacedText> {
         let (index, label) = Self::find(pages, label)?;
-        let y = label.y + 18.0 * rows_down as f32;
+        let y = label.y + ROW_HEIGHT * rows_down as f32;
         pages[index]
             .texts
             .iter()

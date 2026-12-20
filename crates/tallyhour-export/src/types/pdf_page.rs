@@ -1,5 +1,5 @@
 use crate::constants::{
-    INK_EXTRA, INK_FAINT, INK_MISSING, INK_MUTED, INK_RULE, INK_STRONG, INK_TEXT,
+    INK_EXTRA, INK_FAINT, INK_MISSING, INK_MUTED, INK_RULE, INK_STRONG, INK_TEXT, SMALL_SIZE,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,6 +41,17 @@ pub struct TextStyle {
     pub size: f32,
     pub weight: FontWeight,
     pub ink: Ink,
+}
+
+impl TextStyle {
+    /// Section titles and column headers: small, bold, muted; printed uppercase.
+    pub fn label() -> TextStyle {
+        TextStyle {
+            size: SMALL_SIZE,
+            weight: FontWeight::Bold,
+            ink: Ink::Muted,
+        }
+    }
 }
 
 /// One line of text in points from the top-left corner; `y` is the baseline.
