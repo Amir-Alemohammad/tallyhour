@@ -28,7 +28,6 @@ fn one_page_statement_in_spec_order() {
         "PAY",
         "Salary due",
         "$2,703.10",
-        "PAY SETTINGS USED",
         "Employee signature",
         "Manager approval",
         "Made with Tallyhour · rate $17.93/h · exact times",
@@ -43,12 +42,19 @@ fn one_page_statement_in_spec_order() {
         "Required hours",
         "PAY",
         "Salary due",
-        "PAY SETTINGS USED",
         "PROJECT",
         "Employee signature",
     ];
     for pair in order.windows(2) {
         assert!(y(pair[0]) < y(pair[1]), "{} before {}", pair[0], pair[1]);
+    }
+}
+
+#[test]
+fn the_pay_settings_are_not_printed() {
+    let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::all_options());
+    for text in ["PAY SETTINGS USED", "Overtime multiplier", "Rounding"] {
+        assert!(LaidText::find(&pages, text).is_none(), "printed {text}");
     }
 }
 
@@ -363,7 +369,7 @@ fn an_even_month_prints_the_difference_in_plain_ink() {
 #[test]
 fn section_titles_and_headers_are_small_uppercase() {
     let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::all_options());
-    for text in ["HOURS", "PAY", "PAY SETTINGS USED", "PROJECT"] {
+    for text in ["HOURS", "PAY", "PROJECT"] {
         let (_, placed) = LaidText::find(&pages, text).unwrap_or_else(|| panic!("no {text}"));
         assert_eq!(
             (placed.size, placed.weight, placed.ink),

@@ -12,6 +12,12 @@ pub struct Section {
 }
 
 impl Section {
+    /// Whether the PDF prints this section. The pay settings appear only in the Excel, CSV and
+    /// JSON exports.
+    pub fn is_printed(&self) -> bool {
+        self.kind != SectionKind::Settings
+    }
+
     /// The table as printed: `print_table`, else `table` with only its columns that have a print width.
     pub fn printed(&self) -> Table {
         if let Some(table) = &self.print_table {

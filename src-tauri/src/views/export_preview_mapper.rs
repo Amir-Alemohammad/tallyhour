@@ -24,7 +24,7 @@ impl ExportPreviewMapper {
                 .filters
                 .as_ref()
                 .map(|filters| format!("{FILTERS_PREFIX}{filters}")),
-            tables: doc.sections.iter().map(Self::table).collect(),
+            tables: doc.printed_sections().map(Self::table).collect(),
             signature: Self::signature(doc.signature),
             footer: doc.footer.clone(),
         }

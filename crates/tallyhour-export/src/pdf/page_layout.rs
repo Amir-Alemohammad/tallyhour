@@ -15,7 +15,7 @@ impl PageLayout {
     pub fn lay_out(doc: &ExportDocument, fonts: &PdfFonts) -> Vec<LaidPage> {
         let mut flow = PageFlow::new(fonts);
         Self::header(&mut flow, doc);
-        for section in &doc.sections {
+        for section in doc.printed_sections() {
             Self::section(&mut flow, section);
         }
         if doc.signature {

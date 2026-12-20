@@ -80,6 +80,25 @@ fn preview_rows_carry_due_and_tones() {
 }
 
 #[test]
+fn the_preview_leaves_out_the_pay_settings() {
+    let store = ReportStore::new(&named(monthly()));
+    store.entry("work", None, &[], utc(2026, 11, 2, 8, 0), 9045);
+    let page = store
+        .exports()
+        .preview(&export_request(
+            "2026-11-01",
+            "2026-11-30",
+            ExportFormat::Pdf,
+            ReportKind::Salary,
+        ))
+        .unwrap()
+        .page
+        .unwrap();
+    let titles: Vec<Option<&str>> = page.tables.iter().map(|t| t.title.as_deref()).collect();
+    assert!(!titles.contains(&Some("Pay settings used")), "{titles:?}");
+}
+
+#[test]
 fn filters_and_group_by_come_from_the_request() {
     let store = ReportStore::new(&named(monthly()));
     let api = store.project("Platform API");

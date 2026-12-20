@@ -38,6 +38,8 @@ and signatures, all ruled the same way. The user finds it hard to read and wants
   - **Pay**: Effective hourly rate, Salary for hours worked, Overtime pay, then **Salary due**.
 - "Salary due" gets a new row style, `Due`, that only the Pay section uses. It replaces today's
   `Strong` there.
+- Update 2026-12-20 (user): the PDF and its preview no longer print **Pay settings used**; the
+  settings stay in the Excel, CSV and JSON exports.
 - **Pay settings used** keeps its rows as they are: one row per setting. Mockup A merged three
   settings into one line to save space; separate rows stay clearer in Excel (my call).
 - Excel summary sheet: the same rows in the same order, with a bold caption row before each group

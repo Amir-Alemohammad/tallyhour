@@ -27,6 +27,11 @@ impl ExportDocument {
         self.sections.iter().find(|section| section.kind == kind)
     }
 
+    /// The sections the PDF prints, in print order.
+    pub fn printed_sections(&self) -> impl Iterator<Item = &Section> {
+        self.sections.iter().filter(|section| section.is_printed())
+    }
+
     /// Worksheet name and table of each sheet, `Summary` first (see `SheetList`).
     pub fn sheets(&self) -> Vec<(String, Table)> {
         SheetList::of(self)
