@@ -16,3 +16,4 @@ All notable changes to Tallyhour are listed here. The format follows [Keep a Cha
 - Import from Clockify, plus backup and restore.
 - Time zone setting: count and show hours in your employer's time zone.
 - Installers for Ubuntu (`.deb` and `.AppImage`) and macOS (`.dmg`).
+- Calmer salary statement: Hours, Pay and a large Salary due; softer dark theme.
