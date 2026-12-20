@@ -516,3 +516,40 @@ fn captioned_summary_adds_a_bold_caption_before_each_group() {
     }
     assert_eq!(text[6][0], "Required hours");
 }
+
+#[test]
+fn weekly_section_carries_a_chart() {
+    let f = Fixture::spec();
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Weekly, Fixture::defaults()));
+    let weekly = doc.section(SectionKind::Weekly).unwrap();
+    let chart = weekly.print_chart.as_ref().unwrap();
+    let list = TableText::display(&weekly.printed());
+    let labels: Vec<&str> = chart.bars.iter().map(|bar| bar.label.as_str()).collect();
+    let expected: Vec<&str> = list[..list.len() - 1]
+        .iter()
+        .map(|row| row[0].as_str())
+        .collect();
+    assert_eq!(labels, expected);
+    let minutes: Vec<i64> = chart.bars.iter().map(|bar| bar.minutes).collect();
+    assert_eq!(minutes, [0, 4115, 4930, 0, 0, 0]);
+    assert_eq!(chart.total_minutes, 9045);
+    assert_eq!(chart.tallest(), 4930);
+}
+
+#[test]
+fn long_periods_have_no_chart() {
+    let f = Fixture::weekly(&[60; 14]);
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Weekly, Fixture::defaults()));
+    assert!(doc
+        .section(SectionKind::Weekly)
+        .unwrap()
+        .print_chart
+        .is_none());
+    let f = Fixture::weekly(&[60; 13]);
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Weekly, Fixture::defaults()));
+    assert!(doc
+        .section(SectionKind::Weekly)
+        .unwrap()
+        .print_chart
+        .is_some());
+}

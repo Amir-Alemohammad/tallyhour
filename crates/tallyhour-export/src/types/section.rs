@@ -1,4 +1,4 @@
-use super::{Row, SectionKind, Table};
+use super::{Row, SectionKind, Table, WeekChart};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Section {
@@ -9,6 +9,9 @@ pub struct Section {
     pub table: Table,
     /// A table laid out only for print; when absent the printed columns of `table` are used.
     pub print_table: Option<Table>,
+    /// The weeks as a bar chart for the PDF and its preview; `print_table` stays for the writers
+    /// and the periods too long to chart.
+    pub print_chart: Option<WeekChart>,
 }
 
 impl Section {

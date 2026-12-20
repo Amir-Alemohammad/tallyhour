@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use rust_decimal_macros::dec;
 use tallyhour_core::constants::MILLIS_PER_MINUTE;
 use tallyhour_core::report::builder::ReportBuilder;
@@ -86,6 +86,49 @@ impl Fixture {
     }
 
     pub fn grouped(settings: Settings, entries: Vec<TimeEntry>, group_by: GroupBy) -> Fixture {
+        Self::over(
+            settings,
+            entries,
+            group_by,
+            Period::new(d(2026, 11, 1), d(2026, 11, 30)).unwrap(),
+        )
+    }
+
+    /// One Monday-to-Sunday week per item of `minutes`, from Mon Nov 2 2026: week `i` holds one
+    /// entry of `minutes[i]` minutes, none when that is zero.
+    pub fn weekly(minutes: &[i64]) -> Fixture {
+        let first = d(2026, 11, 2);
+        let last = first + chrono::Duration::days(7 * minutes.len() as i64 - 1);
+        let entries = minutes
+            .iter()
+            .enumerate()
+            .filter(|(_, &worked)| worked > 0)
+            .map(|(week, &worked)| {
+                let day = first + chrono::Duration::days(7 * week as i64);
+                Self::entry(
+                    week as i64 + 1,
+                    None,
+                    &[],
+                    "Week",
+                    utc(day.year(), day.month(), day.day(), 8, 0),
+                    worked,
+                )
+            })
+            .collect();
+        Self::over(
+            Self::spec_settings(),
+            entries,
+            GroupBy::Project,
+            Period::new(first, last).unwrap(),
+        )
+    }
+
+    fn over(
+        settings: Settings,
+        entries: Vec<TimeEntry>,
+        group_by: GroupBy,
+        period: Period,
+    ) -> Fixture {
         let projects = vec![Project {
             id: ProjectId(1),
             name: "Platform API".to_string(),
@@ -110,7 +153,7 @@ impl Fixture {
             tags: &tags,
             settings: &settings,
             required: &RequiredHours::new(145, Default::default()),
-            period: Period::new(d(2026, 11, 1), d(2026, 11, 30)).unwrap(),
+            period,
             filter: ReportFilter::default(),
             group_by,
             zone: &FixedOffsetZone::new(0),

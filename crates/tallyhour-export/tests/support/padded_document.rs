@@ -27,6 +27,15 @@ impl PaddedDocument {
         document
     }
 
+    /// A weekly report over `minutes` per week with filler rows ahead of its chart.
+    pub fn before_chart(rows: usize, minutes: &[i64]) -> ExportDocument {
+        let fixture = Fixture::weekly(minutes);
+        let mut document =
+            DocumentBuilder::build(&fixture.input(ReportKind::Weekly, Fixture::defaults()));
+        document.sections.insert(0, Self::filler(rows));
+        document
+    }
+
     fn filler(rows: usize) -> Section {
         Section {
             kind: SectionKind::Weekly,
@@ -40,6 +49,7 @@ impl PaddedDocument {
                     .collect(),
             },
             print_table: None,
+            print_chart: None,
         }
     }
 }

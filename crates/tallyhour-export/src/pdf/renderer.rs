@@ -9,7 +9,7 @@ use krilla::Document;
 
 use crate::constants::{PAGE_HEIGHT, PAGE_WIDTH, PDF_CREATOR, PDF_PAGE_SIZE_INVALID};
 use crate::pdf::PdfFonts;
-use crate::types::{ExportError, Ink, LaidPage, PlacedRule, PlacedText};
+use crate::types::{ExportError, Ink, LaidPage, PlacedBox, PlacedRule, PlacedText};
 
 /// Draws laid-out pages into a PDF. Coordinates are points from the top-left corner,
 /// as krilla expects and as the layout places them.
@@ -40,6 +40,9 @@ impl PdfRenderer {
             .ok_or_else(|| ExportError::Pdf(PDF_PAGE_SIZE_INVALID.to_string()))?;
         let mut pdf_page = document.start_page_with(settings);
         let mut surface = pdf_page.surface();
+        for placed in &page.boxes {
+            Self::fill(&mut surface, placed);
+        }
         for rule in &page.rules {
             Self::rule(&mut surface, rule);
         }
@@ -65,6 +68,25 @@ impl PdfRenderer {
             false,
             TextDirection::Auto,
         );
+    }
+
+    /// A box without area yields no path and is skipped.
+    fn fill(surface: &mut Surface, placed: &PlacedBox) {
+        let mut builder = PathBuilder::new();
+        builder.move_to(placed.x, placed.y);
+        builder.line_to(placed.x + placed.width, placed.y);
+        builder.line_to(placed.x + placed.width, placed.y + placed.height);
+        builder.line_to(placed.x, placed.y + placed.height);
+        builder.close();
+        let Some(path) = builder.finish() else {
+            return;
+        };
+        surface.set_stroke(None);
+        surface.set_fill(Some(Fill {
+            paint: Self::paint(placed.ink),
+            ..Fill::default()
+        }));
+        surface.draw_path(&path);
     }
 
     /// A degenerate rule that yields no path is skipped; it has nothing to draw.

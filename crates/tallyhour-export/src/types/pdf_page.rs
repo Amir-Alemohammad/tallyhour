@@ -1,5 +1,6 @@
 use crate::constants::{
-    INK_EXTRA, INK_FAINT, INK_MISSING, INK_MUTED, INK_RULE, INK_STRONG, INK_TEXT, SMALL_SIZE,
+    INK_BAR, INK_EXTRA, INK_FAINT, INK_MISSING, INK_MUTED, INK_RULE, INK_STRONG, INK_TEXT,
+    SMALL_SIZE,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,6 +19,7 @@ pub enum Ink {
     Strong,
     Extra,
     Missing,
+    Bar,
 }
 
 impl Ink {
@@ -31,6 +33,7 @@ impl Ink {
             Ink::Strong => INK_STRONG,
             Ink::Extra => INK_EXTRA,
             Ink::Missing => INK_MISSING,
+            Ink::Bar => INK_BAR,
         }
     }
 }
@@ -88,9 +91,20 @@ pub struct PlacedRule {
     pub width: f32,
 }
 
+/// A filled rectangle with its top-left corner at `x`, `y`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlacedBox {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub ink: Ink,
+}
+
 /// Everything placed on one A4 page.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct LaidPage {
     pub texts: Vec<PlacedText>,
     pub rules: Vec<PlacedRule>,
+    pub boxes: Vec<PlacedBox>,
 }

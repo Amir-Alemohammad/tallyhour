@@ -23,6 +23,7 @@ impl EntrySection {
             print_header: true,
             table: Self::table(&entries, minutes),
             print_table: Some(Self::print_table(&entries, minutes)),
+            print_chart: None,
         }
     }
 

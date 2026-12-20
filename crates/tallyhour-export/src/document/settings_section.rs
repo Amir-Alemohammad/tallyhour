@@ -22,6 +22,7 @@ impl SettingsSection {
             print_header: false,
             table: ItemTable::of(Self::rows(input)),
             print_table: None,
+            print_chart: None,
         }
     }
 

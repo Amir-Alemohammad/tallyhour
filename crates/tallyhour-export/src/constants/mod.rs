@@ -1,3 +1,4 @@
+pub mod chart;
 pub mod csv;
 pub mod document;
 pub mod export_format;
@@ -12,6 +13,7 @@ pub mod statement;
 pub mod tables;
 pub mod xlsx;
 
+pub use chart::*;
 pub use csv::*;
 pub use document::*;
 pub use export_format::*;

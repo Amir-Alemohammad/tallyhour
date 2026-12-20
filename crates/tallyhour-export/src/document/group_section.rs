@@ -24,6 +24,7 @@ impl GroupSection {
                 rows: Self::rows(report),
             },
             print_table: None,
+            print_chart: None,
         }
     }
 

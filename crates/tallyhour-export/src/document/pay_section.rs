@@ -20,6 +20,7 @@ impl PaySection {
             print_header: false,
             table: ItemTable::of(Self::rows(input, &input.report.pay)),
             print_table: None,
+            print_chart: None,
         }
     }
 

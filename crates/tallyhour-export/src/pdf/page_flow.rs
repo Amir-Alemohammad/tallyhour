@@ -3,7 +3,7 @@ use crate::constants::{
     RULE_WIDTH, SMALL_SIZE,
 };
 use crate::pdf::{PdfFonts, TextFit};
-use crate::types::{FontWeight, Ink, LaidPage, PlacedRule, PlacedText, TextStyle};
+use crate::types::{FontWeight, Ink, LaidPage, PlacedBox, PlacedRule, PlacedText, TextStyle};
 
 /// The pages laid out so far and the cursor `y`, the top of the next free line on the last page.
 pub struct PageFlow<'a> {
@@ -52,6 +52,23 @@ impl<'a> PageFlow<'a> {
     pub fn text_right(&mut self, right: f32, y: f32, style: TextStyle, text: String) {
         let x = Self::right_aligned(self.fonts, right, style, &text);
         self.text(x, y, style, text);
+    }
+
+    /// Places `text` so that it is centred on `center`.
+    pub fn text_centered(&mut self, center: f32, y: f32, style: TextStyle, text: String) {
+        let x = center - self.fonts.width(&text, style.size, style.weight) / 2.0;
+        self.text(x, y, style, text);
+    }
+
+    /// A filled rectangle with its top-left corner at `x`, `y`.
+    pub fn fill_box(&mut self, x: f32, y: f32, width: f32, height: f32, ink: Ink) {
+        self.page().boxes.push(PlacedBox {
+            x,
+            y,
+            width,
+            height,
+            ink,
+        });
     }
 
     /// An ordinary hairline.

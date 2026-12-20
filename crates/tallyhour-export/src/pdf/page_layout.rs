@@ -1,11 +1,11 @@
 use crate::constants::{
-    BODY_SIZE, CELL_PADDING, CONTENT_WIDTH, FILTERS_PREFIX, HEADER_GAP, HEADER_KEEP_HEIGHT,
-    HEADER_LINE_HEIGHT, HEADER_RIGHT_SHARE, MANAGER_PREFIX, MARGIN, PAGE_WIDTH, ROW_HEIGHT,
-    SECTION_GAP, SECTION_TITLE_HEIGHT, SIGNATURE_EMPLOYEE, SIGNATURE_GAP, SIGNATURE_HEIGHT,
-    SIGNATURE_LABEL_Y, SIGNATURE_LINE_Y, SIGNATURE_MANAGER, SIGNATURE_TOP_GAP, SMALL_SIZE,
-    TITLE_LINE_HEIGHT, TITLE_SIZE,
+    BODY_SIZE, CELL_PADDING, CHART_HEIGHT, CONTENT_WIDTH, FILTERS_PREFIX, HEADER_GAP,
+    HEADER_KEEP_HEIGHT, HEADER_LINE_HEIGHT, HEADER_RIGHT_SHARE, MANAGER_PREFIX, MARGIN, PAGE_WIDTH,
+    ROW_HEIGHT, SECTION_GAP, SECTION_TITLE_HEIGHT, SIGNATURE_EMPLOYEE, SIGNATURE_GAP,
+    SIGNATURE_HEIGHT, SIGNATURE_LABEL_Y, SIGNATURE_LINE_Y, SIGNATURE_MANAGER, SIGNATURE_TOP_GAP,
+    SMALL_SIZE, TITLE_LINE_HEIGHT, TITLE_SIZE,
 };
-use crate::pdf::{PageFlow, PdfFonts, TableLayout, TextFit};
+use crate::pdf::{ChartLayout, PageFlow, PdfFonts, TableLayout, TextFit};
 use crate::types::{Align, ExportDocument, FontWeight, Ink, LaidPage, Section, TextStyle};
 
 /// Lays an export document out on A4 pages: header, sections, signature and footer.
@@ -94,13 +94,18 @@ impl PageLayout {
             flow.text(MARGIN + CELL_PADDING, baseline, style, fitted);
             flow.advance(SECTION_TITLE_HEIGHT);
         }
-        TableLayout::place(flow, &section.printed(), section.print_header);
+        match &section.print_chart {
+            Some(chart) => ChartLayout::place(flow, chart),
+            None => TableLayout::place(flow, &section.printed(), section.print_header),
+        }
         flow.advance(SECTION_GAP);
     }
 
-    /// The table lines a print title is kept with: the header and first row, or the first row.
+    /// The lines a print title is kept with: the whole chart, the header and first row, or the first row.
     fn first_lines(section: &Section) -> f32 {
-        if section.print_header {
+        if section.print_chart.is_some() {
+            CHART_HEIGHT
+        } else if section.print_header {
             HEADER_KEEP_HEIGHT
         } else {
             ROW_HEIGHT

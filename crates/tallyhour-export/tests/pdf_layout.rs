@@ -6,7 +6,8 @@ use skrifa::{FontRef, MetadataProvider};
 use support::{utc, Fixture, LaidText, PaddedDocument};
 use tallyhour_core::types::report::GroupBy;
 use tallyhour_export::constants::{
-    BODY_SIZE, DUE_BASELINE, DUE_ROW_HEIGHT, DUE_RULE_WIDTH, DUE_SIZE,
+    BODY_SIZE, CHART_BAR_AREA, CHART_BAR_MAX_WIDTH, DUE_BASELINE, DUE_ROW_HEIGHT, DUE_RULE_WIDTH,
+    DUE_SIZE,
 };
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::pdf::{PageLayout, PdfFonts, TextFit};
@@ -399,4 +400,135 @@ fn the_due_row_never_splits_from_its_rule() {
         on_later_page,
         "the sweep never pushed the due row to page 2"
     );
+}
+
+const WEEK_MINUTES: [i64; 4] = [600, 0, 1200, 300];
+
+#[test]
+fn weekly_pdf_draws_one_bar_per_week() {
+    let pages = Fixture::layout(
+        &Fixture::weekly(&WEEK_MINUTES),
+        ReportKind::Weekly,
+        Fixture::defaults(),
+    );
+    let boxes = &pages[0].boxes;
+    assert_eq!(boxes.len(), 3);
+    assert!(boxes.iter().all(|placed| placed.ink == Ink::Bar));
+    let tallest = 1200.0;
+    for (placed, minutes) in boxes.iter().zip([600.0, 1200.0, 300.0]) {
+        let expected = CHART_BAR_AREA * minutes / tallest;
+        assert!((placed.height - expected).abs() < 0.01, "{minutes}");
+    }
+    assert!((boxes[1].height - CHART_BAR_AREA).abs() < 0.01);
+    assert!(boxes.windows(2).all(|pair| pair[0].x < pair[1].x));
+    for text in [
+        "Nov 2–8",
+        "Nov 9–15",
+        "Nov 16–22",
+        "Nov 23–29",
+        "10:00",
+        "0:00",
+        "20:00",
+        "5:00",
+        "Total",
+        "35:00",
+    ] {
+        assert!(LaidText::find(&pages, text).is_some(), "missing {text}");
+    }
+    assert!(LaidText::find(&pages, "WEEK").is_none());
+}
+
+#[test]
+fn bars_sit_on_the_base_line_under_their_value() {
+    let pages = Fixture::layout(
+        &Fixture::weekly(&WEEK_MINUTES),
+        ReportKind::Weekly,
+        Fixture::defaults(),
+    );
+    let page = &pages[0];
+    let base = page.boxes[0].y + page.boxes[0].height;
+    assert!(page
+        .boxes
+        .iter()
+        .all(|b| (b.y + b.height - base).abs() < 0.01));
+    assert!(page
+        .rules
+        .iter()
+        .any(|r| (r.y - base).abs() < 0.01 && r.ink == Ink::Rule));
+    let (_, value) = LaidText::find(&pages, "20:00").unwrap();
+    assert!(value.y < page.boxes[1].y);
+    let (_, week) = LaidText::find(&pages, "Nov 9–15").unwrap();
+    assert!(week.y > base);
+    let middle = page.boxes[1].x + page.boxes[1].width / 2.0;
+    let fonts = PdfFonts::load().unwrap();
+    let centre = value.x + fonts.width("20:00", value.size, value.weight) / 2.0;
+    assert!((centre - middle).abs() < 0.01);
+}
+
+#[test]
+fn a_single_week_fills_the_area() {
+    let pages = Fixture::layout(
+        &Fixture::weekly(&[90]),
+        ReportKind::Weekly,
+        Fixture::defaults(),
+    );
+    assert_eq!(pages[0].boxes.len(), 1);
+    assert!((pages[0].boxes[0].height - CHART_BAR_AREA).abs() < 0.01);
+    assert!(pages[0].boxes[0].width <= CHART_BAR_MAX_WIDTH);
+}
+
+#[test]
+fn zero_weeks_draw_no_bars() {
+    let pages = Fixture::layout(
+        &Fixture::weekly(&[0, 0]),
+        ReportKind::Weekly,
+        Fixture::defaults(),
+    );
+    assert!(pages[0].boxes.is_empty());
+    let values = pages[0]
+        .texts
+        .iter()
+        .filter(|t| t.text == "0:00" && t.size == 8.0 && t.ink == Ink::Muted)
+        .count();
+    assert_eq!(values, 2, "one label per week");
+}
+
+#[test]
+fn fourteen_weeks_print_the_table() {
+    let pages = Fixture::layout(
+        &Fixture::weekly(&[60; 14]),
+        ReportKind::Weekly,
+        Fixture::defaults(),
+    );
+    assert!(pages.iter().all(|page| page.boxes.is_empty()));
+    assert!(LaidText::find(&pages, "WEEK").is_some());
+}
+
+#[test]
+fn the_chart_never_splits() {
+    let fonts = PdfFonts::load().unwrap();
+    let mut on_later_page = false;
+    for rows in 0..45 {
+        let document = PaddedDocument::before_chart(rows, &WEEK_MINUTES);
+        let pages = PageLayout::lay_out(&document, &fonts);
+        let (page, _) = LaidText::find(&pages, "Nov 2–8").unwrap();
+        on_later_page |= page > 0;
+        assert_eq!(pages[page].boxes.len(), 3, "{rows} rows");
+        assert_eq!(
+            LaidText::find(&pages, "20:00").unwrap().0,
+            page,
+            "{rows} rows"
+        );
+        let total = pages[page]
+            .texts
+            .iter()
+            .rfind(|t| t.text == "Total")
+            .unwrap();
+        assert!(
+            total.y > pages[page].boxes[0].y && total.y <= BOTTOM,
+            "{rows} rows"
+        );
+        assert!(pages[page].boxes.iter().all(|b| b.y + b.height <= BOTTOM));
+    }
+    assert!(on_later_page, "the sweep never pushed the chart to page 2");
 }

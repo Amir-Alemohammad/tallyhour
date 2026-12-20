@@ -26,7 +26,11 @@ impl HandPage {
 
     pub fn render(texts: Vec<PlacedText>, rules: Vec<PlacedRule>) -> Vec<u8> {
         PdfRenderer::render(
-            &[LaidPage { texts, rules }],
+            &[LaidPage {
+                texts,
+                rules,
+                ..LaidPage::default()
+            }],
             &PdfFonts::load().unwrap(),
             "Hand page",
         )

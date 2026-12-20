@@ -1,10 +1,13 @@
 use tallyhour_core::types::report::WeeklyMatrix;
 
 use crate::constants::{
-    COLUMN_HOURS, COLUMN_WEEK, SHEET_WEEKLY, TOTAL_LABEL, WEEK_HOURS_PRINT_WIDTH, WEEK_PRINT_WIDTH,
+    CHART_MAX_BARS, COLUMN_HOURS, COLUMN_WEEK, SHEET_WEEKLY, TOTAL_LABEL, WEEK_HOURS_PRINT_WIDTH,
+    WEEK_PRINT_WIDTH,
 };
 use crate::group_names::GroupNames;
-use crate::types::{Align, Cell, Column, Row, Section, SectionKind, StatementInput, Table};
+use crate::types::{
+    Align, Cell, Column, Row, Section, SectionKind, StatementInput, Table, WeekBar, WeekChart,
+};
 
 /// Minutes per group and week, plus the printed list of weeks.
 pub struct WeeklySection;
@@ -20,6 +23,7 @@ impl WeeklySection {
             print_header: true,
             table: Self::matrix(weekly, group_column),
             print_table: Some(Self::week_list(weekly)),
+            print_chart: Self::chart(weekly),
         }
     }
 
@@ -55,6 +59,26 @@ impl WeeklySection {
         } else {
             Row::normal(cells)
         }
+    }
+
+    /// One bar per week; none when there are no weeks or too many to read as bars.
+    fn chart(weekly: &WeeklyMatrix) -> Option<WeekChart> {
+        if weekly.columns.is_empty() || weekly.columns.len() > CHART_MAX_BARS {
+            return None;
+        }
+        let bars = weekly
+            .columns
+            .iter()
+            .zip(&weekly.totals)
+            .map(|(week, &minutes)| WeekBar {
+                label: week.label.clone(),
+                minutes,
+            })
+            .collect();
+        Some(WeekChart {
+            bars,
+            total_minutes: weekly.total,
+        })
     }
 
     fn week_list(weekly: &WeeklyMatrix) -> Table {
