@@ -69,3 +69,19 @@ User request (2026-12-20): "show the seconds like the clockify" — on the Time 
 - [ ] Tests first (core formatter: `0:00:00`, `4:04:12`, `38:14:05`; mapper: an entry 10:27:00–14:31:12 labels `4:04:12`; a day of two such entries totals by seconds; week total label in `H:MM:SS`; UI tests that assert the old labels updated).
 - [ ] Implement; run the touched test files one at a time; clippy; fmt; lint; types:check if types change.
 - [ ] Commit `feat(tracker): durations show seconds, like Clockify`.
+
+### Task 4: The tray glyph matches the new clock icon
+
+User request (2026-12-20): the app icon became a white clock on an indigo tile (`src-tauri/icons/app-icon.svg`). Ruling R3: the tray glyph follows it — the same clock ring (centre 512, radius 290, stroke 64 on the 1024 viewBox) and two round-capped hands (512,330 → 512,512 → 396,590), no tile, one colour (white on Linux, black template on macOS), anti-aliased with 4×4 supersampling, scaled to fill the glyph with a 1 px margin. Keep `TrayGlyph::rgba` / `platform_rgb`. Tests: transparent corners and centre-of-ring gaps, ring present at the four compass points, both hands present, partial-alpha edge pixels, shape present at 16, 22 and 32 px. Commit `feat(tray): the tray icon is the app's clock`.
+
+### Task 5: Hover and focus states, and tooltips on icon-only buttons
+
+User request (2026-12-20): "Add hover for everywhere which you think is needed for the different elements."
+
+- Audit every interactive element in `ui/src` (buttons, icon buttons, segmented controls, chips, list rows that open or continue an entry, menu and picker rows, links, checkboxes and toggles, calendar blocks, table rows that act on click, dialog close buttons, the sidebar navigation and theme toggle).
+- Each one gets: a hover state (a subtle background or colour change using the theme tokens `--raise`, `--soft`, `--line`, `--accent`, never a new hard-coded colour), `cursor: pointer`, a `:focus-visible` ring that matches it, and a disabled state with no hover effect. Primary buttons darken or lighten slightly; destructive buttons (delete, discard, stop) use `--danger`. Transitions are short (about 120 ms) and turned off under `prefers-reduced-motion`.
+- Shared rules live in the global styles (`ui/src/styles/controls.css`, `base.css`) where a class already exists; component-only styles stay in the component. No duplicated hover blocks: reuse a shared class where several components have the same kind of control.
+- Every icon-only button gets a tooltip with the same text as its `aria-label` (a `title`, or the app's existing tooltip pattern if there is one).
+- Both themes must work: check light and dark.
+- Tests: where components have tests, add assertions that icon-only buttons expose the tooltip text; CSS hover itself is checked visually: render the main screens in the dev mock (`pnpm vite:mock --port 1431 --strictPort`) in headless Chrome with hover forced (DevTools `:hover` emulation, or screenshots while hovering) and look at them. Stop that vite process afterwards.
+- Commit `feat(ui): hover and focus states everywhere, tooltips on icon buttons`.
