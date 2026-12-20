@@ -4,10 +4,11 @@ use std::collections::BTreeSet;
 
 use skrifa::{FontRef, MetadataProvider};
 use support::{utc, Fixture, LaidText, PaddedDocument};
-use tallyhour_core::types::report::GroupBy;
+use tallyhour_core::types::report::{GroupBy, WeeklyMatrix};
 use tallyhour_export::constants::{
-    BODY_SIZE, CHART_BAR_AREA, CHART_BAR_MAX_WIDTH, DUE_BASELINE, DUE_ROW_HEIGHT, DUE_RULE_WIDTH,
-    DUE_SIZE,
+    BODY_SIZE, CHART_BAR_AREA, CHART_BAR_MAX_WIDTH, CHART_LABELS_HEIGHT, CHART_LABEL_GAP,
+    CHART_LABEL_LINE, CONTENT_WIDTH, DUE_BASELINE, DUE_ROW_HEIGHT, DUE_RULE_WIDTH, DUE_SIZE,
+    SMALL_SIZE,
 };
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::pdf::{PageLayout, PdfFonts, TextFit};
@@ -488,7 +489,7 @@ fn zero_weeks_draw_no_bars() {
     let values = pages[0]
         .texts
         .iter()
-        .filter(|t| t.text == "0:00" && t.size == 8.0 && t.ink == Ink::Muted)
+        .filter(|t| t.text == "0:00" && t.size == SMALL_SIZE && t.ink == Ink::Muted)
         .count();
     assert_eq!(values, 2, "one label per week");
 }
@@ -531,4 +532,66 @@ fn the_chart_never_splits() {
         assert!(pages[page].boxes.iter().all(|b| b.y + b.height <= BOTTOM));
     }
     assert!(on_later_page, "the sweep never pushed the chart to page 2");
+}
+
+#[test]
+fn thirteen_week_labels_wrap_without_ellipsis() {
+    let minutes = [600; 13];
+    let pages = Fixture::layout(
+        &Fixture::weekly(&minutes),
+        ReportKind::Weekly,
+        Fixture::defaults(),
+    );
+    let fonts = PdfFonts::load().unwrap();
+    let base = pages[0].boxes[0].y + pages[0].boxes[0].height;
+    let labels: Vec<_> = pages[0]
+        .texts
+        .iter()
+        .filter(|t| t.y > base && t.y < base + CHART_LABELS_HEIGHT)
+        .collect();
+    assert!(labels.iter().all(|t| !t.text.contains('…')));
+    let wrapped = labels.iter().filter(|t| t.text.ends_with('–')).count();
+    assert!(wrapped > 0, "no label needed to wrap");
+    for line in [
+        base + CHART_LABEL_GAP,
+        base + CHART_LABEL_GAP + CHART_LABEL_LINE,
+    ] {
+        let mut spans: Vec<(f32, f32)> = labels
+            .iter()
+            .filter(|t| (t.y - line).abs() < 0.01)
+            .map(|t| (t.x, t.x + fonts.width(&t.text, t.size, t.weight)))
+            .collect();
+        spans.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for pair in spans.windows(2) {
+            assert!(pair[0].1 <= pair[1].0, "labels overlap: {pair:?}");
+        }
+    }
+    let first = Fixture::weekly(&minutes);
+    let weekly = &first.report.weekly;
+    for (index, week) in weekly.columns.iter().enumerate() {
+        let center = 48.0 + CONTENT_WIDTH / 13.0 * (index as f32 + 0.5);
+        let joined: String = labels
+            .iter()
+            .filter(|t| {
+                let middle = t.x + fonts.width(&t.text, t.size, t.weight) / 2.0;
+                (middle - center).abs() < 0.01
+            })
+            .map(|t| t.text.as_str())
+            .collect();
+        assert_eq!(joined.replace(' ', ""), week.label.replace(' ', ""));
+    }
+}
+
+#[test]
+fn no_weeks_print_the_table_without_a_chart() {
+    let mut fixture = Fixture::spec();
+    fixture.report.weekly = WeeklyMatrix {
+        columns: vec![],
+        rows: vec![],
+        totals: vec![],
+        total: 0,
+    };
+    let pages = Fixture::layout(&fixture, ReportKind::Weekly, Fixture::defaults());
+    assert!(pages.iter().all(|page| page.boxes.is_empty()));
+    assert!(LaidText::find(&pages, "WEEK").is_some());
 }

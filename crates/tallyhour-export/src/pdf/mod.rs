@@ -1,3 +1,4 @@
+pub mod chart_label;
 pub mod chart_layout;
 pub mod fonts;
 pub mod page_flow;
@@ -7,6 +8,7 @@ pub mod renderer;
 pub mod table_layout;
 pub mod text_fit;
 
+pub use chart_label::ChartLabel;
 pub use chart_layout::ChartLayout;
 pub use fonts::PdfFonts;
 pub use page_flow::PageFlow;

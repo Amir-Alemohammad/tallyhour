@@ -49,6 +49,7 @@ pub const INK_RULE: [u8; 3] = [0xEE, 0xF0, 0xF2];
 pub const INK_STRONG: [u8; 3] = [0x1B, 0x1F, 0x22];
 pub const INK_EXTRA: [u8; 3] = [0x9A, 0x5A, 0x00];
 pub const INK_MISSING: [u8; 3] = [0xC2, 0x37, 0x3A];
+pub const INK_BAR: [u8; 3] = [0x7D, 0x93, 0xE8];
 
 /// The Salary due row: a larger amount in a taller row under a thick rule.
 pub const DUE_SIZE: f32 = 13.0;
