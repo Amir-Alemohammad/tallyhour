@@ -72,6 +72,6 @@ jobs:
         run: |
           bash scripts/inspect-deb.sh target/release/bundle/deb/*.deb
           bash scripts/inspect-appimage.sh target/release/bundle/appimage/*.AppImage
-      - name: Check the macOS app
+      - name: Check the macOS image
         if: runner.os == 'macOS'
-        run: bash scripts/inspect-licenses.sh "target/${{ matrix.target }}/release/bundle/macos/Tallyhour.app"
+        run: bash scripts/inspect-dmg.sh target/${{ matrix.target }}/release/bundle/dmg/*.dmg
