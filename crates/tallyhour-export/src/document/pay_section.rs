@@ -40,7 +40,7 @@ impl PaySection {
     fn overtime_label(input: &StatementInput, pay: &PayBreakdown) -> String {
         format!(
             "{OVERTIME_PAY_LABEL} ({} {OVERTIME_TIMES} {})",
-            NumberText::hm_rounded(pay.overtime_minutes),
+            NumberText::hours_minutes_rounded(pay.overtime_minutes),
             PayLabels::overtime_factor(input.settings.overtime)
         )
     }

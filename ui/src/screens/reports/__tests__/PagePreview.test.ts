@@ -93,14 +93,14 @@ describe("PagePreview", () => {
     const { container, getByText, queryByRole } = render(PagePreview, { page });
     const bars = [...container.querySelectorAll<HTMLElement>(".week-bar")];
     expect(bars.map((bar) => bar.style.height)).toEqual(["0%", "100%", "50%"]);
-    for (const text of ["Hours by week", "27:10", "13:35", "Nov 9–15", "Total", "40:45"]) {
+    for (const text of ["Hours by week", "27h 10m", "13h 35m", "Nov 9–15", "Total", "40h 45m"]) {
       expect(getByText(text)).toBeInTheDocument();
     }
     const total = getByText("Total").closest(".total") as HTMLElement;
-    expect(total).toHaveTextContent(/^Total\s*40:45$/);
+    expect(total).toHaveTextContent(/^Total\s*40h 45m$/);
     const slots = [...container.querySelectorAll<HTMLElement>(".slot")];
     const labels = [...container.querySelectorAll<HTMLElement>(".week")];
-    expect(slots.map((slot) => slot.textContent?.trim())).toEqual(["0:00", "27:10", "13:35"]);
+    expect(slots.map((slot) => slot.textContent?.trim())).toEqual(["0h 00m", "27h 10m", "13h 35m"]);
     expect(labels.map((label) => label.textContent?.replace(/\s+/g, ""))).toEqual([
       "Nov2–8",
       "Nov9–15",

@@ -43,7 +43,7 @@ impl ChartLayout {
             let left = slot.center - width / 2.0;
             flow.fill_box(left, slot.base - height, width, height, Ink::Bar);
         }
-        let value = CellText::display(&Cell::Minutes(bar.minutes));
+        let value = CellText::printed_cell(&Cell::Minutes(bar.minutes));
         let value_baseline = slot.base - height - CHART_VALUE_GAP;
         flow.text_centered(slot.center, value_baseline, style, value);
         let room = slot.width - 2.0 * CHART_LABEL_SIDE_GAP;
@@ -69,7 +69,7 @@ impl ChartLayout {
             style,
             TOTAL_LABEL.to_string(),
         );
-        let total = CellText::display(&Cell::Minutes(total_minutes));
+        let total = CellText::printed_cell(&Cell::Minutes(total_minutes));
         flow.text_right(PAGE_WIDTH - MARGIN - CELL_PADDING, baseline, style, total);
         flow.advance(ROW_HEIGHT);
     }

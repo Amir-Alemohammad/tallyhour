@@ -9,6 +9,7 @@ fn number_text_rules() {
     assert_eq!(NumberText::percent(dec!(4115), dec!(9045)), "45.5");
     assert_eq!(NumberText::percent(dec!(1), dec!(0)), "0.0");
     assert_eq!(NumberText::hm_rounded(dec!(414.2857)), "6:54");
+    assert_eq!(NumberText::hours_minutes_rounded(dec!(414.2857)), "6h 54m");
     assert_eq!(NumberText::whole_minutes(dec!(-0.5)), -1);
     assert_eq!(
         (
@@ -39,6 +40,16 @@ fn pay_difference_follows_rounded_minutes() {
         ),
         (false, 45, "Missing hours", "−0:45".to_string())
     );
+}
+
+#[test]
+fn pay_difference_reads_as_hours_and_minutes() {
+    let extra = PayDifference::of_minutes(dec!(3254));
+    assert_eq!(extra.signed_hours_minutes(), "+54h 14m");
+    let missing = PayDifference::of_minutes(dec!(-170));
+    assert_eq!(missing.signed_hours_minutes(), "−2h 50m");
+    let zero = PayDifference::of_minutes(dec!(0));
+    assert_eq!(zero.signed_hours_minutes(), "+0h 00m");
 }
 
 #[test]

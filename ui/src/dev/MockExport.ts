@@ -8,11 +8,13 @@ import type { ExportSaved } from "../types/generated/ExportSaved";
 import type { GroupView } from "../types/generated/GroupView";
 import type { PagePreview } from "../types/generated/PagePreview";
 import type { CellTone } from "../types/generated/CellTone";
+import type { PreviewChart } from "../types/generated/PreviewChart";
 import type { PreviewRow } from "../types/generated/PreviewRow";
 import type { PreviewTable } from "../types/generated/PreviewTable";
 import type { ReportKpis } from "../types/generated/ReportKpis";
 import type { ReportView } from "../types/generated/ReportView";
 import type { DurationKpi } from "../types/generated/DurationKpi";
+import { MockDuration } from "./MockDuration";
 import type { MockDb } from "./MockDb";
 import { MockPeriods } from "./MockPeriods";
 import { MockExportCopy } from "./MockExportCopy";
@@ -83,11 +85,24 @@ export class MockExport {
 
   private weeks(view: ReportView): PreviewTable {
     const { columns, totals, total } = view.weekly;
-    const rows = columns.map((week, index) => this.row([week, totals[index]]));
-    rows.push(this.row([MOCK_EXPORT.weekTotalLabel, total], { strong: true }));
-    const chart = columns.length <= MOCK_EXPORT.chartMaxBars ? MockWeekChart.of(view.weekly) : null;
+    const rows = columns.map((week, index) =>
+      this.row([week, MockDuration.printed(totals[index])]),
+    );
+    rows.push(
+      this.row([MOCK_EXPORT.weekTotalLabel, MockDuration.printed(total)], { strong: true }),
+    );
+    const chart = columns.length <= MOCK_EXPORT.chartMaxBars ? this.chart(view) : null;
     const table = this.table(chart ? MOCK_EXPORT.chartTitle : null, MOCK_EXPORT.weekColumns, rows);
     return { ...table, header: true, chart };
+  }
+
+  private chart(view: ReportView): PreviewChart {
+    const chart = MockWeekChart.of(view.weekly);
+    return {
+      ...chart,
+      bars: chart.bars.map((bar) => ({ ...bar, value: MockDuration.printed(bar.value) })),
+      total: MockDuration.printed(chart.total),
+    };
   }
 
   private hours(view: ReportView): PreviewTable {
@@ -95,7 +110,7 @@ export class MockExport {
     const labels = MOCK_EXPORT.statementLabels;
     return this.table(MOCK_EXPORT.sectionTitles.hours, MOCK_EXPORT.statementColumns, [
       this.row([labels.required, this.duration(kpis.required)]),
-      this.row([labels.worked, view.total_hours]),
+      this.row([labels.worked, MockDuration.printed(view.total_hours)]),
       this.row([kpis.difference_label, this.duration(kpis.difference)], {
         tones: ["plain", this.differenceTone(kpis.difference, kpis.difference_tone)],
       }),
@@ -122,7 +137,9 @@ export class MockExport {
     return this.table(
       null,
       [column, MOCK_EXPORT.columns.hours, MOCK_EXPORT.columns.share],
-      view.groups.map((group) => this.row([group.name, group.hours, group.share])),
+      view.groups.map((group) =>
+        this.row([group.name, MockDuration.printed(group.hours), group.share]),
+      ),
     );
   }
 
@@ -134,7 +151,12 @@ export class MockExport {
       null,
       [date, description, project, duration],
       shown.map((row) =>
-        this.row([row.date, row.description, row.entry.project_name, row.duration]),
+        this.row([
+          row.date,
+          row.description,
+          row.entry.project_name,
+          MockDuration.printed(row.duration),
+        ]),
       ),
     );
     return { ...table, note: rest > 0 ? MockExportCopy.more(rest) : null };
@@ -217,7 +239,7 @@ export class MockExport {
   }
 
   private duration(kpi: DurationKpi): string {
-    return `${kpi.sign}${kpi.hours}:${kpi.minutes ?? "00"}`;
+    return MockDuration.printed(`${kpi.sign}${kpi.hours}:${kpi.minutes ?? "00"}`);
   }
 
   /** `150:45` as `150.75`. */

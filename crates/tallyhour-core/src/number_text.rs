@@ -18,6 +18,11 @@ impl NumberText {
         DurationFormat::hm(Self::whole_minutes(minutes))
     }
 
+    /// `Hh MMm` of fractional minutes, rounded half away from zero.
+    pub fn hours_minutes_rounded(minutes: Decimal) -> String {
+        DurationFormat::hours_minutes(Self::whole_minutes(minutes))
+    }
+
     /// `part` as a share of `whole` with one decimal and no `%`; `0.0` when `whole` is 0.
     pub fn percent(part: Decimal, whole: Decimal) -> String {
         if whole.is_zero() {

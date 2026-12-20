@@ -53,6 +53,20 @@ fn one_page_statement_in_spec_order() {
 }
 
 #[test]
+fn durations_print_as_hours_and_minutes() {
+    let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::defaults());
+    for text in [
+        "145h 00m",
+        "+5h 45m",
+        "Overtime pay (5h 45m × 1×)",
+        "82h 10m",
+    ] {
+        assert!(LaidText::find(&pages, text).is_some(), "missing {text}");
+    }
+    assert!(LaidText::find(&pages, "145:00").is_none());
+}
+
+#[test]
 fn the_pay_settings_are_not_printed() {
     let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::all_options());
     for text in ["PAY SETTINGS USED", "Overtime multiplier", "Rounding"] {
@@ -456,12 +470,12 @@ fn weekly_pdf_draws_one_bar_per_week() {
         "Nov 9–15",
         "Nov 16–22",
         "Nov 23–29",
-        "10:00",
-        "0:00",
-        "20:00",
-        "5:00",
+        "10h 00m",
+        "0h 00m",
+        "20h 00m",
+        "5h 00m",
         "Total",
-        "35:00",
+        "35h 00m",
     ] {
         assert!(LaidText::find(&pages, text).is_some(), "missing {text}");
     }
@@ -501,13 +515,13 @@ fn bars_sit_on_the_base_line_under_their_value() {
         .rules
         .iter()
         .any(|r| (r.y - base).abs() < 0.01 && r.ink == Ink::Rule));
-    let (_, value) = LaidText::find(&pages, "20:00").unwrap();
+    let (_, value) = LaidText::find(&pages, "20h 00m").unwrap();
     assert!(value.y < page.boxes[1].y);
     let (_, week) = LaidText::find(&pages, "Nov 9–15").unwrap();
     assert!(week.y > base);
     let middle = page.boxes[1].x + page.boxes[1].width / 2.0;
     let fonts = PdfFonts::load().unwrap();
-    let centre = value.x + fonts.width("20:00", value.size, value.weight) / 2.0;
+    let centre = value.x + fonts.width("20h 00m", value.size, value.weight) / 2.0;
     assert!((centre - middle).abs() < 0.01);
 }
 
@@ -534,7 +548,7 @@ fn zero_weeks_draw_no_bars() {
     let values = pages[0]
         .texts
         .iter()
-        .filter(|t| t.text == "0:00" && t.size == SMALL_SIZE && t.ink == Ink::Muted)
+        .filter(|t| t.text == "0h 00m" && t.size == SMALL_SIZE && t.ink == Ink::Muted)
         .count();
     assert_eq!(values, 2, "one label per week");
 }
@@ -567,7 +581,7 @@ fn the_chart_never_splits() {
         );
         assert_eq!(pages[page].boxes.len(), 3, "{rows} rows");
         assert_eq!(
-            LaidText::find(&pages, "20:00").unwrap().0,
+            LaidText::find(&pages, "20h 00m").unwrap().0,
             page,
             "{rows} rows"
         );

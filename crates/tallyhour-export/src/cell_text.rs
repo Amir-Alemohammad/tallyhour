@@ -25,11 +25,24 @@ impl CellText {
         }
     }
 
-    /// A cell of a printed row (PDF and preview): an empty cell of a total row only pads it
-    /// and prints blank; every other cell prints as `display`.
+    /// A cell of a printed row (PDF and the Export preview): an empty cell of a total row only
+    /// pads it and prints blank; every other cell prints as `printed_cell`.
     pub fn printed(row: &Row, cell: &Cell) -> String {
+        Self::unless_padding(row, cell).unwrap_or_else(|| Self::printed_cell(cell))
+    }
+
+    /// A cell of a worksheet row in the text preview: padding blank, durations as `h:mm`.
+    pub fn listed(row: &Row, cell: &Cell) -> String {
+        Self::unless_padding(row, cell).unwrap_or_else(|| Self::display(cell))
+    }
+
+    /// A lone cell as printed: durations read `34h 00m` so they cannot pass for a clock time.
+    pub fn printed_cell(cell: &Cell) -> String {
         match cell {
-            Cell::Text(text) if text.is_empty() && row.style == RowStyle::Total => String::new(),
+            Cell::Minutes(minutes) => DurationFormat::hours_minutes(*minutes),
+            Cell::SignedMinutes(minutes) => {
+                Self::signed_difference(*minutes).signed_hours_minutes()
+            }
             other => Self::display(other),
         }
     }
@@ -68,11 +81,24 @@ impl CellText {
         Some(text)
     }
 
+    /// `Some("")` for the empty filler cell of a total row, else `None`.
+    fn unless_padding(row: &Row, cell: &Cell) -> Option<String> {
+        match cell {
+            Cell::Text(text) if text.is_empty() && row.style == RowStyle::Total => {
+                Some(String::new())
+            }
+            _ => None,
+        }
+    }
+
     fn signed(minutes: i64) -> String {
+        Self::signed_difference(minutes).signed_hm()
+    }
+
+    fn signed_difference(minutes: i64) -> PayDifference {
         PayDifference {
             extra: minutes >= 0,
             minutes: minutes.abs(),
         }
-        .signed_hm()
     }
 }

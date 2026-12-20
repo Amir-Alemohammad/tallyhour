@@ -49,7 +49,7 @@ impl TextPreview {
         let rows = table.rows.iter().map(|row| {
             row.cells
                 .iter()
-                .map(|cell| CellText::printed(row, cell))
+                .map(|cell| CellText::listed(row, cell))
                 .collect::<Vec<_>>()
                 .join(PREVIEW_CELL_SEPARATOR)
         });

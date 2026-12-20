@@ -9,6 +9,15 @@ fn formats_hours_and_minutes() {
 }
 
 #[test]
+fn formats_hours_and_minutes_with_unit_letters() {
+    assert_eq!(DurationFormat::hours_minutes(0), "0h 00m");
+    assert_eq!(DurationFormat::hours_minutes(345), "5h 45m");
+    assert_eq!(DurationFormat::hours_minutes(8700), "145h 00m");
+    assert_eq!(DurationFormat::hours_minutes(72185), "1203h 05m");
+    assert_eq!(DurationFormat::hours_minutes(-30), "0h 00m");
+}
+
+#[test]
 fn splits_into_parts() {
     assert_eq!(
         DurationFormat::parts(9045),

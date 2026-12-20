@@ -426,6 +426,11 @@ describe("MockBackend", () => {
     expect(pdf.page!.tables.map((table) => table.title)).toEqual(["Hours", "Pay", null]);
     expect(pdf.page!.signature).toEqual(["Employee signature", "Manager approval"]);
     expect(pdf.page!.manager_line).toBe("");
+    const [required, worked] = pdf.page!.tables[0].rows.map((row) => row.cells[1]);
+    expect([required, worked]).toEqual([
+      expect.stringMatching(/^\d+h \d{2}m$/),
+      expect.stringMatching(/^\d+h \d{2}m$/),
+    ]);
     expect((b.handle("export_file", { request }) as ExportSaved).file_name).toBe(csv.file_name);
     expect((b.handle("export_file", { request }) as ExportSaved).path).toBe(
       `~/Downloads/${csv.file_name}`,

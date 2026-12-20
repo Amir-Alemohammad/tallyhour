@@ -41,7 +41,7 @@ fn statement_shows_the_working_for_the_spec_example() {
         [
             ["Effective hourly rate", "$17.93"],
             ["Salary for hours worked (up to required)", "$2,600.00"],
-            ["Overtime pay (5:45 × 1×)", "$103.10"],
+            ["Overtime pay (5h 45m × 1×)", "$103.10"],
             ["Salary due", "$2,703.10"]
         ]
     );
@@ -220,6 +220,13 @@ fn cell_text_display_and_plain() {
     assert_eq!(CellText::display(&Cell::SignedMinutes(-45)), "−0:45");
     assert_eq!(CellText::display(&Cell::SignedMinutes(345)), "+5:45");
     assert_eq!(CellText::display(&Cell::DecimalHours(9045)), "150.75");
+    let plain = [Cell::Minutes(8700), Cell::SignedMinutes(-45)].map(|c| CellText::plain(&c));
+    assert_eq!(plain, ["145:00", "−0:45"]);
+    let printed = |cell: Cell| CellText::printed_cell(&cell);
+    assert_eq!(printed(Cell::Minutes(8700)), "145h 00m");
+    assert_eq!(printed(Cell::SignedMinutes(-45)), "−0h 45m");
+    assert_eq!(printed(Cell::SignedMinutes(345)), "+5h 45m");
+    assert_eq!(printed(Cell::DecimalHours(9045)), "150.75");
     assert_eq!(CellText::display(&Cell::Bool(true)), "Yes");
     assert_eq!(CellText::display(&Cell::Count(3)), "3");
     let time = Cell::Time(chrono::NaiveTime::from_hms_opt(8, 0, 0).unwrap());
@@ -437,10 +444,12 @@ fn printed_cells_blank_only_the_filler_of_total_rows() {
         .iter()
         .map(|cell| CellText::printed(&total, cell))
         .collect();
-    assert_eq!(printed, ["Total", "", "1:30"]);
+    assert_eq!(printed, ["Total", "", "1h 30m"]);
     let normal = Row::normal(vec![blank.clone(), Cell::Minutes(90)]);
     assert_eq!(CellText::printed(&normal, &blank), "—");
-    assert_eq!(CellText::printed(&normal, &normal.cells[1]), "1:30");
+    assert_eq!(CellText::printed(&normal, &normal.cells[1]), "1h 30m");
+    assert_eq!(CellText::listed(&normal, &normal.cells[1]), "1:30");
+    assert_eq!(CellText::listed(&total, &blank), "");
 }
 
 #[test]
@@ -467,7 +476,7 @@ fn statement_splits_into_hours_then_pay() {
         [
             "Effective hourly rate",
             "Salary for hours worked (up to required)",
-            "Overtime pay (5:45 × 1×)",
+            "Overtime pay (5h 45m × 1×)",
             "Salary due"
         ]
     );

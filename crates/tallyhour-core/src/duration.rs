@@ -13,6 +13,13 @@ impl DurationFormat {
         format!("{}:{:02}", parts.hours, parts.minutes)
     }
 
+    /// Formats whole minutes as `Hh MMm` (`34h 00m`), which cannot be read as a clock time.
+    /// Negative values clamp to zero.
+    pub fn hours_minutes(minutes: i64) -> String {
+        let parts = Self::parts(minutes);
+        format!("{}h {:02}m", parts.hours, parts.minutes)
+    }
+
     /// Splits whole minutes into hours and remaining minutes. Negative values clamp to zero.
     pub fn parts(minutes: i64) -> DurationParts {
         let total = minutes.max(0);

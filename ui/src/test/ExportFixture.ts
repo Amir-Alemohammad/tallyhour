@@ -46,9 +46,9 @@ export class ExportFixture {
 
   private static hours() {
     return ExportFixture.items("Hours", [
-      ExportFixture.row(["Required hours", "145:00"]),
-      ExportFixture.row(["Worked hours", "150:45"]),
-      ExportFixture.row(["Extra hours", "+5:45"], { tones: ["plain", "extra"] }),
+      ExportFixture.row(["Required hours", "145h 00m"]),
+      ExportFixture.row(["Worked hours", "150h 45m"]),
+      ExportFixture.row(["Extra hours", "+5h 45m"], { tones: ["plain", "extra"] }),
     ]);
   }
 
@@ -80,8 +80,8 @@ export class ExportFixture {
         ExportFixture.column("Share", true, 22),
       ],
       rows: [
-        ExportFixture.row(["No project", "82:10", "54.5 %"]),
-        ExportFixture.row(["Platform API", "68:35", "45.5 %"]),
+        ExportFixture.row(["No project", "82h 10m", "54.5 %"]),
+        ExportFixture.row(["Platform API", "68h 35m", "45.5 %"]),
       ],
       note: null,
       chart: null,
@@ -94,16 +94,16 @@ export class ExportFixture {
       title: "Hours by week",
       header: true,
       columns: [ExportFixture.column("Week", false, 70), ExportFixture.column("Hours", true, 30)],
-      rows: [ExportFixture.row(["Nov 2–8", "27:10"])],
+      rows: [ExportFixture.row(["Nov 2–8", "27h 10m"])],
       note: null,
       chart: {
         bars: [
-          { label: "Nov 2–8", value: "0:00", percent: 0 },
-          { label: "Nov 9–15", value: "27:10", percent: 100 },
-          { label: "Nov 16–22", value: "13:35", percent: 50 },
+          { label: "Nov 2–8", value: "0h 00m", percent: 0 },
+          { label: "Nov 9–15", value: "27h 10m", percent: 100 },
+          { label: "Nov 16–22", value: "13h 35m", percent: 50 },
         ],
         total_label: "Total",
-        total: "40:45",
+        total: "40h 45m",
       },
     };
   }

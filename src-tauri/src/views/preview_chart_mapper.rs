@@ -16,12 +16,12 @@ impl PreviewChartMapper {
                 .iter()
                 .map(|bar| PreviewBar {
                     label: bar.label.clone(),
-                    value: CellText::display(&Cell::Minutes(bar.minutes)),
+                    value: CellText::printed_cell(&Cell::Minutes(bar.minutes)),
                     percent: Self::percent(bar.minutes, tallest),
                 })
                 .collect(),
             total_label: TOTAL_LABEL.to_string(),
-            total: CellText::display(&Cell::Minutes(chart.total_minutes)),
+            total: CellText::printed_cell(&Cell::Minutes(chart.total_minutes)),
         }
     }
 

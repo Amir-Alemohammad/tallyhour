@@ -138,7 +138,7 @@ fn salary_csv_rows_are_unchanged() {
             "Extra hours",
             "Effective hourly rate",
             "Salary for hours worked (up to required)",
-            "Overtime pay (5:45 × 1×)",
+            "Overtime pay (5h 45m × 1×)",
             "Salary due",
             "Pay",
             "Required hours basis",

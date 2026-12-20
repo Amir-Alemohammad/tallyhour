@@ -53,7 +53,10 @@ fn the_pdf_preview_matches_the_reports_view() {
             format!("${}", report.kpis.salary.amount)
         ]
     );
-    assert_eq!(hours.rows[1].cells[1], report.total_hours);
+    assert_eq!(
+        hours.rows[1].cells[1],
+        report.total_hours.replace(':', "h ") + "m"
+    );
 }
 
 #[test]
@@ -180,11 +183,14 @@ fn weekly_preview_is_a_chart() {
     let chart = table.chart.unwrap();
     let values: Vec<&str> = chart.bars.iter().map(|bar| bar.value.as_str()).collect();
     let percents: Vec<u8> = chart.bars.iter().map(|bar| bar.percent).collect();
-    assert_eq!(values, ["0:00", "27:10", "13:35", "0:00", "0:00", "0:00"]);
+    assert_eq!(
+        values,
+        ["0h 00m", "27h 10m", "13h 35m", "0h 00m", "0h 00m", "0h 00m"]
+    );
     assert_eq!(percents, [0, 100, 50, 0, 0, 0]);
     assert_eq!(
         (chart.total_label.as_str(), chart.total.as_str()),
-        ("Total", "40:45")
+        ("Total", "40h 45m")
     );
 }
 
@@ -304,7 +310,7 @@ fn a_filtered_export_keeps_the_unfiltered_required_hours() {
     assert_eq!(
         row[1],
         format!(
-            "{}:{}",
+            "{}h {}m",
             required.hours,
             required.minutes.as_deref().unwrap_or("00")
         )

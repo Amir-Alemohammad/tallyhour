@@ -47,4 +47,13 @@ impl PayDifference {
     pub fn signed_hm(&self) -> String {
         format!("{}{}", self.sign(), DurationFormat::hm(self.minutes))
     }
+
+    /// `+5h 45m` or `−0h 45m`.
+    pub fn signed_hours_minutes(&self) -> String {
+        format!(
+            "{}{}",
+            self.sign(),
+            DurationFormat::hours_minutes(self.minutes)
+        )
+    }
 }
