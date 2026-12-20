@@ -37,6 +37,14 @@
     display: block;
     text-align: left;
   }
+  .block:hover {
+    filter: brightness(1.2);
+    box-shadow: 0 0 0 1px var(--accent);
+    z-index: 1;
+  }
+  .block {
+    transition: filter 0.12s;
+  }
   .cut-top {
     border-top: 1px dashed var(--muted);
     padding-top: 3px;

@@ -73,7 +73,7 @@
     color: var(--text);
   }
   .dcell:not(:disabled):hover {
-    outline: 1px solid var(--line);
+    background: var(--raise);
   }
   .dcell.weekend {
     color: var(--muted);

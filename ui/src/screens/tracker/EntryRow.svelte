@@ -41,7 +41,7 @@
   <span class="actions">
     <IconButton label="Continue this entry" icon="play" onclick={oncontinue} />
     <IconButton label="Edit entry" icon="edit" onclick={onedit} />
-    <IconButton label="Delete entry" icon="trash" onclick={ondelete} />
+    <IconButton label="Delete entry" tone="destructive" icon="trash" onclick={ondelete} />
   </span>
 </div>
 
@@ -53,6 +53,15 @@
     gap: 12px;
     padding: 6px 10px 6px 16px;
     border-top: 1px solid var(--line);
+  }
+  .row:hover {
+    background: var(--raise);
+  }
+  .row {
+    transition: background-color 0.12s;
+  }
+  .range:hover {
+    color: var(--text);
   }
   .desc {
     flex: 1 1 200px;

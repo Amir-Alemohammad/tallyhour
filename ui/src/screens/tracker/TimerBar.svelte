@@ -85,6 +85,7 @@
       type="button"
       class="btn quiet"
       aria-label="Tags"
+      title="Tags"
       style:color={$draft.tag_ids.length > 0 ? "var(--accent)" : "var(--muted)"}
       onclick={() => (tagsOpen = !tagsOpen)}
     >
@@ -103,6 +104,7 @@
     type="button"
     class="btn quiet bill"
     aria-label="Billable"
+    title="Billable"
     aria-pressed={$draft.billable}
     style:color={$draft.billable ? "var(--accent)" : "var(--muted)"}
     onclick={() => void tracker.toggleBillable()}
@@ -121,6 +123,7 @@
     {#if $running}
       <IconButton
         label="Discard running entry"
+        tone="destructive"
         icon="trash"
         onclick={() => void tracker.discard()}
       />

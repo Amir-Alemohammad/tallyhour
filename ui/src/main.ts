@@ -9,6 +9,7 @@ import "@fontsource/space-grotesk/700.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/controls.css";
+import "./styles/interaction.css";
 import "./styles/layout.css";
 import { mount } from "svelte";
 import App from "./App.svelte";

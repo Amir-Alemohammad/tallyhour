@@ -70,6 +70,7 @@
       />
       <IconButton
         label={SettingsCopy.removeMonth(label)}
+        tone="destructive"
         icon="trash"
         size="sm"
         onclick={() => store.remove(row.year_month)}

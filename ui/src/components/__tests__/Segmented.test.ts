@@ -25,6 +25,28 @@ describe("Segmented", () => {
     expect(onchange).toHaveBeenCalledWith("manual");
   });
 
+  it("icon appearance gives each option a tooltip, text appearance none", () => {
+    const icons = render(Segmented, {
+      ariaLabel: "Entry mode",
+      appearance: "icon",
+      value: "timer",
+      onchange: vi.fn(),
+      options: OPTIONS,
+    });
+    expect(icons.getByRole("button", { name: "Timer mode" })).toHaveAttribute(
+      "title",
+      "Timer mode",
+    );
+    icons.unmount();
+    const text = render(Segmented, {
+      ariaLabel: "Mode",
+      value: "timer",
+      onchange: vi.fn(),
+      options: OPTIONS,
+    });
+    expect(text.getByRole("button", { name: "Timer mode" })).not.toHaveAttribute("title");
+  });
+
   it("text appearance shows the labels", () => {
     const { getByRole } = render(Segmented, {
       ariaLabel: "Mode",

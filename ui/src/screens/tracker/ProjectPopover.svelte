@@ -44,13 +44,13 @@
     data-autofocus
     bind:value={query}
   />
-  <button type="button" class="row none" onclick={() => finish(() => onpick(null))}>
+  <button type="button" class="row none hoverable" onclick={() => finish(() => onpick(null))}>
     No project
   </button>
   {#each matches as project (project.id)}
     <button
       type="button"
-      class="row"
+      class="row hoverable"
       class:on={project.id === selectedId}
       onclick={() => finish(() => onpick(project))}
     >
@@ -59,7 +59,11 @@
     </button>
   {/each}
   {#if canCreate}
-    <button type="button" class="row create" onclick={() => finish(() => oncreate(query.trim()))}>
+    <button
+      type="button"
+      class="row create hoverable"
+      onclick={() => finish(() => oncreate(query.trim()))}
+    >
       + Create “{query.trim()}”
     </button>
   {/if}

@@ -40,6 +40,7 @@
         <span class="lbl">{tag.entry_count}</span>
         <IconButton
           label="Delete tag {tag.name}"
+          tone="destructive"
           icon="close"
           size="sm"
           onclick={() => tags.remove(tag)}

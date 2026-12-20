@@ -37,6 +37,9 @@
     font-weight: 600;
     box-shadow: var(--shadowToast);
   }
+  .act:hover {
+    opacity: 0.75;
+  }
   .act {
     color: var(--bg);
     font-weight: 700;

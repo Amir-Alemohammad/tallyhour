@@ -6,12 +6,15 @@
     label,
     icon,
     size = "md",
+    tone = "neutral",
     disabled = false,
     onclick,
   }: {
     label: string;
     icon: IconName;
     size?: "md" | "sm";
+    /** `destructive` turns the hover state red, for delete and discard. */
+    tone?: "neutral" | "destructive";
     disabled?: boolean;
     onclick?: (event: MouseEvent) => void;
   } = $props();
@@ -21,6 +24,7 @@
   type="button"
   class="ib"
   class:sm={size === "sm"}
+  class:destructive={tone === "destructive"}
   aria-label={label}
   title={label}
   {disabled}

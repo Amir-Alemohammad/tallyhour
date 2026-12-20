@@ -106,7 +106,7 @@
     color: var(--text);
   }
   .mcell:hover {
-    outline: 1px solid var(--line);
+    background: var(--raise);
   }
   .mcell.sel {
     background: var(--accent);

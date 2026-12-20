@@ -42,6 +42,13 @@ describe("TimerBar", () => {
     expect(billable).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("gives the icon-only buttons a tooltip", async () => {
+    const { getByRole } = await renderBar();
+    for (const name of ["Billable", "Tags", "Timer mode", "Manual entry mode"]) {
+      expect(getByRole("button", { name })).toHaveAttribute("title", name);
+    }
+  });
+
   it("stops and discards a running entry", async () => {
     trackerApi.getRunning.mockResolvedValue(
       FakeTrackerApi.view({ start_utc_ms: Date.now() - 60_000, end_utc_ms: null }),

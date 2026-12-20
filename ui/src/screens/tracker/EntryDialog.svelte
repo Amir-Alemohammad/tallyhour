@@ -80,9 +80,8 @@
         <button
           type="button"
           class="btn chip"
+          class:on
           aria-pressed={on}
-          style:background={on ? "var(--accent)" : "var(--panel)"}
-          style:color={on ? "var(--accentInk)" : "var(--text)"}
           onclick={() => (form.tagIds = EntryForm.toggleTag(form.tagIds, tag.id))}
         >
           {tag.name}
@@ -110,7 +109,7 @@
     <Button variant="primary" class="save" onclick={save}>Save</Button>
     <Button onclick={onclose}>Cancel</Button>
     {#if entry}
-      <button type="button" class="btn del" onclick={ondelete}>Delete</button>
+      <button type="button" class="btn destructive" onclick={ondelete}>Delete</button>
     {/if}
   </div>
 </Dialog>
@@ -129,6 +128,15 @@
   .chip {
     min-height: 34px;
     font-size: 13px;
+  }
+  .chip.on,
+  .chip.on:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accentInk);
+  }
+  .chip.on:hover {
+    background: var(--accentHover);
   }
   .span {
     display: flex;
@@ -150,8 +158,5 @@
   }
   .actions :global(.save) {
     flex: 1;
-  }
-  .del {
-    color: var(--danger);
   }
 </style>

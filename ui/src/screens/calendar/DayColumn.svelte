@@ -83,4 +83,7 @@
   .slot:hover {
     background: var(--raise);
   }
+  .slot:focus-visible {
+    outline-offset: -2px;
+  }
 </style>

@@ -1,0 +1,76 @@
+/* Hover, focus and motion rules shared by every control. Component-only states stay in the component. */
+
+button.btn,
+.btnp,
+.ib,
+.seg button,
+.opt,
+.hoverable,
+.swatch,
+.t.rows-hover tbody > tr > * {
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s,
+    filter 0.12s,
+    transform 0.12s;
+}
+
+button.btn:not(:disabled):hover {
+  background: var(--raise);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.btnp:not(:disabled):hover {
+  background: var(--accentHover);
+}
+.btnp.stop:not(:disabled):hover {
+  background: var(--stop);
+  filter: brightness(0.9);
+}
+.ib:not(:disabled):hover {
+  color: var(--text);
+}
+.seg button[aria-pressed="false"]:hover {
+  background: var(--soft);
+  color: var(--text);
+}
+.hoverable:not(:disabled):hover {
+  background: var(--raise);
+}
+
+/* Destructive controls: delete, discard, remove. */
+button.btn.destructive {
+  color: var(--danger);
+}
+button.btn.destructive:not(:disabled):hover,
+.ib.destructive:not(:disabled):hover {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border-color: var(--danger);
+}
+.ib.destructive:not(:disabled):hover {
+  border-color: transparent;
+}
+
+/* Table rows that offer actions highlight as a whole row. */
+.t.rows-hover tbody tr:hover > * {
+  background: var(--raise);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}
+
+input.sw:hover:not(:checked) {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+input.sw:checked:hover {
+  background: var(--accentHover);
+}
+input.cb:checked:hover {
+  background: var(--accentHover);
+}

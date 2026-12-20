@@ -31,7 +31,7 @@
 <Popover {open} {onclose} ariaLabel="Choose tags" width="260px">
   {#each tags as tag (tag.id)}
     {@const on = selectedIds.includes(tag.id)}
-    <button type="button" class="row" class:on onclick={() => ontoggle(tag.id)}>
+    <button type="button" class="row hoverable" class:on onclick={() => ontoggle(tag.id)}>
       <span class="mark">{on ? "✓" : ""}</span>
       {tag.name}
     </button>

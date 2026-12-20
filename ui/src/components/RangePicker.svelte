@@ -186,6 +186,9 @@
     background: transparent;
     color: var(--text);
   }
+  .ps:not(.on):hover {
+    background: var(--raise);
+  }
   .ps.on {
     background: var(--soft);
     color: var(--accent);

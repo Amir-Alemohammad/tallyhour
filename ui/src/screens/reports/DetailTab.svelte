@@ -21,7 +21,7 @@
 </script>
 
 <div class="card scroll">
-  <table class="t">
+  <table class="t rows-hover">
     <thead>
       <tr>
         {#each DETAIL_TABLE_COLUMNS as col (col.label)}
@@ -49,6 +49,7 @@
             />
             <IconButton
               label={REPORTS_TEXT.deleteEntry}
+              tone="destructive"
               icon="trash"
               onclick={() => ondelete(row.entry)}
             />

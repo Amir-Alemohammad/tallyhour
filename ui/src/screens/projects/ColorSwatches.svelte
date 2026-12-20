@@ -13,6 +13,7 @@
       type="button"
       class="swatch"
       aria-label="Color {color}"
+      title="Color {color}"
       aria-pressed={selected}
       style:background={color}
       style:box-shadow={selected ? `0 0 0 3px var(--panel), 0 0 0 5px ${color}` : "none"}
@@ -34,5 +35,8 @@
     border: none;
     padding: 0;
     cursor: pointer;
+  }
+  .swatch:hover {
+    transform: scale(1.15);
   }
 </style>

@@ -102,6 +102,15 @@
     font-weight: 600;
     color: var(--muted);
   }
+  .item:not(.active):hover {
+    background: var(--raise);
+    color: var(--text);
+  }
+  .item {
+    transition:
+      background-color 0.12s,
+      color 0.12s;
+  }
   .item.active {
     background: var(--soft);
     color: var(--text);

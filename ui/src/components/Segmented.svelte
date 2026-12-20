@@ -29,6 +29,7 @@
       class:selected
       aria-pressed={selected}
       aria-label={appearance === "icon" ? option.label : undefined}
+      title={appearance === "icon" ? option.label : undefined}
       onclick={() => onchange(option.value)}
     >
       {#if appearance === "icon" && option.icon}

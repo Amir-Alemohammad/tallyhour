@@ -21,7 +21,7 @@
 
 <div class="scroll">
   <Card>
-    <table class="t">
+    <table class="t rows-hover">
       <thead>
         <tr>
           {#each PROJECT_COLUMNS as column (column.label)}
@@ -56,6 +56,7 @@
                 </Button>
                 <IconButton
                   label={PROJECTS_COPY.deleteProject}
+                  tone="destructive"
                   icon="trash"
                   onclick={() => ondelete(row)}
                 />

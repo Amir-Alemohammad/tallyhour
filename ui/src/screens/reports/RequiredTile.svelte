@@ -108,6 +108,9 @@
     font: inherit;
     cursor: pointer;
   }
+  .edit:hover {
+    text-decoration: underline;
+  }
   .editor {
     display: flex;
     align-items: flex-start;
