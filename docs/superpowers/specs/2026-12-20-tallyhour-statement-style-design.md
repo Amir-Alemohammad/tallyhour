@@ -1,6 +1,6 @@
 # Salary statement style: design
 
-Date: 2026-12-20. Status: waiting for approval.
+Date: 2026-12-20. Status: approved 2026-12-20.
 
 ## Why
 
@@ -29,7 +29,7 @@ and signatures, all ruled the same way. The user finds it hard to read and wants
 
 - No change to any figure, label wording, rounding or pay rule.
 - No logo, colour band, shaded box or new drawing primitive (filled shapes).
-- The light and dark app themes are untouched; the page keeps its fixed paper colours.
+- The page keeps its fixed paper colours. (The softer dark app theme on this branch is a separate change the user asked for.)
 
 ## Content (shared model, `crates/tallyhour-export/src/document/`)
 

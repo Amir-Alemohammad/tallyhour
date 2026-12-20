@@ -110,6 +110,7 @@
     color: #4d565c;
   }
   .caption {
+    padding-left: 6px;
     margin-bottom: 4px;
   }
   .pt {
@@ -128,7 +129,9 @@
     border-bottom: 1px solid #eef0f2;
     text-align: left;
   }
-  .pt tbody tr:last-child td,
+  .pt tbody tr:last-child td {
+    border-bottom: none;
+  }
   .pt tbody tr:has(+ tr.due) td {
     border-bottom: none;
   }
@@ -139,6 +142,7 @@
     font-weight: 700;
   }
   .pt tr.due td {
+    height: 28px;
     border-top: 1.5px solid #1b1f22;
     font-weight: 700;
   }

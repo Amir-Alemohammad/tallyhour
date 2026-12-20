@@ -1,9 +1,9 @@
 use crate::constants::{
-    BODY_SIZE, CONTENT_WIDTH, FILTERS_PREFIX, HEADER_GAP, HEADER_KEEP_HEIGHT, HEADER_LINE_HEIGHT,
-    HEADER_RIGHT_SHARE, MANAGER_PREFIX, MARGIN, PAGE_WIDTH, ROW_HEIGHT, SECTION_GAP,
-    SECTION_TITLE_HEIGHT, SIGNATURE_EMPLOYEE, SIGNATURE_GAP, SIGNATURE_HEIGHT, SIGNATURE_LABEL_Y,
-    SIGNATURE_LINE_Y, SIGNATURE_MANAGER, SIGNATURE_TOP_GAP, SMALL_SIZE, TITLE_LINE_HEIGHT,
-    TITLE_SIZE,
+    BODY_SIZE, CELL_PADDING, CONTENT_WIDTH, FILTERS_PREFIX, HEADER_GAP, HEADER_KEEP_HEIGHT,
+    HEADER_LINE_HEIGHT, HEADER_RIGHT_SHARE, MANAGER_PREFIX, MARGIN, PAGE_WIDTH, ROW_HEIGHT,
+    SECTION_GAP, SECTION_TITLE_HEIGHT, SIGNATURE_EMPLOYEE, SIGNATURE_GAP, SIGNATURE_HEIGHT,
+    SIGNATURE_LABEL_Y, SIGNATURE_LINE_Y, SIGNATURE_MANAGER, SIGNATURE_TOP_GAP, SMALL_SIZE,
+    TITLE_LINE_HEIGHT, TITLE_SIZE,
 };
 use crate::pdf::{PageFlow, PdfFonts, TableLayout, TextFit};
 use crate::types::{Align, ExportDocument, FontWeight, Ink, LaidPage, Section, TextStyle};
@@ -89,9 +89,9 @@ impl PageLayout {
                 &title.to_uppercase(),
                 style.size,
                 style.weight,
-                CONTENT_WIDTH,
+                CONTENT_WIDTH - CELL_PADDING,
             );
-            flow.text(MARGIN, baseline, style, fitted);
+            flow.text(MARGIN + CELL_PADDING, baseline, style, fitted);
             flow.advance(SECTION_TITLE_HEIGHT);
         }
         TableLayout::place(flow, &section.printed(), section.print_header);

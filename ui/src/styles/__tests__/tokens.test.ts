@@ -22,7 +22,8 @@ describe("tokens.css", () => {
       expect(dark).toContain(`${name}:`);
       expect(light).toContain(`${name}:`);
     }
-    expect(dark).toContain("--accent:#6E8BFF");
+    expect(dark).toContain("--accent:#6A8AFF");
+    expect(dark).toContain("--soft:rgba(66,107,255,.10)");
     expect(light).toContain("--accent:#3651D4");
   });
 });

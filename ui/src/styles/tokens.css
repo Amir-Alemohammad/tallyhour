@@ -1,6 +1,6 @@
 :root {
   --bg:#0C1621; --panel:#172233; --raise:#1E2A3C; --line:#263143; --text:#DAEBFE; --muted:#8A9CB8;
-  --accent:#6A8AFF; --accentInk:#0A1026; --soft:rgba(66,107,255,.16);
+  --accent:#6A8AFF; --accentInk:#0A1026; --soft:rgba(66,107,255,.10);
   --ok:#26C152; --okSoft:rgba(38,193,82,.12); --warn:#FF9800; --danger:#FF6A5C;
   color-scheme: dark;
 

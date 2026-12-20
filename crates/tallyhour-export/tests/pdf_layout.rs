@@ -5,13 +5,14 @@ use std::collections::BTreeSet;
 use skrifa::{FontRef, MetadataProvider};
 use support::{utc, Fixture, LaidText, PaddedDocument};
 use tallyhour_core::types::report::GroupBy;
+use tallyhour_export::constants::{
+    BODY_SIZE, DUE_BASELINE, DUE_ROW_HEIGHT, DUE_RULE_WIDTH, DUE_SIZE,
+};
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::pdf::{PageLayout, PdfFonts, TextFit};
 use tallyhour_export::types::{ExportOptions, FontWeight, Ink, ReportKind};
 
 const PAGE_HEIGHT: f32 = 841.89;
-use tallyhour_export::constants::{DUE_ROW_HEIGHT, DUE_RULE_WIDTH};
-
 const BOTTOM: f32 = PAGE_HEIGHT - 48.0;
 
 #[test]
@@ -297,16 +298,20 @@ fn the_license_header_quotes_the_font_copyright() {
 fn the_due_row_prints_large_with_a_thick_rule_above() {
     let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::defaults());
     let amount = LaidText::row_value(&pages, "Salary due", 0).unwrap();
-    assert_eq!((amount.text.as_str(), amount.size), ("$2,703.10", 13.0));
+    assert_eq!((amount.text.as_str(), amount.size), ("$2,703.10", DUE_SIZE));
     assert_eq!(amount.weight, FontWeight::Bold);
     let (_, label) = LaidText::find(&pages, "Salary due").unwrap();
-    assert_eq!(label.size, 9.0);
+    assert_eq!(label.size, BODY_SIZE);
     assert_eq!(label.weight, FontWeight::Bold);
-    let thick: Vec<_> = pages[0].rules.iter().filter(|r| r.width == 1.5).collect();
+    let thick: Vec<_> = pages[0]
+        .rules
+        .iter()
+        .filter(|r| r.width == DUE_RULE_WIDTH)
+        .collect();
     assert_eq!(thick.len(), 1);
     assert_eq!(thick[0].ink, Ink::Strong);
     let top = thick[0].y;
-    assert!((label.y - top - 19.0).abs() < 0.01);
+    assert!((label.y - top - DUE_BASELINE).abs() < 0.01);
     let faint_between = pages[0]
         .rules
         .iter()
