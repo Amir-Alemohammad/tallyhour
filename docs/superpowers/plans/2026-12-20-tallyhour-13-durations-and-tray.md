@@ -57,3 +57,15 @@
 - [ ] **Step 3: Implement** with a capsule (segment with round caps) distance test per sub-sample; marks scaled from the 1024 viewBox to fill the glyph with a 1-px margin.
 - [ ] **Step 4: Run `tray_glyph` alone; clippy; fmt. Write the 32 px glyph to `/tmp/claude-1000/s/270574681549/scratchpad/tray-glyph.png` (temporary, uncommitted) on a dark background and look at it at 1× and 4×.**
 - [ ] **Step 5: Commit** `feat(tray): the tray icon is the app's tally mark`
+
+### Task 3: Seconds in the tracker list, like Clockify
+
+User request (2026-12-20): "show the seconds like the clockify" — on the Time tracker screen, entry durations and day totals read `4:04` today; they should read `4:04:12` (H:MM:SS, hours unpadded), as Clockify does.
+
+**Scope (controller calls):** the Time tracker screen only: each entry's duration (`EntryView.duration_label`, `src-tauri/src/views/entry_view_mapper.rs`), each day's total (`DayGroupView.total_label`, `src-tauri/src/views/recent_builder.rs`) and the header's "This week" total (`EntryService::week_total`, its view and `TrackerScreen.svelte`). Seconds come from the entries' start/end milliseconds; totals sum seconds, not rounded minutes. Reports, calendar, exports and the rounding setting are unchanged. A running entry keeps its live `0:00:00` timer.
+
+**Interfaces:** core gains `DurationFormat::hms_from_seconds(seconds: i64) -> String` (or reuse `DurationFormat::hms(ms)` if it already gives `H:MM:SS`); entry and day views carry the seconds-based label; field names may stay.
+
+- [ ] Tests first (core formatter: `0:00:00`, `4:04:12`, `38:14:05`; mapper: an entry 10:27:00–14:31:12 labels `4:04:12`; a day of two such entries totals by seconds; week total label in `H:MM:SS`; UI tests that assert the old labels updated).
+- [ ] Implement; run the touched test files one at a time; clippy; fmt; lint; types:check if types change.
+- [ ] Commit `feat(tracker): durations show seconds, like Clockify`.
