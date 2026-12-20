@@ -53,7 +53,7 @@ impl TableLayout {
     fn row(flow: &mut PageFlow, columns: &[Column], spans: &[(f32, f32)], row: &Row) {
         let weight = match row.style {
             RowStyle::Normal => FontWeight::Regular,
-            RowStyle::Strong | RowStyle::Total => FontWeight::Bold,
+            RowStyle::Strong | RowStyle::Total | RowStyle::Due => FontWeight::Bold,
         };
         let style = Self::style(weight, Ink::Text);
         for ((column, span), cell) in columns.iter().zip(spans).zip(&row.cells) {

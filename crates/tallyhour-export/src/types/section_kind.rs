@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SectionKind {
-    Statement,
+    Hours,
+    Pay,
     Settings,
     Groups,
     Weekly,

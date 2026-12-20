@@ -23,7 +23,11 @@ impl XlsxReader {
         let rest = Self::cell_xml(&xml, sheet, at);
         let tag = &rest[..rest.find('>').unwrap()];
         let shared_string = tag.contains("t=\"s\"");
-        let raw = Self::between(rest, "<v>", "</v>").unwrap_or_default();
+        let raw = if tag.ends_with('/') {
+            String::new()
+        } else {
+            Self::between(rest, "<v>", "</v>").unwrap_or_default()
+        };
         let value = if shared_string {
             Self::shared_strings(bytes)[raw.parse::<usize>().unwrap()].clone()
         } else {

@@ -1,52 +1,39 @@
 use tallyhour_core::number_text::NumberText;
 use tallyhour_core::pay_labels::PayLabels;
-use tallyhour_core::types::pay::{PayBreakdown, PayDifference};
+use tallyhour_core::types::pay::PayBreakdown;
 
 use crate::constants::{
-    OVERTIME_PAY_LABEL, OVERTIME_TIMES, ROW_RATE, ROW_REQUIRED, ROW_TOTAL, ROW_WORKED,
-    SHEET_SUMMARY,
+    OVERTIME_PAY_LABEL, OVERTIME_TIMES, PAY_PRINT_TITLE, ROW_RATE, ROW_TOTAL, SHEET_SUMMARY,
 };
 use crate::document::ItemTable;
 use crate::types::{Cell, Row, Section, SectionKind, StatementInput};
 
-/// The salary working: every figure of the pay statement with its label.
-pub struct StatementSection;
+/// The pay working: rate, regular and overtime pay, and the salary due.
+pub struct PaySection;
 
-impl StatementSection {
+impl PaySection {
     pub fn build(input: &StatementInput) -> Section {
-        let pay = &input.report.pay;
         Section {
-            kind: SectionKind::Statement,
+            kind: SectionKind::Pay,
             sheet: SHEET_SUMMARY.to_string(),
-            print_title: None,
+            print_title: Some(PAY_PRINT_TITLE.to_string()),
             print_header: false,
-            table: ItemTable::of(Self::rows(input, pay)),
+            table: ItemTable::of(Self::rows(input, &input.report.pay)),
             print_table: None,
         }
     }
 
     fn rows(input: &StatementInput, pay: &PayBreakdown) -> Vec<Row> {
         let money = |amount| Cell::Money(amount, pay.currency);
-        let difference = PayDifference::of(pay);
         vec![
-            ItemTable::row(
-                ROW_REQUIRED,
-                Cell::Minutes(NumberText::whole_minutes(pay.required_minutes)),
-            ),
-            ItemTable::row(ROW_WORKED, Cell::Minutes(pay.worked_minutes)),
-            ItemTable::row(difference.label(), Self::signed(&difference)),
             ItemTable::row(ROW_RATE, money(pay.hourly_rate)),
             ItemTable::row(
                 PayLabels::regular(pay.mode, input.settings.deduct_missing),
                 money(pay.regular_pay),
             ),
             ItemTable::row(&Self::overtime_label(input, pay), money(pay.overtime_pay)),
-            ItemTable::strong(ROW_TOTAL, money(pay.total)),
+            ItemTable::due(ROW_TOTAL, money(pay.total)),
         ]
-    }
-
-    fn signed(difference: &PayDifference) -> Cell {
-        Cell::SignedMinutes(difference.signed_minutes())
     }
 
     fn overtime_label(input: &StatementInput, pay: &PayBreakdown) -> String {

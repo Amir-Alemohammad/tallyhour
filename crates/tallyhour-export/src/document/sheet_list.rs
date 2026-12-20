@@ -1,4 +1,4 @@
-use crate::constants::SHEET_SUMMARY;
+use crate::constants::{SHEET_SUMMARY, SUMMARY_KINDS};
 use crate::document::SummaryTable;
 use crate::types::{ExportDocument, SectionKind, Table};
 
@@ -7,7 +7,10 @@ pub struct SheetList;
 
 impl SheetList {
     pub fn of(document: &ExportDocument) -> Vec<(String, Table)> {
-        let mut sheets = vec![(SHEET_SUMMARY.to_string(), SummaryTable::of(document))];
+        let mut sheets = vec![(
+            SHEET_SUMMARY.to_string(),
+            SummaryTable::with_captions(document),
+        )];
         sheets.extend(
             document
                 .sections
@@ -18,8 +21,8 @@ impl SheetList {
         sheets
     }
 
-    /// Statement and settings rows are merged into the summary sheet.
+    /// Hours, pay and settings rows are merged into the summary sheet.
     fn in_summary(kind: SectionKind) -> bool {
-        matches!(kind, SectionKind::Statement | SectionKind::Settings)
+        SUMMARY_KINDS.contains(&kind)
     }
 }

@@ -23,6 +23,10 @@ impl ItemTable {
         Self::styled(label, value, RowStyle::Strong)
     }
 
+    pub fn due(label: &str, value: Cell) -> Row {
+        Self::styled(label, value, RowStyle::Due)
+    }
+
     pub fn text(label: &str, value: impl Into<String>) -> Row {
         Self::row(label, Cell::Text(value.into()))
     }

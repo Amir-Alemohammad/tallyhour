@@ -6,7 +6,9 @@ use tallyhour_core::types::report::{BillableFilter, GroupBy};
 use tallyhour_core::types::{Currency, PayMode, Rounding, Settings};
 use tallyhour_export::cell_text::CellText;
 use tallyhour_export::document::{DocumentBuilder, SummaryTable};
-use tallyhour_export::types::{AppliedFilters, Cell, ExportOptions, ReportKind, Row, SectionKind};
+use tallyhour_export::types::{
+    AppliedFilters, Cell, ExportOptions, ReportKind, Row, RowStyle, SectionKind,
+};
 
 #[test]
 fn statement_shows_the_working_for_the_spec_example() {
@@ -26,13 +28,17 @@ fn statement_shows_the_working_for_the_spec_example() {
             "Sam Lee"
         )
     );
-    let rows = TableText::display(&doc.section(SectionKind::Statement).unwrap().table);
     assert_eq!(
-        rows,
+        TableText::display(&doc.section(SectionKind::Hours).unwrap().table),
         [
             ["Required hours", "145:00"],
             ["Worked hours", "150:45"],
             ["Extra hours", "+5:45"],
+        ]
+    );
+    assert_eq!(
+        TableText::display(&doc.section(SectionKind::Pay).unwrap().table),
+        [
             ["Effective hourly rate", "$17.93"],
             ["Salary for hours worked (up to required)", "$2,600.00"],
             ["Overtime pay (5:45 × 1×)", "$103.10"],
@@ -126,9 +132,10 @@ fn missing_hours_hourly_pay_irt_and_rounding() {
         )],
     );
     let doc = DocumentBuilder::build(&f.input(ReportKind::Salary, Fixture::defaults()));
-    let rows = TableText::display(&doc.section(SectionKind::Statement).unwrap().table);
-    assert_eq!(rows[2], ["Missing hours", "−45:00"]);
-    assert_eq!(rows[6], ["Salary due", "2,000,000 IRT"]);
+    let hours = TableText::display(&doc.section(SectionKind::Hours).unwrap().table);
+    assert_eq!(hours[2], ["Missing hours", "−45:00"]);
+    let pay = TableText::display(&doc.section(SectionKind::Pay).unwrap().table);
+    assert_eq!(pay[3], ["Salary due", "2,000,000 IRT"]);
     let settings = TableText::display(&doc.section(SectionKind::Settings).unwrap().table);
     assert_eq!(settings.len(), 4);
     assert_eq!(settings[0], ["Pay", "Hourly rate, 20,000 IRT"]);
@@ -140,7 +147,7 @@ fn missing_hours_hourly_pay_irt_and_rounding() {
 fn an_empty_period_still_builds_a_statement() {
     let doc =
         DocumentBuilder::build(&Fixture::empty().input(ReportKind::Salary, Fixture::defaults()));
-    let rows = TableText::display(&doc.section(SectionKind::Statement).unwrap().table);
+    let rows = TableText::display(&doc.section(SectionKind::Hours).unwrap().table);
     assert_eq!(
         (rows[1][1].as_str(), rows[2][0].as_str()),
         ("0:00", "Missing hours")
@@ -151,7 +158,7 @@ fn an_empty_period_still_builds_a_statement() {
 fn regular_pay_keeps_its_decimals_in_plain_text() {
     let f = Fixture::spec();
     let doc = DocumentBuilder::build(&f.input(ReportKind::Salary, Fixture::defaults()));
-    let regular = &doc.section(SectionKind::Statement).unwrap().table.rows[4].cells[1];
+    let regular = &doc.section(SectionKind::Pay).unwrap().table.rows[1].cells[1];
     assert_eq!(CellText::plain(regular), "2600.00");
 }
 
@@ -182,7 +189,8 @@ fn statement_is_left_out_when_the_kind_does_not_include_it() {
         ..Fixture::defaults()
     };
     let doc = DocumentBuilder::build(&f.input(ReportKind::Summary, options));
-    assert!(doc.section(SectionKind::Statement).is_none());
+    assert!(doc.section(SectionKind::Hours).is_none());
+    assert!(doc.section(SectionKind::Pay).is_none());
     assert!(doc.section(SectionKind::Settings).is_none());
 }
 
@@ -222,12 +230,12 @@ fn cell_text_display_and_plain() {
 fn printed_keeps_only_columns_with_a_print_width() {
     let f = Fixture::spec();
     let doc = DocumentBuilder::build(&f.input(ReportKind::Salary, Fixture::defaults()));
-    let mut section = doc.section(SectionKind::Statement).unwrap().clone();
+    let mut section = doc.section(SectionKind::Hours).unwrap().clone();
     section.table.columns[0].print_width = None;
     let printed = section.printed();
     assert_eq!(printed.columns.len(), 1);
     assert_eq!(TableText::display(&printed)[0], ["145:00"]);
-    assert_eq!(printed.rows.len(), 7);
+    assert_eq!(printed.rows.len(), 3);
 }
 
 #[test]
@@ -314,7 +322,8 @@ fn sections_follow_the_plan_and_spec_order() {
     assert_eq!(
         kinds,
         [
-            SectionKind::Statement,
+            SectionKind::Hours,
+            SectionKind::Pay,
             SectionKind::Settings,
             SectionKind::Groups,
             SectionKind::Weekly,
@@ -432,4 +441,84 @@ fn printed_cells_blank_only_the_filler_of_total_rows() {
     let normal = Row::normal(vec![blank.clone(), Cell::Minutes(90)]);
     assert_eq!(CellText::printed(&normal, &blank), "—");
     assert_eq!(CellText::printed(&normal, &normal.cells[1]), "1:30");
+}
+
+#[test]
+fn statement_splits_into_hours_then_pay() {
+    let f = Fixture::spec();
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Salary, Fixture::defaults()));
+    let kinds: Vec<SectionKind> = doc.sections.iter().map(|s| s.kind).collect();
+    assert_eq!(
+        kinds[..3],
+        [SectionKind::Hours, SectionKind::Pay, SectionKind::Settings]
+    );
+    let hours = doc.section(SectionKind::Hours).unwrap();
+    let pay = doc.section(SectionKind::Pay).unwrap();
+    assert_eq!(
+        (hours.print_title.as_deref(), pay.print_title.as_deref()),
+        (Some("Hours"), Some("Pay"))
+    );
+    let labels = |section: &tallyhour_export::types::Section| -> Vec<String> {
+        TableText::display(&section.table)
+            .into_iter()
+            .map(|row| row[0].clone())
+            .collect()
+    };
+    assert_eq!(
+        labels(hours),
+        ["Required hours", "Worked hours", "Extra hours"]
+    );
+    assert_eq!(
+        labels(pay),
+        [
+            "Effective hourly rate",
+            "Salary for hours worked (up to required)",
+            "Overtime pay (5:45 × 1×)",
+            "Salary due"
+        ]
+    );
+    let styles: Vec<RowStyle> = pay.table.rows.iter().map(|row| row.style).collect();
+    assert_eq!(
+        styles,
+        [
+            RowStyle::Normal,
+            RowStyle::Normal,
+            RowStyle::Normal,
+            RowStyle::Due
+        ]
+    );
+}
+
+#[test]
+fn hourly_pay_splits_the_same_way() {
+    let f = Fixture::with(
+        Settings {
+            pay_mode: PayMode::Hourly,
+            ..Fixture::spec_settings()
+        },
+        vec![],
+    );
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Salary, Fixture::defaults()));
+    let kinds: Vec<SectionKind> = doc.sections.iter().map(|s| s.kind).collect();
+    assert_eq!(
+        kinds[..3],
+        [SectionKind::Hours, SectionKind::Pay, SectionKind::Settings]
+    );
+    let pay = doc.section(SectionKind::Pay).unwrap();
+    assert_eq!(pay.table.rows.last().unwrap().style, RowStyle::Due);
+}
+
+#[test]
+fn captioned_summary_adds_a_bold_caption_before_each_group() {
+    let f = Fixture::spec();
+    let doc = DocumentBuilder::build(&f.input(ReportKind::Salary, Fixture::defaults()));
+    let table = SummaryTable::with_captions(&doc);
+    let text = TableText::display(&table);
+    assert_eq!(text.len(), 5 + (1 + 3) + (1 + 4) + (1 + 5));
+    for (at, caption) in [(5, "Hours"), (9, "Pay"), (14, "Pay settings used")] {
+        assert_eq!(text[at][0], caption);
+        assert_eq!(table.rows[at].cells[1], Cell::Text(String::new()));
+        assert_eq!(table.rows[at].style, RowStyle::Strong);
+    }
+    assert_eq!(text[6][0], "Required hours");
 }

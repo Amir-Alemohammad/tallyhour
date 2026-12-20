@@ -41,19 +41,19 @@ fn the_pdf_preview_matches_the_reports_view() {
         ),
         ("Salary statement", "To: Sam Lee", 2)
     );
-    let statement = &page.tables[0];
+    let (hours, pay) = (&page.tables[0], &page.tables[1]);
     let report = store
         .service()
         .report(&query("2026-11-01", "2026-11-30"))
         .unwrap();
     assert_eq!(
-        statement.rows.last().unwrap().cells,
+        pay.rows.last().unwrap().cells,
         [
             "Salary due".to_string(),
             format!("${}", report.kpis.salary.amount)
         ]
     );
-    assert_eq!(statement.rows[1].cells[1], report.total_hours);
+    assert_eq!(hours.rows[1].cells[1], report.total_hours);
 }
 
 #[test]

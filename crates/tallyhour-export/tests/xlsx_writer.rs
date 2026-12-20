@@ -168,3 +168,30 @@ fn worked_hours_are_bound_to_the_hours_format() {
     assert!((worked.value.parse::<f64>().unwrap() - 9045.0 / 1440.0).abs() < 1e-9);
     assert_eq!(XlsxReader::number_format(&bytes, 1, &at), "[h]:mm");
 }
+
+#[test]
+fn summary_sheet_has_bold_captions() {
+    let bytes = Fixture::xlsx(&Fixture::spec(), ReportKind::Salary, Fixture::defaults());
+    for (caption, first) in [
+        ("Hours", "Required hours"),
+        ("Pay", "Effective hourly rate"),
+        ("Pay settings used", "Pay"),
+    ] {
+        let row = XlsxReader::find(&bytes, 1, caption).unwrap();
+        assert_eq!(XlsxReader::cell(&bytes, 1, &format!("B{row}")).value, "");
+        let next = XlsxReader::cell(&bytes, 1, &format!("A{}", row + 1));
+        assert_eq!(next.value, first);
+    }
+}
+
+#[test]
+fn no_captions_without_the_statement() {
+    let options = ExportOptions {
+        salary: false,
+        ..Fixture::defaults()
+    };
+    let bytes = Fixture::xlsx(&Fixture::spec(), ReportKind::Summary, options);
+    for caption in ["Hours", "Pay", "Pay settings used"] {
+        assert!(XlsxReader::find(&bytes, 1, caption).is_none());
+    }
+}

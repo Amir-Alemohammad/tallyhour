@@ -116,3 +116,35 @@ fn summary_and_weekly_csv_headers_stay_zone_free() {
         assert!(!text.lines().next().unwrap().contains("Asia/Tehran"));
     }
 }
+
+#[test]
+fn salary_csv_rows_are_unchanged() {
+    let text = Fixture::csv(&Fixture::spec(), ReportKind::Salary);
+    let items: Vec<&str> = text
+        .lines()
+        .skip(1)
+        .map(|line| line.split(',').next().unwrap())
+        .collect();
+    assert_eq!(
+        items,
+        [
+            "Employee",
+            "Manager",
+            "Period",
+            "Time zone",
+            "Currency",
+            "Required hours",
+            "Worked hours",
+            "Extra hours",
+            "Effective hourly rate",
+            "Salary for hours worked (up to required)",
+            "Overtime pay (5:45 × 1×)",
+            "Salary due",
+            "Pay",
+            "Required hours basis",
+            "Overtime multiplier",
+            "Deduct missing hours",
+            "Rounding"
+        ]
+    );
+}

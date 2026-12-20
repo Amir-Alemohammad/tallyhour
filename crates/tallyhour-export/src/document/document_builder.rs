@@ -1,5 +1,5 @@
 use crate::document::{
-    EntrySection, FooterText, GroupSection, InfoRows, SettingsSection, StatementSection,
+    EntrySection, FooterText, GroupSection, HoursSection, InfoRows, PaySection, SettingsSection,
     WeeklySection,
 };
 use crate::filter_text::FilterText;
@@ -36,7 +36,8 @@ impl DocumentBuilder {
     fn sections(input: &StatementInput, set: &SectionSet) -> Vec<Section> {
         let mut sections = Vec::new();
         if set.statement {
-            sections.push(StatementSection::build(input));
+            sections.push(HoursSection::build(input));
+            sections.push(PaySection::build(input));
             sections.push(SettingsSection::build(input));
         }
         if set.groups {
