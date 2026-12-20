@@ -271,8 +271,7 @@ export const MOCK_EXPORT = {
   ],
   entryColumns: ["Date", "Description", "Project", "Duration"],
   statementColumns: ["Item", "Value"],
-  /** `Salary due`, the fifth statement row, prints strong. */
-  dueRow: 4,
+  sectionTitles: { hours: "Hours", pay: "Pay" },
   signature: ["Employee signature", "Manager approval"],
   schema: 1,
   jsonIndent: 2,

@@ -37,24 +37,33 @@ export class ExportFixture {
       employee: "Alex Doe",
       manager_line: "To: Sam Lee",
       filters: null,
-      tables: [ExportFixture.statement(), ExportFixture.projects()],
+      tables: [ExportFixture.hours(), ExportFixture.pay(), ExportFixture.projects()],
       signature: ["Employee signature", "Manager approval"],
       footer: "Made with Tallyhour · rate $17.93/h · exact times",
     };
   }
 
-  private static statement() {
+  private static hours() {
+    return ExportFixture.items("Hours", [
+      ExportFixture.row(["Required hours", "145:00"]),
+      ExportFixture.row(["Worked hours", "150:45"]),
+      ExportFixture.row(["Extra hours", "+5:45"], { tones: ["plain", "extra"] }),
+    ]);
+  }
+
+  private static pay() {
+    return ExportFixture.items("Pay", [
+      ExportFixture.row(["Effective hourly rate", "$17.93"]),
+      ExportFixture.row(["Salary due", "$2,703.10"], { due: true }),
+    ]);
+  }
+
+  private static items(title: string, rows: PreviewRow[]) {
     return {
-      title: null,
+      title,
       header: false,
       columns: [ExportFixture.column("Item", false, 70), ExportFixture.column("Value", true, 30)],
-      rows: [
-        ExportFixture.row(["Required hours", "145:00"]),
-        ExportFixture.row(["Worked hours", "150:45"]),
-        ExportFixture.row(["Extra hours", "+5:45"]),
-        ExportFixture.row(["Effective hourly rate", "$17.93"]),
-        ExportFixture.row(["Salary due", "$2,703.10"], true),
-      ],
+      rows,
       note: null,
     };
   }
@@ -80,7 +89,13 @@ export class ExportFixture {
     return { header, right, width };
   }
 
-  private static row(cells: string[], strong = false): PreviewRow {
-    return { cells, strong };
+  static row(cells: string[], patch: Partial<PreviewRow> = {}): PreviewRow {
+    return {
+      cells,
+      strong: false,
+      due: false,
+      tones: cells.map(() => "plain"),
+      ...patch,
+    };
   }
 }

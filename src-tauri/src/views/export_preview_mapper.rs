@@ -2,7 +2,9 @@ use tallyhour_export::cell_text::CellText;
 use tallyhour_export::constants::{
     FILTERS_PREFIX, MANAGER_PREFIX, SIGNATURE_EMPLOYEE, SIGNATURE_MANAGER,
 };
-use tallyhour_export::types::{Align, ExportDocument, Row, RowStyle, Section, SectionKind};
+use tallyhour_export::types::{
+    Align, CellTone, ExportDocument, Row, RowStyle, Section, SectionKind,
+};
 
 use crate::constants::{PREVIEW_ENTRY_ROWS, PREVIEW_MORE_PREFIX, PREVIEW_MORE_SUFFIX};
 use crate::types::{PagePreview, PreviewColumn, PreviewRow, PreviewTable};
@@ -99,7 +101,9 @@ impl ExportPreviewMapper {
                 .iter()
                 .map(|cell| CellText::printed(row, cell))
                 .collect(),
-            strong: row.style != RowStyle::Normal,
+            strong: matches!(row.style, RowStyle::Strong | RowStyle::Total),
+            due: row.style == RowStyle::Due,
+            tones: row.cells.iter().map(CellTone::of).collect(),
         }
     }
 }

@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use tallyhour_export::types::ExportOptionKey;
+use tallyhour_export::types::{CellTone, ExportOptionKey};
 use ts_rs::TS;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -15,7 +15,11 @@ pub struct PreviewColumn {
 #[ts(export)]
 pub struct PreviewRow {
     pub cells: Vec<String>,
+    /// Style `Strong` or `Total`; the salary-due row is `due` instead.
     pub strong: bool,
+    pub due: bool,
+    /// One per cell.
+    pub tones: Vec<CellTone>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -7,7 +7,10 @@ import type { ExportRequest } from "../types/generated/ExportRequest";
 import type { ExportSaved } from "../types/generated/ExportSaved";
 import type { GroupView } from "../types/generated/GroupView";
 import type { PagePreview } from "../types/generated/PagePreview";
+import type { CellTone } from "../types/generated/CellTone";
+import type { PreviewRow } from "../types/generated/PreviewRow";
 import type { PreviewTable } from "../types/generated/PreviewTable";
+import type { ReportKpis } from "../types/generated/ReportKpis";
 import type { ReportView } from "../types/generated/ReportView";
 import type { DurationKpi } from "../types/generated/DurationKpi";
 import type { MockDb } from "./MockDb";
@@ -59,7 +62,8 @@ export class MockExport {
     const wants = (key: ExportOptionKey) =>
       MOCK_EXPORT.locked[request.kind] === key || request.options[key];
     const tables = [
-      wants("salary") ? this.statement(view) : null,
+      wants("salary") ? this.hours(view) : null,
+      wants("salary") ? this.pay(view) : null,
       wants("groups") ? this.groups(view, request) : null,
       wants("entries") ? this.entries(view) : null,
     ].filter((table): table is PreviewTable => table !== null);
@@ -75,22 +79,31 @@ export class MockExport {
     };
   }
 
-  private statement(view: ReportView): PreviewTable {
+  private hours(view: ReportView): PreviewTable {
     const { kpis } = view;
     const labels = MOCK_EXPORT.statementLabels;
-    const money = `${kpis.salary.prefix}${kpis.salary.amount}${kpis.salary.suffix}`;
-    return this.table(
-      null,
-      MOCK_EXPORT.statementColumns,
-      [
-        [labels.required, this.duration(kpis.required)],
-        [labels.worked, view.total_hours],
-        [kpis.difference_label, this.duration(kpis.difference)],
-        [labels.rate, view.hourly_rate],
-        [labels.due, money],
-      ],
-      [MOCK_EXPORT.dueRow],
-    );
+    return this.table(MOCK_EXPORT.sectionTitles.hours, MOCK_EXPORT.statementColumns, [
+      this.row([labels.required, this.duration(kpis.required)]),
+      this.row([labels.worked, view.total_hours]),
+      this.row([kpis.difference_label, this.duration(kpis.difference)], {
+        tones: ["plain", this.differenceTone(kpis.difference, kpis.difference_tone)],
+      }),
+    ]);
+  }
+
+  private pay(view: ReportView): PreviewTable {
+    const { salary } = view.kpis;
+    const labels = MOCK_EXPORT.statementLabels;
+    const money = `${salary.prefix}${salary.amount}${salary.suffix}`;
+    return this.table(MOCK_EXPORT.sectionTitles.pay, MOCK_EXPORT.statementColumns, [
+      this.row([labels.rate, view.hourly_rate]),
+      this.row([labels.due, money], { due: true }),
+    ]);
+  }
+
+  private differenceTone(difference: DurationKpi, tone: ReportKpis["difference_tone"]): CellTone {
+    if (difference.hours === "0" && difference.minutes === null) return "plain";
+    return tone === "danger" ? "missing" : "extra";
   }
 
   private groups(view: ReportView, request: ExportRequest): PreviewTable {
@@ -98,7 +111,7 @@ export class MockExport {
     return this.table(
       null,
       [column, MOCK_EXPORT.columns.hours, MOCK_EXPORT.columns.share],
-      view.groups.map((group) => [group.name, group.hours, group.share]),
+      view.groups.map((group) => this.row([group.name, group.hours, group.share])),
     );
   }
 
@@ -109,7 +122,9 @@ export class MockExport {
     const table = this.table(
       null,
       [date, description, project, duration],
-      shown.map((row) => [row.date, row.description, row.entry.project_name, row.duration]),
+      shown.map((row) =>
+        this.row([row.date, row.description, row.entry.project_name, row.duration]),
+      ),
     );
     return { ...table, note: rest > 0 ? MockExportCopy.more(rest) : null };
   }
@@ -117,17 +132,20 @@ export class MockExport {
   private table(
     title: string | null,
     headers: readonly string[],
-    rows: string[][],
-    strong: number[] = [],
+    rows: PreviewRow[],
   ): PreviewTable {
     const width = Math.floor(100 / headers.length);
     return {
       title,
       header: title !== null || headers.length > 2,
       columns: headers.map((header, index) => ({ header, right: index > 0, width })),
-      rows: rows.map((cells, index) => ({ cells, strong: strong.includes(index) })),
+      rows,
       note: null,
     };
+  }
+
+  private row(cells: string[], patch: Partial<PreviewRow> = {}): PreviewRow {
+    return { cells, strong: false, due: false, tones: cells.map(() => "plain"), ...patch };
   }
 
   private text(request: ExportRequest, view: ReportView): string {

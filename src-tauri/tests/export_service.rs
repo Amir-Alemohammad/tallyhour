@@ -3,7 +3,7 @@ mod support;
 use support::{
     export_request, filter_input, monthly, named, only_project, query, tempdir, utc, ReportStore,
 };
-use tallyhour_export::types::{ExportFormat, ExportOptionKey, ExportOptions, ReportKind};
+use tallyhour_export::types::{CellTone, ExportFormat, ExportOptionKey, ExportOptions, ReportKind};
 use tallyhour_lib::errors::AppError;
 use tallyhour_lib::types::{BillableChoice, ExportRequest};
 
@@ -54,6 +54,29 @@ fn the_pdf_preview_matches_the_reports_view() {
         ]
     );
     assert_eq!(hours.rows[1].cells[1], report.total_hours);
+}
+
+#[test]
+fn preview_rows_carry_due_and_tones() {
+    let store = ReportStore::new(&named(monthly()));
+    store.entry("work", None, &[], utc(2026, 11, 2, 8, 0), 9045);
+    let page = store
+        .exports()
+        .preview(&export_request(
+            "2026-11-01",
+            "2026-11-30",
+            ExportFormat::Pdf,
+            ReportKind::Salary,
+        ))
+        .unwrap()
+        .page
+        .unwrap();
+    let (hours, pay) = (&page.tables[0], &page.tables[1]);
+    let due = pay.rows.last().unwrap();
+    assert_eq!((due.due, due.strong), (true, false));
+    assert!(pay.rows[..pay.rows.len() - 1].iter().all(|row| !row.due));
+    assert_eq!(hours.rows[2].tones, [CellTone::Plain, CellTone::Extra]);
+    assert!(!hours.rows[2].due);
 }
 
 #[test]

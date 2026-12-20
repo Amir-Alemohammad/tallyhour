@@ -39,9 +39,15 @@
         {/if}
         <tbody>
           {#each table.rows as row, rowIndex (rowIndex)}
-            <tr class:strong={row.strong}>
+            <tr class:strong={row.strong} class:due={row.due}>
               {#each row.cells as cell, cellIndex (cellIndex)}
-                <td class:right={table.columns[cellIndex]?.right}>{cell}</td>
+                <td
+                  class:right={table.columns[cellIndex]?.right}
+                  class:extra={row.tones[cellIndex] === "extra"}
+                  class:missing={row.tones[cellIndex] === "missing"}
+                >
+                  {cell}
+                </td>
               {/each}
             </tr>
           {/each}
@@ -73,7 +79,7 @@
     font-size: 10px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     align-self: flex-start;
   }
   .top {
@@ -84,7 +90,7 @@
   }
   .title {
     font-family: var(--fontHead);
-    font-size: 16px;
+    font-size: 18px;
     font-weight: 700;
   }
   .period {
@@ -95,10 +101,15 @@
     text-align: right;
     color: #4d565c;
   }
-  .caption {
-    font-size: 9px;
+  .caption,
+  .pt th {
+    font-size: 8px;
     font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
     color: #4d565c;
+  }
+  .caption {
     margin-bottom: 4px;
   }
   .pt {
@@ -111,9 +122,15 @@
   }
   .pt th,
   .pt td {
-    padding: 4px 6px;
-    border-bottom: 1px solid #d9dcdf;
+    box-sizing: border-box;
+    height: 18px;
+    padding: 0 6px;
+    border-bottom: 1px solid #eef0f2;
     text-align: left;
+  }
+  .pt tbody tr:last-child td,
+  .pt tbody tr:has(+ tr.due) td {
+    border-bottom: none;
   }
   .pt .right {
     text-align: right;
@@ -121,8 +138,18 @@
   .pt tr.strong td {
     font-weight: 700;
   }
-  .pt.headless tr.strong:last-child td {
-    font-size: 11px;
+  .pt tr.due td {
+    border-top: 1.5px solid #1b1f22;
+    font-weight: 700;
+  }
+  .pt tr.due td.right {
+    font-size: 13px;
+  }
+  .pt td.extra {
+    color: #9a5a00;
+  }
+  .pt td.missing {
+    color: #c2373a;
   }
   .note {
     color: #6b747a;
@@ -131,7 +158,7 @@
   .signature {
     display: flex;
     gap: 20px;
-    margin-top: 14px;
+    margin-top: 24px;
   }
   .sign {
     flex: 1;

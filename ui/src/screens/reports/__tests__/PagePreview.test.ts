@@ -16,8 +16,8 @@ describe("PagePreview", () => {
             { header: "Duration", right: true, width: 14 },
           ],
           rows: [
-            { cells: ["Nov 2", "8:00"], strong: false },
-            { cells: ["Total", "8:00"], strong: true },
+            ExportFixture.row(["Nov 2", "8:00"]),
+            ExportFixture.row(["Total", "8:00"], { strong: true }),
           ],
           note: "… and 3 more entries",
         },
@@ -31,6 +31,35 @@ describe("PagePreview", () => {
     expect(getAllByRole("cell", { name: "8:00" })[0]).toHaveClass("right");
     expect(getByRole("cell", { name: "Total" }).closest("tr")).toHaveClass("strong");
     expect(getByText("… and 3 more entries")).toBeInTheDocument();
+  });
+
+  it("styles the due row, extra and missing cells, and captions", () => {
+    const page = {
+      ...ExportFixture.page(),
+      tables: [
+        {
+          title: "Hours",
+          header: false,
+          columns: [
+            { header: "Item", right: false, width: 70 },
+            { header: "Value", right: true, width: 30 },
+          ],
+          rows: [
+            ExportFixture.row(["Extra hours", "+5:45"], { tones: ["plain", "extra"] }),
+            ExportFixture.row(["Missing hours", "-1:00"], { tones: ["plain", "missing"] }),
+            ExportFixture.row(["Salary due", "$10"], { due: true }),
+          ],
+          note: null,
+        },
+      ],
+    };
+    const { getByText, getByRole } = render(PagePreview, { page });
+    expect(getByText("Hours")).toHaveClass("caption");
+    expect(getByRole("cell", { name: "+5:45" })).toHaveClass("extra");
+    expect(getByRole("cell", { name: "-1:00" })).toHaveClass("missing");
+    expect(getByRole("cell", { name: "Extra hours" })).not.toHaveClass("extra");
+    expect(getByRole("cell", { name: "Salary due" }).closest("tr")).toHaveClass("due");
+    expect(getByRole("cell", { name: "-1:00" }).closest("tr")).not.toHaveClass("due");
   });
 
   it("shows the header, filters, signature and footer; leaves out what is empty", () => {

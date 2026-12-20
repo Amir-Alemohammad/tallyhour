@@ -423,7 +423,7 @@ describe("MockBackend", () => {
       request: { ...request, format: "pdf", kind: "salary" },
     }) as ExportPreview;
     expect(pdf.page!.title).toBe("Salary statement");
-    expect(pdf.page!.tables.map((table) => table.title)).toEqual([null, null]);
+    expect(pdf.page!.tables.map((table) => table.title)).toEqual(["Hours", "Pay", null]);
     expect(pdf.page!.signature).toEqual(["Employee signature", "Manager approval"]);
     expect(pdf.page!.manager_line).toBe("");
     expect((b.handle("export_file", { request }) as ExportSaved).file_name).toBe(csv.file_name);
