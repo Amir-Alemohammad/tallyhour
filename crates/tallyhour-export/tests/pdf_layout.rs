@@ -6,9 +6,9 @@ use skrifa::{FontRef, MetadataProvider};
 use support::{utc, Fixture, LaidText, PaddedDocument};
 use tallyhour_core::types::report::{GroupBy, WeeklyMatrix};
 use tallyhour_export::constants::{
-    BODY_SIZE, CHART_BAR_AREA, CHART_BAR_MAX_WIDTH, CHART_LABELS_HEIGHT, CHART_LABEL_GAP,
-    CHART_LABEL_LINE, CONTENT_WIDTH, DUE_BASELINE, DUE_ROW_HEIGHT, DUE_RULE_WIDTH, DUE_SIZE,
-    SMALL_SIZE,
+    BODY_SIZE, CELL_PADDING, CHART_BAR_AREA, CHART_BAR_MAX_WIDTH, CHART_LABELS_HEIGHT,
+    CHART_LABEL_GAP, CHART_LABEL_LINE, CONTENT_WIDTH, DUE_BASELINE, DUE_ROW_HEIGHT, DUE_RULE_WIDTH,
+    DUE_SIZE, MARGIN, PAGE_WIDTH, SMALL_SIZE,
 };
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::pdf::{PageLayout, PdfFonts, TextFit};
@@ -350,6 +350,35 @@ fn a_missing_month_prints_the_difference_in_red() {
     let pages = Fixture::layout(&f, ReportKind::Salary, Fixture::defaults());
     let difference = LaidText::row_value(&pages, "Worked hours", 1).unwrap();
     assert_eq!(difference.ink, Ink::Missing);
+}
+
+#[test]
+fn a_missing_month_prints_a_minus_the_font_has() {
+    let entries = vec![Fixture::entry(
+        1,
+        None,
+        &[],
+        "",
+        utc(2026, 11, 2, 8, 0),
+        100 * 60,
+    )];
+    let f = Fixture::with(Fixture::spec_settings(), entries);
+    let pages = Fixture::layout(&f, ReportKind::Salary, Fixture::defaults());
+    let difference = LaidText::row_value(&pages, "Worked hours", 1).unwrap();
+    assert!(difference.text.starts_with('-'), "{}", difference.text);
+    let fonts = PdfFonts::load().unwrap();
+    for placed in pages.iter().flat_map(|page| &page.texts) {
+        for ch in placed.text.chars() {
+            assert!(
+                fonts.covers(ch, placed.weight),
+                "{ch:?} in {:?} has no glyph",
+                placed.text
+            );
+        }
+    }
+    let right = PAGE_WIDTH - MARGIN - CELL_PADDING;
+    let end = difference.x + fonts.width(&difference.text, difference.size, difference.weight);
+    assert!((end - right).abs() < 0.01, "ends at {end}, not {right}");
 }
 
 #[test]

@@ -39,6 +39,15 @@ impl PdfFonts {
             .sum()
     }
 
+    /// True when the face of `weight` has a glyph for `ch`.
+    pub fn covers(&self, ch: char, weight: FontWeight) -> bool {
+        let face = match weight {
+            FontWeight::Regular => &self.regular_metrics,
+            FontWeight::Bold => &self.bold_metrics,
+        };
+        face.charmap().map(ch).is_some()
+    }
+
     pub fn font(&self, weight: FontWeight) -> Font {
         match weight {
             FontWeight::Regular => self.regular.clone(),

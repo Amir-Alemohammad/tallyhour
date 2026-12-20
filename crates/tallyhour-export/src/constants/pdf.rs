@@ -72,3 +72,6 @@ pub const NOTO_SANS_BOLD: &[u8] = include_bytes!("../../assets/fonts/NotoSans-Bo
 pub const RULE_WIDTH: f32 = 0.75;
 pub const PDF_CREATOR: &str = "Tallyhour";
 pub const PDF_PAGE_SIZE_INVALID: &str = "the A4 page size is invalid";
+
+/// Chars the bundled fonts lack, with the char the PDF prints in their place.
+pub const PDF_GLYPH_STAND_INS: [(char, char); 1] = [('\u{2212}', '-')];

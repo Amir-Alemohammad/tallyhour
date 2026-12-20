@@ -2,7 +2,7 @@ use crate::constants::{
     CONTENT_BOTTOM, FOOTER_GAP, FOOTER_Y, MARGIN, PAGE_NUMBER_OF, PAGE_NUMBER_PREFIX, PAGE_WIDTH,
     RULE_WIDTH, SMALL_SIZE,
 };
-use crate::pdf::{PdfFonts, TextFit};
+use crate::pdf::{PdfFonts, PdfText, TextFit};
 use crate::types::{FontWeight, Ink, LaidPage, PlacedBox, PlacedRule, PlacedText, TextStyle};
 
 /// The pages laid out so far and the cursor `y`, the top of the next free line on the last page.
@@ -45,17 +45,20 @@ impl<'a> PageFlow<'a> {
 
     /// Places `text` with its left edge at `x` and its baseline at `y`.
     pub fn text(&mut self, x: f32, y: f32, style: TextStyle, text: String) {
+        let text = PdfText::printable(&text).into_owned();
         self.page().texts.push(PlacedText::new(x, y, style, text));
     }
 
     /// Places `text` so that it ends at `right`.
     pub fn text_right(&mut self, right: f32, y: f32, style: TextStyle, text: String) {
+        let text = PdfText::printable(&text).into_owned();
         let x = Self::right_aligned(self.fonts, right, style, &text);
         self.text(x, y, style, text);
     }
 
     /// Places `text` so that it is centred on `center`.
     pub fn text_centered(&mut self, center: f32, y: f32, style: TextStyle, text: String) {
+        let text = PdfText::printable(&text).into_owned();
         let x = center - self.fonts.width(&text, style.size, style.weight) / 2.0;
         self.text(x, y, style, text);
     }
