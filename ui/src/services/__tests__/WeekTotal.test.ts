@@ -8,7 +8,7 @@ describe("WeekTotal.live", () => {
   beforeEach(() => scope.enter("Europe/Madrid"));
   afterEach(() => scope.leave());
 
-  it("returns the stored minutes when idle", () => {
+  it("returns the stored seconds when idle", () => {
     expect(WeekTotal.live(6000, null, Instants.at("2026-12-11T09:00:00Z"))).toBe(6000);
   });
 

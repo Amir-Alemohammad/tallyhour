@@ -1,3 +1,4 @@
+use tallyhour_lib::constants::{TRAY_GLYPH_EDGE, TRAY_GLYPH_EXTENT};
 use tallyhour_lib::platform::TrayGlyph;
 
 const RGB: [u8; 3] = [0xF2, 0xF4, 0xF5];
@@ -20,12 +21,12 @@ impl Probe {
         self.px[(y * self.side + x) * 4 + 3]
     }
 
-    /// Alpha of the pixel under a viewBox point; the clock's outer edge spans 190..834 on both
-    /// axes, scaled to fill the width with a 1 px margin.
+    /// Alpha of the pixel under a viewBox point; the clock's outer edge spans the glyph edge and
+    /// extent on both axes, scaled to fill the width with a 1 px margin.
     fn alpha_at(&self, view_x: f64, view_y: f64) -> u8 {
-        let scale = (self.side as f64 - 2.0) / 644.0;
-        let x = 1.0 + (view_x - 190.0) * scale;
-        let y = 1.0 + (view_y - 190.0) * scale;
+        let scale = (self.side as f64 - 2.0) / TRAY_GLYPH_EXTENT;
+        let x = 1.0 + (view_x - TRAY_GLYPH_EDGE) * scale;
+        let y = 1.0 + (view_y - TRAY_GLYPH_EDGE) * scale;
         self.alpha(x as usize, y as usize)
     }
 }

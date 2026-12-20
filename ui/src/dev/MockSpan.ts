@@ -1,6 +1,7 @@
 import { MOCK_INVALID_SPAN } from "../constants/mock";
-import { MS_PER_MINUTE, MS_PER_SECOND } from "../constants/time";
+import { MS_PER_MINUTE } from "../constants/time";
 import { DateText } from "../services/DateText";
+import { LiveSeconds } from "../services/LiveSeconds";
 import { TimeText } from "../services/TimeText";
 import type { SpanInput } from "../types/generated/SpanInput";
 import { MockError } from "./MockError";
@@ -19,7 +20,7 @@ export class MockSpan {
 
   /** Whole seconds, floored, like the Rust `TimeEntry::seconds`. */
   static seconds(startMs: number, endMs: number): number {
-    return Math.floor(Math.max(0, endMs - startMs) / MS_PER_SECOND);
+    return LiveSeconds.since(startMs, endMs);
   }
 
   static minutes(startMs: number, endMs: number): number {

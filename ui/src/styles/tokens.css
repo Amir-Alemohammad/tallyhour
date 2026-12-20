@@ -4,7 +4,7 @@
   --ok:#26C152; --okSoft:rgba(38,193,82,.12); --warn:#FF9800; --danger:#FF6A5C;
   color-scheme: dark;
 
-  --stop:#E5484D; --stopInk:#FFFFFF;
+  --stop:#E5484D; --stopInk:#FFFFFF; --brandInk:#FFFFFF;
   --accentHover:color-mix(in srgb, var(--accent) 86%, var(--text));
   --overlay:rgba(14,19,27,.62);
   --shadowPop:0 16px 40px rgba(0,0,0,.28);
@@ -21,4 +21,5 @@
   --accent:#3651D4; --accentInk:#FFFFFF; --soft:rgba(54,81,212,.09);
   --ok:#16794F; --okSoft:rgba(22,121,79,.09); --warn:#9A5A00; --danger:#C2373A;
   color-scheme: light;
+  --brandInk:#FFFFFF;
 }

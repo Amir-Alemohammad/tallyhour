@@ -53,18 +53,11 @@ button.btn.destructive:not(:disabled):hover,
 }
 
 /* Table rows that offer actions highlight as a whole row. */
-.t.rows-hover tbody tr:hover > * {
+.t.rows-hover tbody tr:not(:has(.empty)):hover > * {
   background: var(--raise);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
-  }
-}
-
+/* Form switches and checkboxes. */
 input.sw:hover:not(:checked) {
   background: color-mix(in srgb, var(--muted) 55%, transparent);
 }
@@ -73,4 +66,12 @@ input.sw:checked:hover {
 }
 input.cb:checked:hover {
   background: var(--accentHover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
 }

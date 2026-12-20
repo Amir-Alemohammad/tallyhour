@@ -1,6 +1,6 @@
 import { AppClock } from "./AppClock";
 import { DateText } from "./DateText";
-import { MS_PER_SECOND } from "../constants/time";
+import { LiveSeconds } from "./LiveSeconds";
 
 /** Live preview of the "This week" total; Rust stays the authority for stored entries. */
 export class WeekTotal {
@@ -16,7 +16,7 @@ export class WeekTotal {
     ) {
       return weekSeconds;
     }
-    return weekSeconds + Math.floor(Math.max(0, nowMs - runningStartMs) / MS_PER_SECOND);
+    return weekSeconds + LiveSeconds.since(runningStartMs, nowMs);
   }
 
   /** ISO date of the Monday of the week containing `nowMs`, in the work zone. */

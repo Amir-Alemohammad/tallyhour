@@ -8,8 +8,8 @@ use crate::constants::{WINDOW_STATE_FLAGS, WINDOW_STATE_SAVE_FAILED};
 pub struct WindowStateKeeper;
 
 impl WindowStateKeeper {
-    /// Saves when the window is closed to the tray or loses focus; both are rare enough to write
-    /// the small state file each time.
+    /// Saves when the window is closed to the tray or loses focus. Focus loss is frequent (every
+    /// Alt+Tab) but cheap: the state file is a few hundred bytes.
     pub fn on_window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
         if Self::saves_on(event) {
             if let Err(error) = window.app_handle().save_window_state(WINDOW_STATE_FLAGS) {
