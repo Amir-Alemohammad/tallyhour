@@ -1,6 +1,6 @@
 use crate::constants::{
     CONTENT_BOTTOM, FOOTER_GAP, FOOTER_Y, MARGIN, PAGE_NUMBER_OF, PAGE_NUMBER_PREFIX, PAGE_WIDTH,
-    SMALL_SIZE,
+    RULE_WIDTH, SMALL_SIZE,
 };
 use crate::pdf::{PdfFonts, TextFit};
 use crate::types::{FontWeight, Ink, LaidPage, PlacedRule, PlacedText, TextStyle};
@@ -54,8 +54,20 @@ impl<'a> PageFlow<'a> {
         self.text(x, y, style, text);
     }
 
+    /// An ordinary hairline.
     pub fn rule(&mut self, x1: f32, x2: f32, y: f32, ink: Ink) {
-        self.page().rules.push(PlacedRule { x1, x2, y, ink });
+        self.thick_rule(x1, x2, y, ink, RULE_WIDTH);
+    }
+
+    /// A rule `width` points thick.
+    pub fn thick_rule(&mut self, x1: f32, x2: f32, y: f32, ink: Ink, width: f32) {
+        self.page().rules.push(PlacedRule {
+            x1,
+            x2,
+            y,
+            ink,
+            width,
+        });
     }
 
     /// The pages, each with `footer` on the left, cut short of the page number, and

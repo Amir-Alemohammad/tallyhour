@@ -7,7 +7,7 @@ use krilla::surface::Surface;
 use krilla::text::TextDirection;
 use krilla::Document;
 
-use crate::constants::{PAGE_HEIGHT, PAGE_WIDTH, PDF_CREATOR, PDF_PAGE_SIZE_INVALID, RULE_WIDTH};
+use crate::constants::{PAGE_HEIGHT, PAGE_WIDTH, PDF_CREATOR, PDF_PAGE_SIZE_INVALID};
 use crate::pdf::PdfFonts;
 use crate::types::{ExportError, Ink, LaidPage, PlacedRule, PlacedText};
 
@@ -78,7 +78,7 @@ impl PdfRenderer {
         surface.set_fill(None);
         surface.set_stroke(Some(Stroke {
             paint: Self::paint(rule.ink),
-            width: RULE_WIDTH,
+            width: rule.width,
             ..Stroke::default()
         }));
         surface.draw_path(&path);

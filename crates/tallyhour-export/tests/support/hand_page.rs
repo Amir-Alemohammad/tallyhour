@@ -20,6 +20,7 @@ impl HandPage {
             x2,
             y: 120.0,
             ink,
+            width: 0.75,
         }
     }
 

@@ -3,7 +3,7 @@ mod support;
 use std::collections::BTreeSet;
 
 use skrifa::{FontRef, MetadataProvider};
-use support::{utc, Fixture, LaidText};
+use support::{utc, Fixture, LaidText, PaddedDocument};
 use tallyhour_core::types::report::GroupBy;
 use tallyhour_export::document::DocumentBuilder;
 use tallyhour_export::pdf::{PageLayout, PdfFonts, TextFit};
@@ -14,16 +14,18 @@ const BOTTOM: f32 = PAGE_HEIGHT - 48.0;
 
 #[test]
 fn one_page_statement_in_spec_order() {
-    let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::defaults());
+    let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::all_options());
     assert_eq!(pages.len(), 1);
     for text in [
         "Salary statement",
         "Nov 1 – Nov 30, 2026",
         "Alex Doe",
         "To: Sam Lee",
+        "HOURS",
+        "PAY",
         "Salary due",
         "$2,703.10",
-        "Pay settings used",
+        "PAY SETTINGS USED",
         "Employee signature",
         "Manager approval",
         "Made with Tallyhour · rate $17.93/h · exact times",
@@ -32,11 +34,19 @@ fn one_page_statement_in_spec_order() {
         assert!(LaidText::find(&pages, text).is_some(), "missing {text}");
     }
     let y = |t: &str| LaidText::find(&pages, t).unwrap().1.y;
-    assert!(
-        y("Required hours") < y("Pay settings used")
-            && y("Pay settings used") < y("Project")
-            && y("Project") < y("Employee signature")
-    );
+    let order = [
+        "Salary statement",
+        "HOURS",
+        "Required hours",
+        "PAY",
+        "Salary due",
+        "PAY SETTINGS USED",
+        "PROJECT",
+        "Employee signature",
+    ];
+    for pair in order.windows(2) {
+        assert!(y(pair[0]) < y(pair[1]), "{} before {}", pair[0], pair[1]);
+    }
 }
 
 #[test]
@@ -56,7 +66,7 @@ fn long_entry_lists_break_pages_and_repeat_the_header() {
     for page in &pages {
         if page.texts.iter().any(|t| t.text.starts_with("Entry ")) {
             assert!(
-                page.texts.iter().any(|t| t.text == "Description"),
+                page.texts.iter().any(|t| t.text == "DESCRIPTION"),
                 "header repeated"
             );
         }
@@ -82,7 +92,7 @@ fn every_printed_row_has_one_rule_under_it_plus_the_header_rule() {
         },
     );
     assert_eq!(pages.len(), 1);
-    let rows = 10 + 1; // entries plus the Total row
+    let rows = 10; // entries plus the Total row, less the last row
     let header = 1;
     let rules = pages[0]
         .rules
@@ -279,4 +289,93 @@ fn the_license_header_quotes_the_font_copyright() {
     }
     assert!(license
         .contains("This Font Software is licensed under the SIL Open Font License, Version 1.1."));
+}
+
+#[test]
+fn the_due_row_prints_large_with_a_thick_rule_above() {
+    let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::defaults());
+    let amount = LaidText::row_value(&pages, "Salary due", 0).unwrap();
+    assert_eq!((amount.text.as_str(), amount.size), ("$2,703.10", 13.0));
+    assert_eq!(amount.weight, FontWeight::Bold);
+    let (_, label) = LaidText::find(&pages, "Salary due").unwrap();
+    assert_eq!(label.size, 9.0);
+    assert_eq!(label.weight, FontWeight::Bold);
+    let thick: Vec<_> = pages[0].rules.iter().filter(|r| r.width == 1.5).collect();
+    assert_eq!(thick.len(), 1);
+    assert_eq!(thick[0].ink, Ink::Strong);
+    let top = thick[0].y;
+    assert!((label.y - top - 19.0).abs() < 0.01);
+    let faint_between = pages[0]
+        .rules
+        .iter()
+        .filter(|r| r.ink == Ink::Rule && r.y > top - 18.0 && r.y < label.y)
+        .count();
+    assert_eq!(faint_between, 0, "no double line above the due row");
+}
+
+#[test]
+fn an_extra_month_prints_the_difference_in_amber() {
+    let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::defaults());
+    let difference = LaidText::row_value(&pages, "Worked hours", 1).unwrap();
+    assert!(difference.text.starts_with('+'), "{}", difference.text);
+    assert_eq!(difference.ink, Ink::Extra);
+}
+
+#[test]
+fn a_missing_month_prints_the_difference_in_red() {
+    let entries = vec![Fixture::entry(
+        1,
+        None,
+        &[],
+        "",
+        utc(2026, 11, 2, 8, 0),
+        100 * 60,
+    )];
+    let f = Fixture::with(Fixture::spec_settings(), entries);
+    let pages = Fixture::layout(&f, ReportKind::Salary, Fixture::defaults());
+    let difference = LaidText::row_value(&pages, "Worked hours", 1).unwrap();
+    assert_eq!(difference.ink, Ink::Missing);
+}
+
+#[test]
+fn an_even_month_prints_the_difference_in_plain_ink() {
+    let entries = vec![Fixture::entry(
+        1,
+        None,
+        &[],
+        "",
+        utc(2026, 11, 2, 8, 0),
+        145 * 60,
+    )];
+    let f = Fixture::with(Fixture::spec_settings(), entries);
+    let pages = Fixture::layout(&f, ReportKind::Salary, Fixture::defaults());
+    let difference = LaidText::row_value(&pages, "Worked hours", 1).unwrap();
+    assert_eq!(difference.ink, Ink::Text);
+}
+
+#[test]
+fn section_titles_and_headers_are_small_uppercase() {
+    let pages = Fixture::layout(&Fixture::spec(), ReportKind::Salary, Fixture::all_options());
+    for text in ["HOURS", "PAY", "PAY SETTINGS USED", "PROJECT"] {
+        let (_, placed) = LaidText::find(&pages, text).unwrap_or_else(|| panic!("no {text}"));
+        assert_eq!(
+            (placed.size, placed.weight, placed.ink),
+            (8.0, FontWeight::Bold, Ink::Muted),
+            "{text}"
+        );
+    }
+}
+
+#[test]
+fn the_due_row_never_splits_from_its_rule() {
+    let fonts = PdfFonts::load().unwrap();
+    for rows in 0..70 {
+        let pages = PageLayout::lay_out(&PaddedDocument::before_pay(rows), &fonts);
+        let (page, label) = LaidText::find(&pages, "Salary due").unwrap();
+        let amount = LaidText::row_value(&pages, "Salary due", 0).unwrap();
+        let thick = pages[page].rules.iter().find(|r| r.width == 1.5);
+        let thick = thick.unwrap_or_else(|| panic!("{rows} rows: no thick rule on page {page}"));
+        assert!(thick.y < label.y && label.y - thick.y < 28.0, "{rows} rows");
+        assert_eq!(amount.y, label.y, "{rows} rows");
+    }
 }

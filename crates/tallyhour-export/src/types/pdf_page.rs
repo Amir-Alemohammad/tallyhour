@@ -1,4 +1,6 @@
-use crate::constants::{INK_FAINT, INK_MUTED, INK_RULE, INK_TEXT};
+use crate::constants::{
+    INK_EXTRA, INK_FAINT, INK_MISSING, INK_MUTED, INK_RULE, INK_STRONG, INK_TEXT,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FontWeight {
@@ -6,13 +8,16 @@ pub enum FontWeight {
     Bold,
 }
 
-/// The four colors of the printed page (mockup).
+/// The colors of the printed page (mockup).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ink {
     Text,
     Muted,
     Faint,
     Rule,
+    Strong,
+    Extra,
+    Missing,
 }
 
 impl Ink {
@@ -23,6 +28,9 @@ impl Ink {
             Ink::Muted => INK_MUTED,
             Ink::Faint => INK_FAINT,
             Ink::Rule => INK_RULE,
+            Ink::Strong => INK_STRONG,
+            Ink::Extra => INK_EXTRA,
+            Ink::Missing => INK_MISSING,
         }
     }
 }
@@ -59,13 +67,14 @@ impl PlacedText {
     }
 }
 
-/// A horizontal hairline from `x1` to `x2` at `y`.
+/// A horizontal line from `x1` to `x2` at `y`, `width` points thick.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PlacedRule {
     pub x1: f32,
     pub x2: f32,
     pub y: f32,
     pub ink: Ink,
+    pub width: f32,
 }
 
 /// Everything placed on one A4 page.

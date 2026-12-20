@@ -1,6 +1,7 @@
 pub mod align;
 pub mod applied_filters;
 pub mod cell;
+pub mod cell_tone;
 pub mod column;
 pub mod export_document;
 pub mod export_error;
@@ -22,6 +23,7 @@ pub mod table;
 pub use align::Align;
 pub use applied_filters::AppliedFilters;
 pub use cell::Cell;
+pub use cell_tone::CellTone;
 pub use column::Column;
 pub use export_document::ExportDocument;
 pub use export_error::ExportError;

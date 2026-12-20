@@ -1,8 +1,9 @@
 use crate::constants::{
-    BODY_SIZE, CONTENT_WIDTH, FILTERS_PREFIX, HEADER_KEEP_HEIGHT, HEADER_LINE_HEIGHT,
+    BODY_SIZE, CONTENT_WIDTH, FILTERS_PREFIX, HEADER_GAP, HEADER_KEEP_HEIGHT, HEADER_LINE_HEIGHT,
     HEADER_RIGHT_SHARE, MANAGER_PREFIX, MARGIN, PAGE_WIDTH, ROW_HEIGHT, SECTION_GAP,
     SECTION_TITLE_HEIGHT, SIGNATURE_EMPLOYEE, SIGNATURE_GAP, SIGNATURE_HEIGHT, SIGNATURE_LABEL_Y,
-    SIGNATURE_LINE_Y, SIGNATURE_MANAGER, SMALL_SIZE, TITLE_LINE_HEIGHT, TITLE_SIZE,
+    SIGNATURE_LINE_Y, SIGNATURE_MANAGER, SIGNATURE_TOP_GAP, SMALL_SIZE, TITLE_LINE_HEIGHT,
+    TITLE_SIZE,
 };
 use crate::pdf::{PageFlow, PdfFonts, TableLayout, TextFit};
 use crate::types::{Align, ExportDocument, FontWeight, Ink, LaidPage, Section, TextStyle};
@@ -49,7 +50,7 @@ impl PageLayout {
         }
         let left_bottom = Self::stack(flow, Align::Left, top + TITLE_LINE_HEIGHT, &left, main);
         let right_bottom = Self::stack(flow, Align::Right, top, &right, side);
-        flow.advance(left_bottom.max(right_bottom) - top + SECTION_GAP);
+        flow.advance(left_bottom.max(right_bottom) - top + HEADER_GAP);
     }
 
     /// Muted lines one under another from `top`, each cut to `max_width`; returns their bottom.
@@ -87,7 +88,13 @@ impl PageLayout {
                 weight: FontWeight::Bold,
                 ink: Ink::Muted,
             };
-            let fitted = TextFit::fit(flow.fonts(), title, style.size, style.weight, CONTENT_WIDTH);
+            let fitted = TextFit::fit(
+                flow.fonts(),
+                &title.to_uppercase(),
+                style.size,
+                style.weight,
+                CONTENT_WIDTH,
+            );
             flow.text(MARGIN, baseline, style, fitted);
             flow.advance(SECTION_TITLE_HEIGHT);
         }
@@ -106,7 +113,8 @@ impl PageLayout {
 
     /// Two signature lines side by side with their labels under them, never split across pages.
     fn signature(flow: &mut PageFlow) {
-        flow.ensure(SIGNATURE_HEIGHT);
+        flow.ensure(SIGNATURE_TOP_GAP + SIGNATURE_HEIGHT);
+        flow.advance(SIGNATURE_TOP_GAP);
         let width = (CONTENT_WIDTH - SIGNATURE_GAP) / 2.0;
         let line = flow.y() + SIGNATURE_LINE_Y;
         let label = flow.y() + SIGNATURE_LABEL_Y;

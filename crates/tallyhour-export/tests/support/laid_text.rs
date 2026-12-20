@@ -13,4 +13,20 @@ impl LaidText {
                 .map(|placed| (index, placed))
         })
     }
+
+    /// The right-most text on the row `rows_down` rows below the one labelled `label`,
+    /// where a row is 18 points tall.
+    pub fn row_value<'a>(
+        pages: &'a [LaidPage],
+        label: &str,
+        rows_down: usize,
+    ) -> Option<&'a PlacedText> {
+        let (index, label) = Self::find(pages, label)?;
+        let y = label.y + 18.0 * rows_down as f32;
+        pages[index]
+            .texts
+            .iter()
+            .filter(|placed| (placed.y - y).abs() < 0.01)
+            .max_by(|a, b| a.x.total_cmp(&b.x))
+    }
 }
