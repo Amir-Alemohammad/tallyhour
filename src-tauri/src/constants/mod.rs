@@ -296,3 +296,10 @@ pub const MAC_ANY_INPUT_EVENT: u32 = u32::MAX;
 /// Logged once, before the error, when the idle time cannot be read from Mutter.
 pub const MUTTER_IDLE_FAILED: &str = "idle: cannot read the idle time from Mutter: ";
 pub const NOTIFICATION_FAILED: &str = "notification failed: ";
+
+/// What the window remembers between runs: size, position, maximized and so on, but not
+/// whether it was hidden to the tray, so the next start always shows the window.
+pub const WINDOW_STATE_FLAGS: tauri_plugin_window_state::StateFlags =
+    tauri_plugin_window_state::StateFlags::all()
+        .difference(tauri_plugin_window_state::StateFlags::VISIBLE);
+pub const WINDOW_STATE_SAVE_FAILED: &str = "Tallyhour could not save the window size: ";

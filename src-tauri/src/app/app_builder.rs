@@ -5,8 +5,9 @@ use tauri::{App, AppHandle, Builder, Manager, Wry};
 
 use super::{
     AppState, CommandRegistry, LiveZone, PendingFiles, RunnerParts, TrackingRunner, WindowPolicy,
+    WindowStateKeeper,
 };
-use crate::constants::DATA_DIR_ENV;
+use crate::constants::{DATA_DIR_ENV, WINDOW_STATE_FLAGS};
 use crate::errors::AppError;
 use crate::paths::AppPaths;
 use crate::platform::{StateSnapshots, SystemIdle, TauriNotifier, TauriTray, TauriUiSignal};
@@ -24,10 +25,18 @@ impl AppBuilder {
             .plugin(tauri_plugin_single_instance::init(|handle, _args, _cwd| {
                 WindowPolicy::show_main(handle)
             }))
-            .plugin(tauri_plugin_window_state::Builder::default().build())
+            .plugin(
+                tauri_plugin_window_state::Builder::default()
+                    .with_state_flags(WINDOW_STATE_FLAGS)
+                    .build(),
+            )
             .plugin(tauri_plugin_dialog::init())
             .plugin(tauri_plugin_notification::init())
-            .on_window_event(WindowPolicy::on_window_event)
+            // Saved first, so a close that hides the window to the tray stores its size.
+            .on_window_event(|window, event| {
+                WindowStateKeeper::on_window_event(window, event);
+                WindowPolicy::on_window_event(window, event);
+            })
             .manage(Arc::new(IdleInbox::default()))
             .manage(Arc::new(DataEpoch::default()))
             .manage(PendingFiles::default())
