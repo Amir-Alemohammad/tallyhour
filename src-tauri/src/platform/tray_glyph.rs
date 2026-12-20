@@ -1,15 +1,17 @@
 use crate::constants::{
-    RGBA_BYTES, TRAY_GLYPH_HAND_RATIO, TRAY_GLYPH_OPAQUE, TRAY_GLYPH_RGB_LINUX,
-    TRAY_GLYPH_RGB_MACOS, TRAY_GLYPH_STROKE_DIVISOR,
+    RGBA_BYTES, TRAY_GLYPH_MARGIN, TRAY_GLYPH_MARKS, TRAY_GLYPH_MARKS_BOUNDS,
+    TRAY_GLYPH_MARK_RADIUS, TRAY_GLYPH_OPAQUE, TRAY_GLYPH_RGB_LINUX, TRAY_GLYPH_RGB_MACOS,
+    TRAY_GLYPH_SUPERSAMPLE,
 };
 
-/// Draws the tray icon: a clock ring with one hand pointing up, in one opaque color on a
-/// transparent square, without anti-aliasing. Each pixel is judged by its center.
+/// Draws the tray icon: the app icon's tally marks (three strokes and a diagonal, round caps)
+/// in one color on a transparent square. Each pixel's alpha is the share of its 4 × 4
+/// sub-samples that fall inside a mark.
 pub struct TrayGlyph {
-    center: f64,
-    outer: f64,
-    stroke: f64,
-    hand: f64,
+    /// The marks in pixel space, as `[x1, y1, x2, y2]`.
+    marks: Vec<[f64; 4]>,
+    /// Half the stroke width, in pixels.
+    radius: f64,
 }
 
 impl TrayGlyph {
@@ -19,8 +21,9 @@ impl TrayGlyph {
         let side = size as usize;
         let mut px = vec![0; side * side * RGBA_BYTES];
         for (index, pixel) in px.as_chunks_mut::<RGBA_BYTES>().0.iter_mut().enumerate() {
-            if glyph.covers(index % side, index / side) {
-                *pixel = [rgb[0], rgb[1], rgb[2], TRAY_GLYPH_OPAQUE];
+            let alpha = glyph.alpha(index % side, index / side);
+            if alpha > 0 {
+                *pixel = [rgb[0], rgb[1], rgb[2], alpha];
             }
         }
         px
@@ -35,29 +38,52 @@ impl TrayGlyph {
         }
     }
 
+    /// The marks scaled to fill the width less the margin, centered vertically.
     fn of(size: u32) -> TrayGlyph {
+        let [left, top, right, bottom] = TRAY_GLYPH_MARKS_BOUNDS;
         let size = f64::from(size);
+        let scale = (size - 2.0 * TRAY_GLYPH_MARGIN) / (right - left);
+        let offset_x = TRAY_GLYPH_MARGIN - left * scale;
+        let offset_y = (size - (bottom - top) * scale) / 2.0 - top * scale;
         TrayGlyph {
-            center: size / 2.0,
-            outer: size / 2.0 - 1.0,
-            stroke: size / TRAY_GLYPH_STROKE_DIVISOR,
-            hand: size * TRAY_GLYPH_HAND_RATIO,
+            marks: TRAY_GLYPH_MARKS
+                .iter()
+                .map(|[x1, y1, x2, y2]| {
+                    [
+                        x1 * scale + offset_x,
+                        y1 * scale + offset_y,
+                        x2 * scale + offset_x,
+                        y2 * scale + offset_y,
+                    ]
+                })
+                .collect(),
+            radius: TRAY_GLYPH_MARK_RADIUS * scale,
         }
     }
 
-    fn covers(&self, x: usize, y: usize) -> bool {
-        let dx = x as f64 + 0.5 - self.center;
-        let dy = y as f64 + 0.5 - self.center;
-        self.on_ring(dx, dy) || self.on_hand(dx, dy)
+    fn alpha(&self, x: usize, y: usize) -> u8 {
+        let grid = TRAY_GLYPH_SUPERSAMPLE;
+        let covered = (0..grid * grid)
+            .filter(|sample| {
+                let sub_x = x as f64 + ((sample % grid) as f64 + 0.5) / grid as f64;
+                let sub_y = y as f64 + ((sample / grid) as f64 + 0.5) / grid as f64;
+                self.covers(sub_x, sub_y)
+            })
+            .count();
+        (covered * usize::from(TRAY_GLYPH_OPAQUE) / (grid * grid)) as u8
     }
 
-    fn on_ring(&self, dx: f64, dy: f64) -> bool {
-        let distance = dx.hypot(dy);
-        distance <= self.outer && distance >= self.outer - self.stroke
+    fn covers(&self, x: f64, y: f64) -> bool {
+        self.marks
+            .iter()
+            .any(|mark| Self::distance_to_segment(mark, x, y) <= self.radius)
     }
 
-    /// The hand runs from the center straight up.
-    fn on_hand(&self, dx: f64, dy: f64) -> bool {
-        dx.abs() <= self.stroke / 2.0 && dy <= 0.0 && -dy <= self.hand
+    /// Distance from a point to a segment: the capsule test of a stroke with round caps.
+    fn distance_to_segment([x1, y1, x2, y2]: &[f64; 4], x: f64, y: f64) -> f64 {
+        let (dx, dy) = (x2 - x1, y2 - y1);
+        let along = ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy);
+        let t = along.clamp(0.0, 1.0);
+        (x - (x1 + t * dx)).hypot(y - (y1 + t * dy))
     }
 }

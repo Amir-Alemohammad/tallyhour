@@ -207,10 +207,22 @@ pub const TRAY_GLYPH_SIZE: u32 = 32;
 pub const TRAY_GLYPH_RGB_LINUX: [u8; 3] = [0xF2, 0xF4, 0xF5];
 /// Glyph color on macOS; the menu bar recolors it, as it is a template image.
 pub const TRAY_GLYPH_RGB_MACOS: [u8; 3] = [0, 0, 0];
-/// The ring and the hand are `size / TRAY_GLYPH_STROKE_DIVISOR` wide (1.5 px at 16 px).
-pub const TRAY_GLYPH_STROKE_DIVISOR: f64 = 10.7;
-/// The hand is `size × TRAY_GLYPH_HAND_RATIO` long (5/16 of the glyph).
-pub const TRAY_GLYPH_HAND_RATIO: f64 = 5.0 / 16.0;
+/// The app icon's marks as segments `[x1, y1, x2, y2]` on its 1024 viewBox: three vertical
+/// strokes, then the diagonal.
+pub const TRAY_GLYPH_MARKS: [[f64; 4]; 4] = [
+    [315.0, 276.0, 315.0, 748.0],
+    [512.0, 276.0, 512.0, 748.0],
+    [709.0, 276.0, 709.0, 748.0],
+    [236.0, 630.0, 788.0, 394.0],
+];
+/// Half the stroke width of the marks on the 1024 viewBox; the caps are round.
+pub const TRAY_GLYPH_MARK_RADIUS: f64 = 43.5;
+/// The marks' bounding box on the viewBox as `[left, top, right, bottom]`, strokes included.
+pub const TRAY_GLYPH_MARKS_BOUNDS: [f64; 4] = [192.5, 232.5, 831.5, 791.5];
+/// Free pixels left around the marks on each side.
+pub const TRAY_GLYPH_MARGIN: f64 = 1.0;
+/// Each pixel is sampled `TRAY_GLYPH_SUPERSAMPLE` × `TRAY_GLYPH_SUPERSAMPLE` times.
+pub const TRAY_GLYPH_SUPERSAMPLE: usize = 4;
 pub const TRAY_GLYPH_OPAQUE: u8 = 255;
 pub const RGBA_BYTES: usize = 4;
 /// Starts a mnemonic in a menu label; doubled, it shows itself.
